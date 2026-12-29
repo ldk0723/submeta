@@ -49,7 +49,7 @@ function OpennessSegments({
           <span
             key={idx}
             className={`animate-segment-grow h-2 w-4 rounded-sm 2xl:h-2.5 2xl:w-6 ${
-              idx < filled ? 'bg-[var(--ink-primary)]' : 'bg-[#DDD5C8]'
+              idx < filled ? 'bg-[var(--ink-primary)]' : 'bg-[#CBD5E1]'
             }`}
             style={{ animationDelay: `${idx * 45}ms` }}
           />
@@ -64,12 +64,12 @@ function OpennessSegments({
 
 function gradeBadgeClass(grade: string): string {
   if (grade === 'S' || grade === 'A') {
-    return 'border-[#A5D1BE] bg-[var(--save-emerald-soft)] text-[var(--save-emerald)]';
+    return 'border-[#A7F3D0] bg-[var(--save-emerald-soft)] text-[var(--save-emerald)]';
   }
   if (grade === 'B') {
-    return 'border-[#D7CEC0] bg-[#F3EFE6] text-[#59534B]';
+    return 'border-[#CBD5E1] bg-[#EEF3F9] text-[#475569]';
   }
-  return 'border-[#E5B0A8] bg-[var(--stamp-red-soft)] text-[var(--stamp-red)]';
+  return 'border-[#FECDD3] bg-[var(--stamp-red-soft)] text-[var(--stamp-red)]';
 }
 
 export function FlexibilityAuditTab({
@@ -153,19 +153,19 @@ export function FlexibilityAuditTab({
               href={catLink}
               target="_blank"
               rel="noreferrer"
-              className="tap-target inline-flex items-center rounded-xl border border-[var(--ink-primary)] bg-[var(--bg-paper)] px-3.5 py-2 text-xs font-bold text-[var(--ink-primary)] transition-colors hover:bg-[var(--ink-primary)] hover:text-[#F7F3EC]"
+              className="tap-target inline-flex items-center rounded-xl border border-[var(--ink-primary)] bg-[var(--bg-paper)] px-3.5 py-2 text-xs font-bold text-[var(--ink-primary)] transition-colors hover:bg-[var(--ink-primary)] hover:text-[#F8FAFC]"
             >
               GenRank 카테고리 원문 ↗
             </a>
           </div>
 
           {/* 3-Column Live GenRank KPI Strip */}
-          <div className="mt-5 grid grid-cols-3 divide-x divide-[#1E1E1E]/12 rounded-xl border border-[#1E1E1E]/10 bg-[var(--bg-paper)]/85 py-3.5 2xl:py-5">
+          <div className="mt-5 grid grid-cols-3 divide-x divide-[#0F172A]/12 rounded-xl border border-[#0F172A]/10 bg-[var(--bg-paper)]/85 py-3.5 2xl:py-5">
             <div className="px-3 sm:px-5 2xl:px-7">
               <div className="font-display text-2xl leading-none font-bold text-[var(--stamp-red)] tabular-nums sm:text-3xl 2xl:text-4xl">
                 {audit?.officialRouteRatePct ?? 0}%
               </div>
-              <div className="mt-1 text-[11px] font-bold text-[#1E1E1E] sm:text-xs 2xl:text-sm">
+              <div className="mt-1 text-[11px] font-bold text-[#0F172A] sm:text-xs 2xl:text-sm">
                 공식 결합 언급
               </div>
               <div className="mt-0.5 text-[10px] text-[#6E6E6E] tabular-nums 2xl:text-xs">
@@ -176,7 +176,7 @@ export function FlexibilityAuditTab({
               <div className="font-display text-2xl leading-none font-bold text-[var(--stamp-red)] tabular-nums sm:text-3xl 2xl:text-4xl">
                 {audit?.hubInMembershipTop25 ?? 0}건
               </div>
-              <div className="mt-1 text-[11px] font-bold text-[#1E1E1E] sm:text-xs 2xl:text-sm">
+              <div className="mt-1 text-[11px] font-bold text-[#0F172A] sm:text-xs 2xl:text-sm">
                 허브 TOP 25
               </div>
               <a
@@ -191,10 +191,10 @@ export function FlexibilityAuditTab({
               </a>
             </div>
             <div className="px-3 sm:px-5 2xl:px-7">
-              <div className="font-display text-2xl leading-none font-bold text-[#1E1E1E] tabular-nums sm:text-3xl 2xl:text-4xl">
+              <div className="font-display text-2xl leading-none font-bold text-[#0F172A] tabular-nums sm:text-3xl 2xl:text-4xl">
                 {audit?.unofficialCitationCount ?? 0}건
               </div>
-              <div className="mt-1 text-[11px] font-bold text-[#1E1E1E] sm:text-xs 2xl:text-sm">
+              <div className="mt-1 text-[11px] font-bold text-[#0F172A] sm:text-xs 2xl:text-sm">
                 비공식 인용
               </div>
               <div className="mt-0.5 truncate text-[10px] text-[#6E6E6E] 2xl:text-xs">
@@ -328,8 +328,8 @@ export function FlexibilityAuditTab({
                     onClick={() => handleCategoryChange(o.key)}
                     className={`cursor-pointer rounded-full border px-3 py-1 text-[11.5px] font-bold transition-colors ${
                       active
-                        ? 'border-[#1E1E1E] bg-[#1E1E1E] text-[#F7F3EC]'
-                        : 'border-[#D7CEC0] bg-[#F5F1EA] text-[#1E1E1E] hover:border-[#1E1E1E]'
+                        ? 'border-[#0F172A] bg-[#0F172A] text-[#F8FAFC]'
+                        : 'border-[#CBD5E1] bg-[#EEF3F9] text-[#0F172A] hover:border-[#0F172A]'
                     }`}
                   >
                     {o.short}
@@ -342,7 +342,7 @@ export function FlexibilityAuditTab({
           {inversionPairs && (
             <div
               key={`inv-${selectedCat}`}
-              className="animate-gallery-fade mt-5 flex flex-col gap-2.5 rounded-xl bg-[#1C1B19] p-4 text-sm text-[#F5F2EC] sm:flex-row sm:items-center sm:justify-between"
+              className="animate-gallery-fade mt-5 flex flex-col gap-2.5 rounded-xl bg-[#0F172A] p-4 text-sm text-[#F8FAFC] sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="break-keep">
                 <span className="font-mono-label mr-2 text-[10px] font-bold text-[var(--save-emerald-bright)]">
@@ -421,7 +421,7 @@ export function FlexibilityAuditTab({
                     className={`tap-target mt-3 w-full cursor-pointer rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
                       inReceipt
                         ? 'border-[var(--ink-primary)] bg-[var(--bg-paper)] text-[var(--ink-primary)]'
-                        : 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
+                        : 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F8FAFC]'
                     }`}
                   >
                     {inReceipt ? '영수증 보기' : '영수증 담기'}
@@ -496,8 +496,8 @@ export function FlexibilityAuditTab({
                           onClick={() => onAddBrandToReceipt(s.brandId)}
                           className={`tap-target cursor-pointer rounded-lg border px-3.5 py-1.5 text-xs font-bold transition-colors ${
                             inReceipt
-                              ? 'border-[var(--ink-primary)] bg-[var(--bg-paper)] text-[var(--ink-primary)] hover:bg-[#EAE2D3]'
-                              : 'border-[var(--ink-primary)] bg-white text-[var(--ink-primary)] hover:bg-[var(--ink-primary)] hover:text-[#F7F3EC]'
+                              ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#DBEAFE]'
+                              : 'border-[#0F172A] bg-white text-[#0F172A] hover:bg-[#0F172A] hover:text-[#F8FAFC]'
                           }`}
                         >
                           {inReceipt ? '영수증 보기' : '영수증 담기'}
@@ -509,6 +509,52 @@ export function FlexibilityAuditTab({
               </tbody>
             </table>
           </div>
+
+          {/* Unconditional /graph & /matrix verification summary */}
+          {catData && (
+            <div className="mt-5 grid grid-cols-1 gap-3 border-t border-[#DCE4EE] pt-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-[#DCE4EE] bg-[#F8FAFC] p-3.5 text-xs">
+                <p className="font-bold text-[#0F172A]">동반언급 그래프 요약</p>
+                <p className="mt-1 text-[#475569] tabular-nums">
+                  노드 {catData.graph.nodes.length}개 · 연결 엣지 {catData.graph.edges.length}개
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {catData.graph.edges.slice(0, 3).map((e, i) => {
+                    const a = catData.graph.nodes.find((n) => n.id === e.a)?.name ?? e.a.slice(0, 6);
+                    const b = catData.graph.nodes.find((n) => n.id === e.b)?.name ?? e.b.slice(0, 6);
+                    return (
+                      <span
+                        key={`${e.a}-${e.b}-${i}`}
+                        className="rounded-full border border-[#DCE4EE] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0F172A]"
+                      >
+                        {a} ↔ {b} ({e.answers}건)
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="rounded-xl border border-[#DCE4EE] bg-[#F8FAFC] p-3.5 text-xs">
+                <p className="font-bold text-[#0F172A]">AI 모델 지지 매트릭스</p>
+                <p className="mt-1 text-[#475569] tabular-nums">
+                  측정 모델 {catData.matrix.surfaces.length}종 · 비교 브랜드 {catData.matrix.rows.length}종
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {catData.matrix.rows.slice(0, 4).map((r) => {
+                    const supported = r.cells.filter((c) => c.mentions > 0).length;
+                    const total = r.cells.length || catData.matrix.surfaces.length || 6;
+                    return (
+                      <span
+                        key={r.id}
+                        className="rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-bold text-[#1D4ED8] tabular-nums"
+                      >
+                        {r.name} {supported}/{total}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3.5 text-xs text-[var(--ink-secondary)]">
             <span>
@@ -522,7 +568,7 @@ export function FlexibilityAuditTab({
               href={CATEGORY_META[catScores[0]?.uiCategory ?? 'ai'].genrankUrl}
               target="_blank"
               rel="noreferrer"
-              className="font-bold text-[var(--ink-primary)] underline underline-offset-2"
+              className="font-bold text-[#1D4ED8] underline underline-offset-2"
             >
               전체 출처 확인 ↗
             </a>

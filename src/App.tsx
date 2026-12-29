@@ -1,9 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ExhibitionStrip } from './components/ExhibitionStrip';
-import { FlexibilityAuditTab } from './components/FlexibilityAuditTab';
+import { BudgetRoom } from './components/BudgetRoom';
+import { GenRankProofDrawer } from './components/GenRankProofDrawer';
 import { HeroAuditHeader } from './components/HeroAuditHeader';
+import { HiddenBenefitsRoom } from './components/HiddenBenefitsRoom';
+import {
+  HorizontalGallery,
+  ROOM_ORDER,
+  type RoomKey,
+} from './components/HorizontalGallery';
 import { ReceiptSidebar } from './components/ReceiptSidebar';
 import { RouteAndSwapPanel } from './components/RouteAndSwapPanel';
+import { SplitRoom } from './components/SplitRoom';
 import { SubscriptionPicker } from './components/SubscriptionPicker';
 import {
   BRAND_BY_ID,
@@ -14,15 +21,11 @@ import {
 } from './engine/catalog';
 import { validateCatalogLedger } from './engine/catalogSchema';
 import { computeFlexibilityScores } from './engine/flexibility';
+import { findHiddenBenefits } from './engine/hiddenBenefits';
 import { optimizeBundle } from './engine/optimizer';
 import { parseShareQuery, serializeShareQuery } from './engine/shareState';
 import { findSwapSuggestions } from './engine/swap';
-import {
-  useActiveSection,
-  useAnimatedNumber,
-  usePrefersReducedMotion,
-  useScrollBottom,
-} from './hooks/useMotion';
+import { usePrefersReducedMotion } from './hooks/useMotion';
 import type {
   CatalogLedger,
   PresetDef,
@@ -40,26 +43,15 @@ interface EditionResponse extends SnapshotData {
 const STORAGE_SAVED_KEY = 'submeta:saved-combo';
 const STORAGE_STEPS_KEY = 'submeta:checked-steps';
 const STORAGE_RANKS_KEY = 'submeta:last-ranks';
+const STORAGE_CARDS_KEY = 'submeta:owned-cards';
 
-const SECTION_IDS = [
-  'sec-gallery',
-  'sec-picker',
-  'sec-routes',
-  'sec-swap',
-  'sec-receipt',
-  'sec-audit',
-  'sec-flexibility',
-] as const;
+const VALID_ROOMS = new Set<RoomKey>(ROOM_ORDER.map((r) => r.key));
 
-const RAIL_ITEMS = [
-  { id: 'sec-gallery', label: 'TOP' },
-  { id: 'sec-picker', label: '01' },
-  { id: 'sec-routes', label: '02' },
-  { id: 'sec-swap', label: '03' },
-  { id: 'sec-receipt', label: '04' },
-  { id: 'sec-audit', label: '05' },
-  { id: 'sec-flexibility', label: '06' },
-] as const;
+function readRoomFromUrl(): RoomKey | null {
+  const params = new URLSearchParams(window.location.search);
+  const v = params.get('view') as RoomKey | null;
+  return v && VALID_ROOMS.has(v) ? v : null;
+}
 
 function loadInitialState(): {
   brandIds: string[];
@@ -145,41 +137,38 @@ function loadInitialState(): {
 export default function App() {
   const initial = useMemo(() => loadInitialState(), []);
   const reducedMotion = usePrefersReducedMotion();
-  const isAtBottom = useScrollBottom(48);
-  const { activeId: activeSection, isPastGallery } = useActiveSection(SECTION_IDS);
   const [veilReady, setVeilReady] = useState(false);
+  const [activeRoom, setActiveRoom] = useState<RoomKey | null>(() => readRoomFromUrl());
+  const [proofOpen, setProofOpen] = useState(false);
   const [pickerFilter, setPickerFilter] = useState<'all' | UiCategory>('all');
-  const [selectedBrandIds, setSelectedBrandIds] = useState<string[]>(
-    initial.brandIds,
-  );
-  const [constraints, setConstraints] = useState<UserConstraints>(
-    initial.constraints,
-  );
-  const [activePresetId, setActivePresetId] = useState<string | null>(
-    initial.presetId,
-  );
+  const [selectedBrandIds, setSelectedBrandIds] = useState<string[]>(initial.brandIds);
+  const [constraints, setConstraints] = useState<UserConstraints>(initial.constraints);
+  const [activePresetId, setActivePresetId] = useState<string | null>(initial.presetId);
   const [snapshot, setSnapshot] = useState<SnapshotData | null>(null);
   const [catalog, setCatalog] = useState<CatalogLedger>(DEFAULT_CATALOG);
   const [fxRate, setFxRate] = useState<number>(DEFAULT_FX_RATE);
-  const [swapAppliedBanner, setSwapAppliedBanner] = useState<string | null>(
-    null,
-  );
+  const [swapAppliedBanner, setSwapAppliedBanner] = useState<string | null>(null);
   const [preSwapBrands, setPreSwapBrands] = useState<string[] | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [rankChangeNotice, setRankChangeNotice] = useState<string | null>(null);
-  const [isReceiptVisible, setIsReceiptVisible] = useState(false);
-  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>(
-    () => {
-      try {
-        const raw = localStorage.getItem(STORAGE_STEPS_KEY);
-        return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
-      } catch {
-        return {};
-      }
-    },
-  );
+  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_STEPS_KEY);
+      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [ownedCardIds, setOwnedCardIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_CARDS_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
 
-  // Non-blocking Gogung curatorial mount veil fade-out
+  // Non-blocking mount veil fade-out
   useEffect(() => {
     if (reducedMotion) {
       setVeilReady(true);
@@ -189,23 +178,14 @@ export default function App() {
     return () => window.cancelAnimationFrame(raf);
   }, [reducedMotion]);
 
-  const scrollToSection = (id: string) => {
-    if (id === 'sec-gallery') {
-      window.scrollTo({
-        top: 0,
-        behavior: reducedMotion ? 'auto' : 'smooth',
-      });
-      return;
-    }
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'start',
-    });
-  };
+  // Browser back/forward sync for ?view=
+  useEffect(() => {
+    const onPopState = () => setActiveRoom(readRoomFromUrl());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
-  // Fetch /api/edition once on mount (always fast SWR response)
+  // Fetch /api/edition once on mount
   useEffect(() => {
     let active = true;
     fetch('/api/edition')
@@ -216,7 +196,6 @@ export default function App() {
         if (typeof data.fxRate === 'number' && data.fxRate > 0) {
           setFxRate(data.fxRate);
         }
-
         try {
           const prevRaw = localStorage.getItem(STORAGE_RANKS_KEY);
           const currentMap: Record<string, number> = {};
@@ -238,7 +217,7 @@ export default function App() {
           }
           localStorage.setItem(STORAGE_RANKS_KEY, JSON.stringify(currentMap));
         } catch {
-          // ignore storage quota errors
+          // ignore storage errors
         }
       })
       .catch(() => {
@@ -249,7 +228,7 @@ export default function App() {
     };
   }, []);
 
-  // Fetch /api/catalog once on mount (fast SWR, falls back cleanly to DEFAULT_CATALOG)
+  // Fetch /api/catalog once on mount (fast SWR zero-redeploy sync)
   useEffect(() => {
     let active = true;
     fetch('/api/catalog')
@@ -269,22 +248,7 @@ export default function App() {
     };
   }, []);
 
-  // Auto-hide floating mini receipt dock when Section 04 is on screen
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const target = document.getElementById('sec-receipt');
-    if (!target) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setIsReceiptVisible(entries.some((e) => e.isIntersecting));
-      },
-      { threshold: 0.12 },
-    );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, []);
-
-  // Keep URL query synchronized for instant sharing
+  // Keep share query parameters synchronized while preserving ?view=
   useEffect(() => {
     const query = serializeShareQuery({
       brandIds: selectedBrandIds,
@@ -297,8 +261,22 @@ export default function App() {
       uplusVip: Boolean(constraints.uplusVip),
       swapApplied: Boolean(swapAppliedBanner),
     });
-    window.history.replaceState(null, '', `${window.location.pathname}${query}`);
-  }, [selectedBrandIds, constraints, swapAppliedBanner]);
+    const params = new URLSearchParams(query.startsWith('?') ? query.slice(1) : query);
+    if (activeRoom) {
+      params.set('view', activeRoom);
+    }
+    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+  }, [selectedBrandIds, constraints, swapAppliedBanner, activeRoom]);
+
+  const navigateRoom = (room: RoomKey | null) => {
+    const params = new URLSearchParams(window.location.search);
+    if (room) params.set('view', room);
+    else params.delete('view');
+    const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
+    window.history.pushState(null, '', nextUrl);
+    setActiveRoom(room);
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+  };
 
   const effectiveConstraints = useMemo<UserConstraints>(
     () => ({
@@ -319,12 +297,7 @@ export default function App() {
   const swaps = useMemo(
     () =>
       snapshot
-        ? findSwapSuggestions(
-            selectedBrandIds,
-            effectiveConstraints,
-            snapshot,
-            catalog,
-          )
+        ? findSwapSuggestions(selectedBrandIds, effectiveConstraints, snapshot, catalog)
         : [],
     [selectedBrandIds, effectiveConstraints, snapshot, catalog],
   );
@@ -337,12 +310,21 @@ export default function App() {
     [snapshot, effectiveConstraints, catalog],
   );
 
+  const hiddenBenefits = useMemo(
+    () =>
+      findHiddenBenefits({
+        selectedBrandIds,
+        constraints: effectiveConstraints,
+        ownedCardIds,
+        catalog,
+      }),
+    [selectedBrandIds, effectiveConstraints, ownedCardIds, catalog],
+  );
+
   const flexMap = useMemo(
     () => new Map(flexibilityScores.map((f) => [f.brandId, f])),
     [flexibilityScores],
   );
-
-  const dockOptimal = useAnimatedNumber(result.optimalTotalKrw, 320);
 
   const showToast = (msg: string) => {
     setActionMessage(msg);
@@ -367,6 +349,20 @@ export default function App() {
     setConstraints((prev) => ({ ...prev, ...patch }));
   };
 
+  const handleToggleOwnedCard = (cardId: string) => {
+    setOwnedCardIds((prev) => {
+      const next = prev.includes(cardId)
+        ? prev.filter((id) => id !== cardId)
+        : [...prev, cardId];
+      try {
+        localStorage.setItem(STORAGE_CARDS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
   const handleApplyPreset = (preset: PresetDef) => {
     setActivePresetId(preset.id);
     setSelectedBrandIds([...preset.brandIds]);
@@ -381,32 +377,35 @@ export default function App() {
     });
     setSwapAppliedBanner(null);
     setPreSwapBrands(null);
-    scrollToSection('sec-picker');
+    showToast(`'${preset.label}' 조합을 적용했습니다.`);
   };
 
   const handleReset = () => {
-    setActivePresetId(null);
-    setSelectedBrandIds([]);
+    const def = PRESETS[0];
+    setActivePresetId(def.id);
+    setSelectedBrandIds([...def.brandIds]);
+    setConstraints({
+      carrier: def.constraints.carrier ?? 'MVNO',
+      allowAds: def.constraints.allowAds ?? true,
+      allowContract: def.constraints.allowContract ?? false,
+      allowAnnual: def.constraints.allowAnnual ?? false,
+      isStudent: def.constraints.isStudent ?? false,
+      ownedMemberships: def.constraints.ownedMemberships ?? [],
+      uplusVip: def.constraints.uplusVip ?? false,
+    });
     setSwapAppliedBanner(null);
     setPreSwapBrands(null);
-    setConstraints({
-      carrier: 'MVNO',
-      allowAds: true,
-      allowContract: false,
-      allowAnnual: false,
-      isStudent: false,
-      ownedMemberships: [],
-      uplusVip: false,
-    });
+    showToast('기본 조합으로 초기화했습니다.');
   };
 
   const handleApplySwap = (swap: SwapSuggestion) => {
-    setPreSwapBrands(selectedBrandIds);
-    setSelectedBrandIds(swap.nextBrandIds);
+    setPreSwapBrands([...selectedBrandIds]);
+    setSelectedBrandIds([...swap.nextBrandIds]);
     setActivePresetId(null);
     setSwapAppliedBanner(
-      `${swap.fromBrandName} → ${swap.toBrandName} 대안 적용 (월 ${swap.extraSavingsKrw.toLocaleString('ko-KR')}원 추가 절약)`,
+      `${swap.fromBrandName} → ${swap.toBrandName} 적용 (월 ${swap.extraSavingsKrw.toLocaleString('ko-KR')}원 추가 절감)`,
     );
+    showToast('동급 대안을 영수증에 적용했습니다.');
   };
 
   const handleUndoSwap = () => {
@@ -414,15 +413,16 @@ export default function App() {
     setSelectedBrandIds(preSwapBrands);
     setPreSwapBrands(null);
     setSwapAppliedBanner(null);
+    showToast('이전 조합으로 되돌렸습니다.');
   };
 
-  const handleToggleStep = (key: string) => {
+  const handleToggleStep = (stepKey: string) => {
     setCheckedSteps((prev) => {
-      const next = { ...prev, [key]: !prev[key] };
+      const next = { ...prev, [stepKey]: !prev[stepKey] };
       try {
         localStorage.setItem(STORAGE_STEPS_KEY, JSON.stringify(next));
       } catch {
-        // ignore
+        // ignore storage errors
       }
       return next;
     });
@@ -432,219 +432,281 @@ export default function App() {
     try {
       localStorage.setItem(
         STORAGE_SAVED_KEY,
-        JSON.stringify({
-          brandIds: selectedBrandIds,
-          constraints,
-          savedAt: new Date().toISOString(),
-        }),
+        JSON.stringify({ brandIds: selectedBrandIds, constraints }),
       );
-      showToast('이 브라우저에 현재 조합을 저장했습니다.');
+      showToast('브라우저에 현재 조합을 저장했습니다.');
     } catch {
-      showToast('저장 공간이 부족해 보관하지 못했습니다.');
+      showToast('저장에 실패했습니다.');
     }
   };
 
   const handleCopyLink = async () => {
-    const shareUrl = window.location.href;
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(window.location.href);
       showToast('공유 링크를 복사했습니다.');
     } catch {
-      showToast('주소창 URL을 복사해 공유할 수 있습니다.');
+      showToast('주소창 링크를 직접 복사해 주세요.');
     }
   };
 
-  const handleAddBrandFromFlexibility = (brandId: string) => {
-    if (!selectedBrandIds.includes(brandId) && BRAND_BY_ID[brandId]) {
+  const handleAddBrandAndOpenReceipt = (brandId: string) => {
+    if (!selectedBrandIds.includes(brandId)) {
       setSelectedBrandIds((prev) => [...prev, brandId]);
       setActivePresetId(null);
-      showToast(`${BRAND_BY_ID[brandId].name}을(를) 영수증에 담았습니다.`);
     }
-    scrollToSection('sec-receipt');
+    setProofOpen(false);
+    navigateRoom('receipt');
+    showToast(`${BRAND_BY_ID[brandId]?.name ?? brandId}을(를) 영수증에 담았습니다.`);
+  };
+
+  const handleApplyBudgetCombo = (brandIds: string[]) => {
+    setSelectedBrandIds(brandIds);
+    setActivePresetId(null);
+    setSwapAppliedBanner(null);
+    setPreSwapBrands(null);
+    navigateRoom('receipt');
+    showToast('예산 맞춤 추천 조합을 적용했습니다.');
   };
 
   const weekStart = snapshot?.weekStart ?? '2026-12-27';
   const methodologyVersion = snapshot?.methodologyVersion ?? '7.3';
-  const showFloatingDock = isPastGallery && !isReceiptVisible;
+  const carrierLabel =
+    constraints.carrier === 'LGU'
+      ? 'LG U+'
+      : constraints.carrier === 'MVNO'
+        ? '알뜰폰'
+        : constraints.carrier;
+
+  const currentRoomIdx = activeRoom
+    ? ROOM_ORDER.findIndex((r) => r.key === activeRoom)
+    : -1;
+  const currentRoomMeta = currentRoomIdx >= 0 ? ROOM_ORDER[currentRoomIdx] : null;
+  const prevRoom =
+    currentRoomIdx > 0 ? ROOM_ORDER[currentRoomIdx - 1] : null;
+  const nextRoom =
+    currentRoomIdx >= 0 && currentRoomIdx < ROOM_ORDER.length - 1
+      ? ROOM_ORDER[currentRoomIdx + 1]
+      : null;
 
   return (
     <div className="min-h-screen text-[var(--ink-primary)]">
-      {/* Non-blocking curatorial mount veil */}
+      {/* Non-blocking mount veil */}
       <div
         aria-hidden="true"
         className={`curatorial-veil ${veilReady ? 'is-ready' : ''}`}
       >
-        <span className="curatorial-veil-ring" />
+        <div className="curatorial-veil-ring" />
       </div>
 
-      {/* Scroll-Aware Sticky Header + 2-Stage Morph Drawer */}
       <HeroAuditHeader
         snapshot={snapshot}
         fxRate={fxRate}
+        activeRoom={activeRoom}
+        onSelectRoom={navigateRoom}
+        onOpenProof={() => setProofOpen(true)}
         rankChangeNotice={rankChangeNotice}
         onDismissNotice={() => setRankChangeNotice(null)}
-        activeSection={activeSection}
-        isPastGallery={isPastGallery}
-        onNavigateSection={scrollToSection}
         activePresetId={activePresetId}
         onApplyPreset={handleApplyPreset}
         onReset={handleReset}
       />
 
-      {/* Fullscreen 100vh 6-Card Gallery Gate (디자인_레퍼.PNG structure) */}
-      <ExhibitionStrip
-        snapshot={snapshot}
-        result={result}
-        swaps={swaps}
-        fxRate={fxRate}
-        carrierLabel={
-          constraints.carrier === 'LGU'
-            ? 'LG U+'
-            : constraints.carrier === 'MVNO'
-              ? '알뜰폰'
-              : constraints.carrier
-        }
-        allowAds={constraints.allowAds}
-        onSelectSection={scrollToSection}
-      />
-
-      {/* Sequential Scroll Service Windows (01 -> 06) */}
-      <main className="mx-auto max-w-[1160px] space-y-12 px-4 pt-6 pb-12 sm:space-y-16 sm:px-6 sm:pt-10 lg:px-8 xl:max-w-[1320px] 2xl:max-w-[1560px] 2xl:space-y-20 2xl:pt-14 2xl:pb-16">
-        <SubscriptionPicker
-          selectedBrandIds={selectedBrandIds}
-          onToggleBrand={handleToggleBrand}
-          constraints={constraints}
-          onUpdateConstraints={handleUpdateConstraints}
-          flexMap={flexMap}
-          activePresetId={activePresetId}
-          onApplyPreset={handleApplyPreset}
-          onReset={handleReset}
-          filter={pickerFilter}
-          onFilterChange={setPickerFilter}
-          brands={catalog.brands}
-          presets={catalog.presets}
-        />
-
-        <RouteAndSwapPanel
+      {activeRoom === null ? (
+        <HorizontalGallery
           result={result}
           swaps={swaps}
-          onApplySwap={handleApplySwap}
-          swapAppliedBanner={swapAppliedBanner}
-          onUndoSwap={preSwapBrands ? handleUndoSwap : null}
+          hiddenBenefitCount={hiddenBenefits.opportunities.length}
+          carrierLabel={carrierLabel}
+          unofficialCount={snapshot?.globalAudit.unofficialCitationCount ?? 0}
+          onSelectRoom={navigateRoom}
         />
-
-        <ReceiptSidebar
-          result={result}
-          constraints={constraints}
-          weekStart={weekStart}
-          methodologyVersion={methodologyVersion}
-          catalogCheckedAt={catalog.catalogCheckedAt}
-          fxRate={fxRate}
-          checkedSteps={checkedSteps}
-          onToggleStep={handleToggleStep}
-          onSaveCombo={handleSaveCombo}
-          onCopyLink={handleCopyLink}
-          actionMessage={actionMessage}
-        />
-
-        <FlexibilityAuditTab
-          snapshot={snapshot}
-          flexibilityScores={flexibilityScores}
-          selectedBrandIds={selectedBrandIds}
-          onAddBrandToReceipt={handleAddBrandFromFlexibility}
-        />
-      </main>
-
-      {/* Desktop Right Vertical Progress Rail (appears past 100vh gallery) */}
-      {isPastGallery && (
-        <aside
-          aria-label="섹션 진행 표시"
-          className="fixed top-1/2 right-4 z-20 hidden -translate-y-1/2 flex-col items-end gap-1 xl:flex 2xl:right-8 2xl:gap-1.5"
+      ) : (
+        <main
+          key={activeRoom}
+          className="animate-room-drop mx-auto max-w-[1240px] space-y-6 px-4 pt-6 pb-16 sm:px-6 lg:px-8 xl:max-w-[1360px] 2xl:max-w-[1520px]"
         >
-          {RAIL_ITEMS.map((item) => {
-            const active = activeSection === item.id;
-            return (
+          {/* Room Navigation Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE4EE] bg-white/85 px-4 py-3 backdrop-blur-md">
+            <div className="flex items-center gap-3">
               <button
-                key={item.id}
                 type="button"
-                onClick={() => scrollToSection(item.id)}
-                className={`group flex cursor-pointer items-center gap-2 rounded-full px-2 py-1 text-[10px] font-bold transition-colors 2xl:text-[11px] ${
-                  active
-                    ? 'text-[#1E1E1E]'
-                    : 'text-[#8A8378] hover:text-[#1E1E1E]'
-                }`}
+                onClick={() => navigateRoom(null)}
+                className="tap-target inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#DCE4EE] bg-[#F8FAFC] px-3.5 py-2 text-xs font-bold text-[#0F172A] transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
               >
-                <span className="font-mono-label tracking-wider">
-                  {item.label}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={`block h-1.5 rounded-full transition-all duration-300 ${
-                    active ? 'w-4 bg-[#C43A24] 2xl:w-5' : 'w-1.5 bg-[#1E1E1E]/25 group-hover:bg-[#1E1E1E]/60'
-                  }`}
-                />
+                ↑ 갤러리로
               </button>
-            );
-          })}
-        </aside>
-      )}
-
-      {/* Soft Bottom Scroll-End Veil */}
-      <div
-        aria-hidden="true"
-        className={`scr-end-veil ${isAtBottom ? 'is-end' : ''} ${
-          showFloatingDock ? 'hidden lg:block' : ''
-        }`}
-      />
-
-      {/* Floating Mini Receipt Dock (hidden on screen 1 & when Section 04 is visible) */}
-      {showFloatingDock && (
-        <div
-          id="floating-receipt-dock"
-          className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-white/12 bg-[#1C1B19]/94 px-4 py-3 text-[#F5F2EC] shadow-[0_-10px_28px_rgba(28,27,25,0.28)] backdrop-blur-md lg:inset-x-auto lg:right-6 lg:bottom-6 lg:rounded-full lg:border lg:border-white/15 lg:px-5 lg:py-2.5 lg:shadow-[0_14px_34px_rgba(28,27,25,0.34)] 2xl:right-8 2xl:bottom-8 2xl:px-6 2xl:py-3"
-        >
-          <div className="min-w-0 tabular-nums">
-            <div className="font-mono-label text-[9px] font-bold text-[var(--studio-muted)]">
-              OPTIMAL MONTHLY
+              {currentRoomMeta && (
+                <div className="text-xs sm:text-sm">
+                  <span className="font-mono-label mr-1.5 font-bold text-[#1D4ED8]">
+                    {currentRoomMeta.num}
+                  </span>
+                  <span className="font-extrabold text-[#0F172A]">
+                    {currentRoomMeta.title}
+                  </span>
+                </div>
+              )}
             </div>
-            <div className="flex items-baseline gap-1.5 truncate">
-              <span className="font-display text-lg font-bold text-[var(--save-emerald-bright)]">
-                월 {dockOptimal.toLocaleString('ko-KR')}원
-              </span>
-              {result.savingsVsDirectKrw > 0 && (
-                <span className="text-[11px] font-bold text-[#FF8F7A]">
-                  -{result.savingsVsDirectKrw.toLocaleString('ko-KR')}원
-                </span>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigateRoom('receipt')}
+                className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1.5 text-xs font-bold text-[#059669] tabular-nums sm:inline-flex"
+              >
+                최적 월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
+              </button>
+              {prevRoom && (
+                <button
+                  type="button"
+                  onClick={() => navigateRoom(prevRoom.key)}
+                  className="tap-target cursor-pointer rounded-xl border border-[#DCE4EE] bg-white px-3 py-2 text-xs font-bold text-[#475569] hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+                >
+                  ← {prevRoom.num}
+                </button>
+              )}
+              {nextRoom && (
+                <button
+                  type="button"
+                  onClick={() => navigateRoom(nextRoom.key)}
+                  className="tap-target cursor-pointer rounded-xl border border-[#DCE4EE] bg-white px-3 py-2 text-xs font-bold text-[#475569] hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+                >
+                  {nextRoom.num} →
+                </button>
               )}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => scrollToSection('sec-receipt')}
-            className="tap-target inline-flex shrink-0 cursor-pointer items-center rounded-full bg-[#F7F3EC] px-4 py-2 text-xs font-extrabold text-[#1E1E1E] transition-transform hover:scale-[1.03]"
-          >
-            영수증 보기 ↓
-          </button>
-        </div>
+
+          {activeRoom === 'picker' && (
+            <SubscriptionPicker
+              selectedBrandIds={selectedBrandIds}
+              onToggleBrand={handleToggleBrand}
+              constraints={constraints}
+              onUpdateConstraints={handleUpdateConstraints}
+              flexMap={flexMap}
+              activePresetId={activePresetId}
+              onApplyPreset={handleApplyPreset}
+              onReset={handleReset}
+              filter={pickerFilter}
+              onFilterChange={setPickerFilter}
+              brands={catalog.brands}
+              presets={catalog.presets}
+            />
+          )}
+
+          {activeRoom === 'routes' && (
+            <RouteAndSwapPanel
+              mode="routes"
+              result={result}
+              swaps={swaps}
+              onApplySwap={handleApplySwap}
+              swapAppliedBanner={swapAppliedBanner}
+              onUndoSwap={preSwapBrands ? handleUndoSwap : null}
+            />
+          )}
+
+          {activeRoom === 'swap' && (
+            <RouteAndSwapPanel
+              mode="swap"
+              result={result}
+              swaps={swaps}
+              onApplySwap={handleApplySwap}
+              swapAppliedBanner={swapAppliedBanner}
+              onUndoSwap={preSwapBrands ? handleUndoSwap : null}
+            />
+          )}
+
+          {activeRoom === 'receipt' && (
+            <ReceiptSidebar
+              result={result}
+              constraints={constraints}
+              weekStart={weekStart}
+              methodologyVersion={methodologyVersion}
+              catalogCheckedAt={catalog.catalogCheckedAt}
+              fxRate={fxRate}
+              checkedSteps={checkedSteps}
+              onToggleStep={handleToggleStep}
+              onSaveCombo={handleSaveCombo}
+              onCopyLink={handleCopyLink}
+              actionMessage={actionMessage}
+              onOpenProof={() => setProofOpen(true)}
+            />
+          )}
+
+          {activeRoom === 'budget' && (
+            <BudgetRoom
+              constraints={effectiveConstraints}
+              snapshot={snapshot}
+              catalog={catalog}
+              onApplyCombo={handleApplyBudgetCombo}
+            />
+          )}
+
+          {activeRoom === 'benefits' && (
+            <HiddenBenefitsRoom
+              selectedBrandIds={selectedBrandIds}
+              constraints={effectiveConstraints}
+              ownedCardIds={ownedCardIds}
+              catalog={catalog}
+              onUpdateConstraints={handleUpdateConstraints}
+              onToggleOwnedCard={handleToggleOwnedCard}
+              onAddBrand={handleAddBrandAndOpenReceipt}
+            />
+          )}
+
+          {activeRoom === 'split' && (
+            <SplitRoom
+              selectedBrandIds={selectedBrandIds}
+              constraints={effectiveConstraints}
+              snapshot={snapshot}
+              catalog={catalog}
+              onNotify={showToast}
+            />
+          )}
+
+          {actionMessage && activeRoom !== 'receipt' && (
+            <div
+              role="status"
+              className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#0F172A] px-5 py-2.5 text-xs font-bold text-[#F8FAFC] shadow-xl"
+            >
+              {actionMessage}
+            </div>
+          )}
+        </main>
       )}
 
-      {/* Museum-Paper Editorial Footer */}
-      <footer className="mt-8 border-t border-[#1E1E1E]/12 bg-[#E6E0D6]/85 text-[#59534B]">
-        <div className="mx-auto flex max-w-[1160px] flex-col gap-3 px-4 py-8 text-xs sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8 xl:max-w-[1320px] 2xl:max-w-[1560px]">
-          <div>
-            <div className="font-serif-kr text-sm font-bold text-[#1E1E1E]">
-              구독메타 · <span className="font-en-sub text-[11px] font-semibold">SUBMETA</span>
+      {/* Compact Editorial Footer */}
+      <footer className="border-t border-[#DCE4EE] bg-white/75 text-[#475569]">
+        <div className="mx-auto flex max-w-[1520px] flex-col gap-3 px-5 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <strong className="text-[#0F172A]">구독메타 (SubMeta)</strong>
+              <span>·</span>
+              <span className="tabular-nums">
+                <strong className="text-[#0F172A]">출처: GenRank.com</strong> ({weekStart} · v{methodologyVersion}) · 요금 기준일: {catalog.catalogCheckedAt}
+              </span>
+              <button
+                type="button"
+                onClick={() => setProofOpen(true)}
+                className="cursor-pointer font-bold text-[#1D4ED8] underline underline-offset-2"
+              >
+                AI 검증 근거 보기
+              </button>
             </div>
-            <div className="mt-1 tabular-nums">
-              <strong className="text-[#1E1E1E]">출처: GenRank.com</strong> ({weekStart} · methodology v
-              {methodologyVersion}) · 공식 요금 확인 기준일: {catalog.catalogCheckedAt}
-            </div>
+            <p className="text-[11px] text-[#64748B] break-keep">
+              {GENRANK_DISCLAIMER}
+            </p>
           </div>
-          <p className="max-w-lg text-[11px] leading-relaxed break-keep">
-            {GENRANK_DISCLAIMER}
-          </p>
         </div>
       </footer>
+
+      <GenRankProofDrawer
+        open={proofOpen}
+        onClose={() => setProofOpen(false)}
+        snapshot={snapshot}
+        flexibilityScores={flexibilityScores}
+        selectedBrandIds={selectedBrandIds}
+        onAddBrandToReceipt={handleAddBrandAndOpenReceipt}
+      />
     </div>
   );
 }
