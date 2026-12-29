@@ -1,0 +1,344 @@
+export type Carrier = 'MVNO' | 'SKT' | 'KT' | 'LGU';
+
+export type UiCategory = 'ott' | 'music' | 'reading' | 'ai' | 'membership';
+
+export type GenRankCategoryKey =
+  | 'software-entertainment-videostreaming'
+  | 'software-entertainment-musicstreaming'
+  | 'content-online'
+  | 'software-ai-assistants'
+  | 'services-subscription';
+
+export interface StructuralFlex {
+  /** 할인·결합 경유 개방성 (0..25) */
+  routeOpenness: number;
+  /** 광고형/라이트/1인형 티어 세분화 및 해지 유연성 (0..20) */
+  tierAndFlexibility: number;
+  /** 공식 가족/추가회원 및 웹 결제 회피 용이성 (0..15) */
+  legalSharingAndWeb: number;
+}
+
+export interface BrandDef {
+  id: string;
+  name: string;
+  uiCategory: UiCategory;
+  genrankCategoryKey: GenRankCategoryKey;
+  genrankSlug: string;
+  directPriceKrw: number;
+  usdPrice?: number;
+  iosPriceKrw?: number;
+  tierLabel: string;
+  structuralFlex: StructuralFlex;
+  officialUrl: string;
+  cancelUrl?: string;
+}
+
+export interface OfferDef {
+  id: string;
+  name: string;
+  hubName: string;
+  covers: string[];
+  priceKrw: number;
+  priceType: 'fixed' | 'fx_dynamic' | 'addon';
+  usdPrice?: number;
+  regularRefKrw?: number;
+  exclusiveGroup?: string;
+  /**
+   * 종속 추가구독(예: 네이버 스포티파이 +5,900원).
+   * 동일 조합 내 선행 오퍼 ID 또는 ownedMemberships ID 중 하나가 활성화돼야 선택 가능하다.
+   */
+  requiresMembershipOrOffer?: string[];
+  /** 보유 멤버십 체크 시 해당 오퍼에서 차감되는 기본료 크레딧 */
+  ownedDiscountByMembership?: Record<string, number>;
+  /** 통신사 전용 오퍼 제한. 미지정 시 알뜰폰 포함 전 통신사 개방. */
+  carriers?: Carrier[];
+  hasAds: boolean;
+  requiresContract: boolean;
+  requiresAnnual: boolean;
+  requiresStudent: boolean;
+  /** LG U+ VIP콕 등 추가 정액 할인 */
+  vipDiscountKrw?: number;
+  /** 프로모션/요금유지 종료일 (YYYY-MM-DD) */
+  expiresAt?: string;
+  sourceUrl: string;
+  checkedAt: '2026-12-28';
+  note?: string;
+  steps: string[];
+}
+
+export interface UserConstraints {
+  carrier: Carrier;
+  allowAds: boolean;
+  allowContract: boolean;
+  allowAnnual: boolean;
+  isStudent: boolean;
+  ownedMemberships: string[];
+  referenceDate?: string;
+  fxRate?: number;
+  uplusVip?: boolean;
+}
+
+export interface PresetDef {
+  id: 'office-ai-yt' | 'ott-binger' | 'mvno-student';
+  label: string;
+  description: string;
+  brandIds: string[];
+  constraints: Partial<UserConstraints>;
+}
+
+export interface AdvisoryCardDef {
+  id: string;
+  name: string;
+  issuer: string;
+  category: 'ai' | 'ott' | 'both';
+  benefitSummary: string;
+  monthlyCapKrw: number;
+  minSpendKrw: number;
+  note: string;
+  sourceUrl: string;
+  checkedAt: '2026-12-28';
+}
+
+export interface ResolvedOffer {
+  offer: OfferDef;
+  effectivePriceKrw: number;
+  coveredBrands: string[];
+  appliedVipDiscount: boolean;
+  appliedOwnedDiscountKrw: number;
+  daysUntilExpiry: number | null;
+}
+
+export interface YoutubeLiteTip {
+  suggestedPriceKrw: number;
+  monthlySavingsKrw: number;
+  via: string;
+  reason: string;
+}
+
+export interface IosWarning {
+  brandId: string;
+  brandName: string;
+  webPriceKrw: number;
+  iosPriceKrw: number;
+  extraFeeKrw: number;
+}
+
+export interface MvnoTip {
+  brandId: string;
+  title: string;
+  summary: string;
+  sourceUrl: string;
+}
+
+export interface OptimizeResult {
+  selectedBrandIds: string[];
+  chosenOffers: ResolvedOffer[];
+  aiRank1TotalKrw: number;
+  directTotalKrw: number;
+  optimalTotalKrw: number;
+  savingsVsDirectKrw: number;
+  savingsVsAiRank1Krw: number;
+  annualSavingsKrw: number;
+  savingsRatePct: number;
+  steps: Array<{
+    order: number;
+    kind: 'cancel' | 'subscribe' | 'check';
+    label: string;
+    url?: string;
+  }>;
+  youtubeLiteTip: YoutubeLiteTip | null;
+  expiringSoonOffers: Array<{
+    offerId: string;
+    name: string;
+    expiresAt: string;
+    daysLeft: number;
+  }>;
+  iosWarnings: IosWarning[];
+  mvnoTips: MvnoTip[];
+  advisoryCards: AdvisoryCardDef[];
+}
+
+export interface SnapshotRanking {
+  id: string;
+  slug: string;
+  name: string;
+  rank: number;
+  score: number;
+  previous_rank: number | null;
+}
+
+export interface SnapshotQuestion {
+  id: string;
+  slug: string;
+  text: string;
+  intent: string | null;
+  status: string;
+  score: number;
+  weeks_measured: number;
+  audit?: AuditSummary;
+}
+
+export interface SnapshotGraphNode {
+  id: string;
+  slug: string;
+  name: string;
+  rank: number;
+  answers: number;
+}
+
+export interface SnapshotGraphEdge {
+  a: string;
+  b: string;
+  answers: number;
+  questions: number;
+  surfaces: number;
+}
+
+export interface SnapshotMatrixCell {
+  model_id: string;
+  trials: number;
+  mentions: number;
+}
+
+export interface SnapshotMatrixRow {
+  id: string;
+  slug: string;
+  name: string;
+  rank: number;
+  cells: SnapshotMatrixCell[];
+  total: { trials: number; mentions: number };
+}
+
+export interface SnapshotCitationDomain {
+  domain: string;
+  type: string;
+  responses: number;
+  questions: number;
+  models: number;
+  urls: Array<{ url: string; title: string | null; responses: number }>;
+}
+
+export interface AuditSummary {
+  totalResponses: number;
+  officialRouteMentions: number;
+  officialRouteRatePct: number;
+  priceMentions: number;
+  priceMentionRatePct: number;
+  inAppWarningMentions: number;
+  inAppWarningRatePct: number;
+  unofficialDomainHits: number;
+  sampleExcerpt?: string;
+}
+
+export interface SnapshotCategoryData {
+  key: GenRankCategoryKey;
+  nameKo: string;
+  rankings: SnapshotRanking[];
+  questionsTotal: number;
+  questions: SnapshotQuestion[];
+  graph: {
+    nodes: SnapshotGraphNode[];
+    edges: SnapshotGraphEdge[];
+  };
+  matrix: {
+    surfaces: string[];
+    rows: SnapshotMatrixRow[];
+  };
+  citations: {
+    answers: number;
+    domains: SnapshotCitationDomain[];
+  };
+}
+
+export interface SnapshotData {
+  weekStart: string;
+  methodologyVersion: string;
+  generatedAt: string;
+  catalogCheckedAt: string;
+  totalQuestions: number;
+  categories: Record<GenRankCategoryKey, SnapshotCategoryData>;
+  globalAudit: {
+    totalAuditedResponses: number;
+    officialRouteMentions: number;
+    officialRouteRatePct: number;
+    priceMentions: number;
+    priceMentionRatePct: number;
+    inAppWarningMentions: number;
+    inAppWarningRatePct: number;
+    unofficialCitationCount: number;
+    unofficialDomains: string[];
+    hubInMembershipTop25: number;
+  };
+}
+
+export interface SwapSuggestion {
+  fromBrandId: string;
+  fromBrandName: string;
+  fromRank: number | null;
+  fromModelSupport: number;
+  toBrandId: string;
+  toBrandName: string;
+  toRank: number | null;
+  toModelSupport: number;
+  modelCount: number;
+  coMentionAnswers: number;
+  categoryKey: GenRankCategoryKey;
+  beforeTotalKrw: number;
+  afterTotalKrw: number;
+  extraSavingsKrw: number;
+  unlockedOfferName: string;
+  nextBrandIds: string[];
+}
+
+export type FlexibilityGrade = 'S' | 'A' | 'B' | 'C' | 'D';
+
+export interface FlexibilityScore {
+  brandId: string;
+  brandName: string;
+  uiCategory: UiCategory;
+  genrankCategoryKey: GenRankCategoryKey;
+  genrankSlug: string;
+  rank: number | null;
+  previousRank: number | null;
+  supportedModels: number;
+  totalModels: number;
+  routeOpenness: number;
+  tierAndFlexibility: number;
+  legalSharingAndWeb: number;
+  aiConsensusStability: number;
+  aiVsValueGap: number;
+  totalScore: number;
+  grade: FlexibilityGrade;
+  bestPriceKrw: number;
+  directPriceKrw: number;
+  isInversionHighlight: boolean;
+}
+
+export interface ShareState {
+  brandIds: string[];
+  carrier: Carrier;
+  allowAds: boolean;
+  allowContract: boolean;
+  allowAnnual: boolean;
+  isStudent: boolean;
+  ownedMemberships: string[];
+  uplusVip: boolean;
+  swapApplied?: boolean;
+}
+
+export interface ReceiptPayload {
+  title?: string;
+  weekStart: string;
+  methodologyVersion: string;
+  catalogCheckedAt: string;
+  fxRate: number;
+  carrierLabel: string;
+  selectedBrandNames: string[];
+  offers: Array<{ name: string; hubName: string; priceKrw: number }>;
+  aiRank1TotalKrw: number;
+  directTotalKrw: number;
+  optimalTotalKrw: number;
+  savingsVsDirectKrw: number;
+  annualSavingsKrw: number;
+  disclaimer?: string;
+}
