@@ -34,16 +34,6 @@ const AI_RANK1_BY_CATEGORY: Record<UiCategory, string> = {
   membership: 'naver-membership',
 };
 
-const NAVER_PARENT_MARKER = new Set([
-  'naver-membership',
-  'naver-membership-monthly',
-  'naver-membership-annual',
-  'naver-netflix-ad-monthly',
-  'naver-netflix-ad-annual',
-  'naver-netflix-std-monthly',
-  'naver-netflix-std-annual',
-]);
-
 function parseIsoDateUtc(dateStr: string): number {
   const [y, m, d] = dateStr.split('-').map(Number);
   return Date.UTC(y, m - 1, d);
@@ -131,8 +121,8 @@ interface Candidate {
   daysUntilExpiry: number | null;
   coverMask: number;
   exclBit: number;
-  activatesNaver: boolean;
-  requiresNaver: boolean;
+  activatesMask: number;
+  requiresMask: number;
 }
 
 interface DpEntry {
@@ -161,7 +151,25 @@ function solveSubsetExact(
     return exclGroups.get(group)!;
   };
 
-  const ownedHasNaver = constraints.ownedMemberships.includes('naver-membership');
+  // Map every prerequisite ID referenced in requiresMembershipOrOffer to a bit index
+  const prereqBits = new Map<string, number>();
+  const getPrereqBit = (id: string): number => {
+    if (!prereqBits.has(id)) {
+      prereqBits.set(id, 1 << prereqBits.size);
+    }
+    return prereqBits.get(id)!;
+  };
+  for (const offer of allOffers) {
+    for (const reqId of offer.requiresMembershipOrOffer ?? []) {
+      getPrereqBit(reqId);
+    }
+  }
+
+  let initialActiveMask = 0;
+  for (const ownedId of constraints.ownedMemberships) {
+    const bit = prereqBits.get(ownedId);
+    if (bit) initialActiveMask |= bit;
+  }
 
   const candidates: Candidate[] = [];
   for (const offer of allOffers) {
@@ -183,10 +191,12 @@ function solveSubsetExact(
       offer,
       constraints,
     );
-    const activatesNaver = NAVER_PARENT_MARKER.has(offer.id);
-    const requiresNaver =
-      !!offer.requiresMembershipOrOffer &&
-      offer.requiresMembershipOrOffer.length > 0;
+
+    const activatesMask = prereqBits.get(offer.id) ?? 0;
+    let requiresMask = 0;
+    for (const reqId of offer.requiresMembershipOrOffer ?? []) {
+      requiresMask |= getPrereqBit(reqId);
+    }
 
     candidates.push({
       offer,
@@ -196,41 +206,47 @@ function solveSubsetExact(
       daysUntilExpiry,
       coverMask,
       exclBit: getExclBit(offer.exclusiveGroup),
-      activatesNaver,
-      requiresNaver,
+      activatesMask,
+      requiresMask,
     });
   }
 
   // Fallback per-brand direct price guard so DP always terminates with a feasible solution
-  const makeKey = (mask: number, exclMask: number, naverOn: number) =>
-    `${mask}|${exclMask}|${naverOn}`;
+  const makeKey = (mask: number, exclMask: number, activeMask: number) =>
+    `${mask}|${exclMask}|${activeMask}`;
 
-  const startNaver = ownedHasNaver ? 1 : 0;
-  let dp = new Map<string, DpEntry>();
-  dp.set(makeKey(0, 0, startNaver), { cost: 0, picks: [] });
+  const dp = new Map<string, DpEntry>();
+  dp.set(makeKey(0, 0, initialActiveMask), { cost: 0, picks: [] });
 
   // Order non-dependent offers first so parent membership states exist before add-ons
   const ordered = [
-    ...candidates.filter((c) => !c.requiresNaver),
-    ...candidates.filter((c) => c.requiresNaver),
+    ...candidates.filter((c) => c.requiresMask === 0),
+    ...candidates.filter((c) => c.requiresMask !== 0),
   ];
 
-  // To handle cases where an add-on is evaluated alongside its parent, allow two passes
-  const passes = ordered.some((c) => c.requiresNaver) ? 2 : 1;
+  // Allow two passes so add-ons see parents introduced anywhere in pass 0
+  const passes = ordered.some((c) => c.requiresMask !== 0) ? 2 : 1;
 
   for (let pass = 0; pass < passes; pass++) {
     for (const cand of ordered) {
-      if (pass === 1 && !cand.requiresNaver) continue;
-      if (pass === 0 && cand.requiresNaver && !ownedHasNaver) continue;
+      const isAddon = cand.requiresMask !== 0;
+      if (pass === 1 && !isAddon) continue;
+      if (
+        pass === 0 &&
+        isAddon &&
+        (initialActiveMask & cand.requiresMask) === 0
+      ) {
+        continue;
+      }
 
       const snapshotEntries = Array.from(dp.entries());
       for (const [key, entry] of snapshotEntries) {
-        const [maskStr, exclStr, naverStr] = key.split('|');
+        const [maskStr, exclStr, activeStr] = key.split('|');
         const mask = Number(maskStr);
         const exclMask = Number(exclStr);
-        const naverOn = Number(naverStr);
+        const activeMask = Number(activeStr);
 
-        if (cand.requiresNaver && naverOn === 0) continue;
+        if (isAddon && (activeMask & cand.requiresMask) === 0) continue;
         if (cand.exclBit !== 0 && (exclMask & cand.exclBit) !== 0) continue;
 
         const nextMask = mask | cand.coverMask;
@@ -238,9 +254,9 @@ function solveSubsetExact(
         if (nextMask === mask) continue;
 
         const nextExcl = exclMask | cand.exclBit;
-        const nextNaver = naverOn || (cand.activatesNaver ? 1 : 0);
+        const nextActive = activeMask | cand.activatesMask;
         const nextCost = entry.cost + cand.priceKrw;
-        const nextKey = makeKey(nextMask, nextExcl, nextNaver);
+        const nextKey = makeKey(nextMask, nextExcl, nextActive);
 
         const existing = dp.get(nextKey);
         if (

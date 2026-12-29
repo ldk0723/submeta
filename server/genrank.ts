@@ -209,7 +209,6 @@ export function createGenRankEditionStore(options: GenRankStoreOptions = {}) {
         globalOfficial += audit.officialRouteMentions;
         globalPrice += audit.priceMentions;
         globalInApp += audit.inAppWarningMentions;
-        globalUnofficial += audit.unofficialDomainHits;
         for (const r of resultsJson.responses ?? []) {
           for (const c of r.citations ?? []) {
             if (isUnofficialDomain(c.domain)) unofficialDomainSet.add(c.domain);

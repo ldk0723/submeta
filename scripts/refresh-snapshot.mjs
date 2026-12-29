@@ -20,17 +20,21 @@ const IN_APP_WARNING_REGEX = /인앱|수수료|웹\s?결제|앱스토어|iOS/i;
 const UNOFFICIAL_DOMAINS = [
   'pickle.plus',
   'linkid.pw',
-  'linkid',
   'buts.co.kr',
-  'buts',
   'gamsgo.com',
-  'gamsgo',
 ];
 const HUB_NAME_REGEX = /유독|T우주|티우주|KT\s?구독/i;
 
 function isUnofficial(domain) {
-  const lower = String(domain || '').toLowerCase();
-  return UNOFFICIAL_DOMAINS.some((p) => lower === p || lower.includes(p));
+  const cleaned = String(domain || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .split('/')[0]
+    .split(':')[0];
+  return UNOFFICIAL_DOMAINS.some(
+    (p) => cleaned === p || cleaned.endsWith(`.${p}`),
+  );
 }
 
 function auditResponses(responses) {
@@ -182,7 +186,6 @@ async function main() {
       globalOfficial += audit.officialRouteMentions;
       globalPrice += audit.priceMentions;
       globalInApp += audit.inAppWarningMentions;
-      globalUnofficialCitations += audit.unofficialDomainHits;
       for (const r of resultsJson.responses || []) {
         for (const c of r.citations || []) {
           if (isUnofficial(c?.domain)) unofficialDomainSet.add(c.domain);

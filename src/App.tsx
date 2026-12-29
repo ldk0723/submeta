@@ -53,6 +53,49 @@ function loadInitialState(): {
     };
   }
 
+  try {
+    const savedRaw = localStorage.getItem(STORAGE_SAVED_KEY);
+    if (savedRaw) {
+      const saved = JSON.parse(savedRaw) as {
+        brandIds?: unknown;
+        constraints?: Partial<UserConstraints>;
+      };
+      const validIds = Array.isArray(saved.brandIds)
+        ? saved.brandIds.filter(
+            (id): id is string => typeof id === 'string' && Boolean(BRAND_BY_ID[id]),
+          )
+        : [];
+      if (validIds.length > 0) {
+        const sc = saved.constraints ?? {};
+        return {
+          brandIds: Array.from(new Set(validIds)),
+          constraints: {
+            carrier:
+              sc.carrier === 'SKT' ||
+              sc.carrier === 'KT' ||
+              sc.carrier === 'LGU' ||
+              sc.carrier === 'MVNO'
+                ? sc.carrier
+                : 'MVNO',
+            allowAds: typeof sc.allowAds === 'boolean' ? sc.allowAds : true,
+            allowContract:
+              typeof sc.allowContract === 'boolean' ? sc.allowContract : false,
+            allowAnnual:
+              typeof sc.allowAnnual === 'boolean' ? sc.allowAnnual : false,
+            isStudent: typeof sc.isStudent === 'boolean' ? sc.isStudent : false,
+            ownedMemberships: Array.isArray(sc.ownedMemberships)
+              ? sc.ownedMemberships.filter((m): m is string => typeof m === 'string')
+              : [],
+            uplusVip: typeof sc.uplusVip === 'boolean' ? sc.uplusVip : false,
+          },
+          presetId: null,
+        };
+      }
+    }
+  } catch {
+    // ignore storage read errors
+  }
+
   const def = PRESETS[0]; // office-ai-yt (3초 첫 화면 가치 전달)
   return {
     brandIds: [...def.brandIds],
@@ -173,7 +216,9 @@ export default function App() {
     () => ({
       ...constraints,
       fxRate,
-      referenceDate: CATALOG_CHECKED_AT,
+      referenceDate: new Date(Date.now() + 9 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10),
     }),
     [constraints, fxRate],
   );

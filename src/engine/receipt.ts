@@ -23,9 +23,6 @@ function truncateText(text: string, maxLen: number): string {
  */
 export function generateReceiptSvg(data: ReceiptPayload): string {
   const width = 540;
-  const offerCount = Math.max(data.offers.length, 1);
-  const height = Math.max(720, 560 + offerCount * 48);
-
   const title = escapeXml(data.title ?? '구독메타 절약 영수증');
   const weekStart = escapeXml(data.weekStart);
   const methodVer = escapeXml(data.methodologyVersion);
@@ -34,11 +31,22 @@ export function generateReceiptSvg(data: ReceiptPayload): string {
   const brandLine = escapeXml(
     truncateText(data.selectedBrandNames.join(' · ') || '선택 없음', 44),
   );
-  const disclaimer = escapeXml(data.disclaimer ?? GENRANK_DISCLAIMER);
+  const rawDisclaimer = data.disclaimer ?? GENRANK_DISCLAIMER;
+  const splitIdx = rawDisclaimer.indexOf('GenRank.com이');
+  const disclaimerLine1 = escapeXml(
+    rawDisclaimer.length > 42
+      ? rawDisclaimer.slice(0, splitIdx > 0 ? splitIdx : 42).trim()
+      : rawDisclaimer,
+  );
+  const disclaimerLine2 = escapeXml(
+    rawDisclaimer.length > 42
+      ? rawDisclaimer.slice(splitIdx > 0 ? splitIdx : 42).trim()
+      : '공식 웹·결합 경로 기준 예상 금액이며 개인 조건에 따라 달라질 수 있습니다.',
+  );
   const fxText = `1 USD ≈ ${Math.round(data.fxRate).toLocaleString('ko-KR')}원`;
 
-  const offerRowsSvg = data.offers
-    .slice(0, 8)
+  const shownOffers = data.offers.slice(0, 8);
+  const offerRowsSvg = shownOffers
     .map((o, idx) => {
       const y = 300 + idx * 46;
       const name = escapeXml(truncateText(o.name, 26));
@@ -51,9 +59,10 @@ export function generateReceiptSvg(data: ReceiptPayload): string {
     })
     .join('\n');
 
-  const summaryTop = 300 + Math.min(data.offers.length, 8) * 46 + 24;
-  const stampY = summaryTop + 148;
-  const footerY = height - 48;
+  const summaryTop = 300 + shownOffers.length * 46 + 24;
+  const stampY = summaryTop + 152;
+  const footerY = stampY + 96;
+  const height = Math.max(720, footerY + 48);
 
   const stampTitle =
     data.savingsVsDirectKrw > 0
@@ -91,8 +100,8 @@ ${offerRowsSvg}
     <text x="0" y="19" text-anchor="middle" font-size="12" font-weight="600" fill="#C43A24">${escapeXml(stampSub)}</text>
   </g>
   <line x1="48" y1="${footerY - 34}" x2="492" y2="${footerY - 34}" stroke="#D7CEC0" stroke-width="1"/>
-  <text x="48" y="${footerY - 12}" font-size="10" fill="#59534B">${escapeXml(disclaimer.length > 42 ? disclaimer.slice(0, disclaimer.indexOf('GenRank.com이') > 0 ? disclaimer.indexOf('GenRank.com이') : 42).trim() : disclaimer)}</text>
-  <text x="48" y="${footerY + 6}" font-size="10" fill="#59534B">${escapeXml(disclaimer.length > 42 ? disclaimer.slice(disclaimer.indexOf('GenRank.com이') > 0 ? disclaimer.indexOf('GenRank.com이') : 42).trim() : '공식 웹·결합 경로 기준 예상 금액이며 개인 조건에 따라 달라질 수 있습니다.')}</text>
+  <text x="48" y="${footerY - 12}" font-size="10" fill="#59534B">${disclaimerLine1}</text>
+  <text x="48" y="${footerY + 6}" font-size="10" fill="#59534B">${disclaimerLine2}</text>
 </svg>`;
 }
 

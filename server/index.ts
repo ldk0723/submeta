@@ -92,25 +92,77 @@ export function createApp(deps: AppDependencies = {}) {
         editionStore.getEdition(),
         fxRateProvider(),
       ]);
-      const rawCarrier = body.constraints?.carrier ?? 'MVNO';
+      const rawConstraints = body.constraints ?? {};
+      const rawCarrier = rawConstraints.carrier ?? 'MVNO';
       const carrier: Carrier = VALID_CARRIERS.has(rawCarrier)
         ? rawCarrier
         : 'MVNO';
 
+      const boolFields = [
+        'allowAds',
+        'allowContract',
+        'allowAnnual',
+        'isStudent',
+        'uplusVip',
+      ] as const;
+      for (const field of boolFields) {
+        if (
+          rawConstraints[field] !== undefined &&
+          typeof rawConstraints[field] !== 'boolean'
+        ) {
+          res.status(400).json({ error: `${field} must be a boolean` });
+          return;
+        }
+      }
+
+      if (rawConstraints.referenceDate !== undefined) {
+        const rd = rawConstraints.referenceDate;
+        if (typeof rd !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(rd)) {
+          res
+            .status(400)
+            .json({ error: 'referenceDate must be YYYY-MM-DD string' });
+          return;
+        }
+        const [y, m, d] = rd.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        if (
+          dt.getUTCFullYear() !== y ||
+          dt.getUTCMonth() + 1 !== m ||
+          dt.getUTCDate() !== d
+        ) {
+          res.status(400).json({ error: 'referenceDate is not a valid date' });
+          return;
+        }
+      }
+
+      if (rawConstraints.fxRate !== undefined) {
+        if (
+          typeof rawConstraints.fxRate !== 'number' ||
+          !Number.isFinite(rawConstraints.fxRate) ||
+          rawConstraints.fxRate < 500 ||
+          rawConstraints.fxRate > 3000
+        ) {
+          res
+            .status(400)
+            .json({ error: 'fxRate must be a finite number between 500 and 3000' });
+          return;
+        }
+      }
+
       const constraints: UserConstraints = {
         carrier,
-        allowAds: body.constraints?.allowAds ?? true,
-        allowContract: body.constraints?.allowContract ?? false,
-        allowAnnual: body.constraints?.allowAnnual ?? false,
-        isStudent: body.constraints?.isStudent ?? false,
-        ownedMemberships: Array.isArray(body.constraints?.ownedMemberships)
-          ? body.constraints.ownedMemberships.filter(
+        allowAds: rawConstraints.allowAds ?? true,
+        allowContract: rawConstraints.allowContract ?? false,
+        allowAnnual: rawConstraints.allowAnnual ?? false,
+        isStudent: rawConstraints.isStudent ?? false,
+        ownedMemberships: Array.isArray(rawConstraints.ownedMemberships)
+          ? rawConstraints.ownedMemberships.filter(
               (m): m is string => typeof m === 'string',
             )
           : [],
-        referenceDate: body.constraints?.referenceDate,
-        fxRate: body.constraints?.fxRate ?? fxRate,
-        uplusVip: body.constraints?.uplusVip ?? false,
+        referenceDate: rawConstraints.referenceDate,
+        fxRate: rawConstraints.fxRate ?? fxRate,
+        uplusVip: rawConstraints.uplusVip ?? false,
       };
 
       let swaps = findSwapSuggestions(brandIds, constraints, edition.snapshot);

@@ -53,6 +53,11 @@ async function main() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(o.checkedAt || '')) {
       errors.push(`잘못된 checkedAt 형식: ${o.id}`);
     }
+    for (const coveredId of o.covers || []) {
+      if (!seenBrandIds.has(coveredId)) {
+        errors.push(`존재하지 않는 브랜드 참조: ${o.id} -> ${coveredId}`);
+      }
+    }
     if (o.expiresAt) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(o.expiresAt)) {
         errors.push(`잘못된 expiresAt 형식: ${o.id} -> ${o.expiresAt}`);
@@ -66,6 +71,15 @@ async function main() {
           );
         }
       }
+    }
+  }
+
+  const seenCardIds = new Set();
+  for (const c of ADVISORY_CARDS) {
+    if (seenCardIds.has(c.id)) errors.push(`중복 카드 ID: ${c.id}`);
+    seenCardIds.add(c.id);
+    if (!String(c.sourceUrl).startsWith('https://')) {
+      errors.push(`비HTTPS 카드 URL: ${c.id} -> ${c.sourceUrl}`);
     }
   }
 

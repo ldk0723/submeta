@@ -10,19 +10,21 @@ export const IN_APP_WARNING_REGEX = /인앱|수수료|웹\s?결제|앱스토어|
 export const UNOFFICIAL_SHARING_DOMAINS = [
   'pickle.plus',
   'linkid.pw',
-  'linkid',
   'buts.co.kr',
-  'buts',
   'gamsgo.com',
-  'gamsgo',
 ];
 
 const HUB_NAME_REGEX = /유독|T우주|티우주|KT\s?구독/i;
 
 export function isUnofficialDomain(domain: string): boolean {
-  const lower = domain.toLowerCase();
+  const cleaned = domain
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .split('/')[0]
+    .split(':')[0];
   return UNOFFICIAL_SHARING_DOMAINS.some(
-    (pattern) => lower === pattern || lower.includes(pattern),
+    (pattern) => cleaned === pattern || cleaned.endsWith(`.${pattern}`),
   );
 }
 

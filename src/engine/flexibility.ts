@@ -31,7 +31,9 @@ export function computeFlexibilityScores(
     allowAnnual: partialConstraints?.allowAnnual ?? false,
     isStudent: partialConstraints?.isStudent ?? false,
     ownedMemberships: partialConstraints?.ownedMemberships ?? [],
-    referenceDate: partialConstraints?.referenceDate ?? '2026-12-28',
+    referenceDate:
+      partialConstraints?.referenceDate ??
+      new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
     fxRate: partialConstraints?.fxRate ?? DEFAULT_FX_RATE,
     uplusVip: partialConstraints?.uplusVip ?? false,
   };
