@@ -1,17 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  /* Obsidian Studio Dark Framing (NETIVE-inspired) */
-  --studio-bg: #0b0c0f;
-  --studio-surface: #14161b;
-  --studio-surface-hover: #1b1e25;
-  --studio-hairline: rgba(255, 255, 255, 0.12);
+  /* Gogung Online Museum Paper & Glass Palette */
+  --museum-paper: #efece7;
+  --museum-paper-deep: #e5dfd6;
+  --museum-glass: rgba(255, 255, 255, 0.46);
+  --museum-glass-hover: rgba(255, 255, 255, 0.82);
+  --museum-ink: #1e1e1e;
+  --museum-sub: #6e6e6e;
+  --museum-divider: #cecece;
+  --ease-gogung: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Obsidian Accents (kept for swap highlight & dark controls) */
+  --studio-bg: #1c1b19;
+  --studio-surface: #252320;
   --studio-ink: #f5f2ec;
-  --studio-muted: #a9a49b;
+  --studio-muted: #b5aea3;
 
   /* Editorial Workspace Light */
-  --bg-canvas: #ede8df;
-  --bg-card: #ffffff;
+  --bg-canvas: #efece7;
+  --bg-card: rgba(255, 255, 255, 0.74);
   --bg-subtle: #f5f1ea;
   --border-subtle: #dcd5c9;
   --border-strong: #191715;
@@ -38,13 +46,40 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg-canvas);
+  background-color: var(--museum-paper);
   color: var(--ink-primary);
   font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
     "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
   word-break: keep-all;
+}
+
+/* Fixed hanji/mineral paper texture backdrop (Gogung body.bg:before) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-color: var(--museum-paper);
+  background-image:
+    radial-gradient(680px 440px at 8% 12%, rgba(255, 255, 255, 0.72), transparent 70%),
+    radial-gradient(620px 480px at 94% 88%, rgba(208, 191, 184, 0.34), transparent 72%),
+    radial-gradient(540px 360px at 84% 14%, rgba(226, 218, 206, 0.45), transparent 68%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  background-size: auto, auto, auto, 180px 180px;
+}
+
+.font-serif-kr {
+  font-family: "Noto Serif KR", "Pretendard Variable", Pretendard, serif;
+  letter-spacing: -0.025em;
+}
+
+.font-en-sub {
+  font-family: "Montserrat", "Space Grotesk", sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .font-display {
@@ -67,25 +102,385 @@ body {
   overflow-wrap: break-word;
 }
 
-/* Architectural ambient dark studio backdrop (warm ember, no purple) */
-.studio-hero-bg {
-  background:
-    radial-gradient(640px 260px at 88% -10%, rgba(196, 58, 36, 0.22), transparent 68%),
-    radial-gradient(520px 240px at 12% 110%, rgba(20, 107, 74, 0.16), transparent 70%),
-    linear-gradient(180deg, #0b0c0f 0%, #101217 100%);
+/* Frosted gallery panels for content sections */
+.gogung-panel {
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(30, 30, 30, 0.1);
+  box-shadow: 0 6px 24px -12px rgba(30, 30, 30, 0.12);
+}
+
+/* Gogung frosted-glass exhibition card with diagonal metallic border-image */
+.gogung-glass-card {
+  position: relative;
+  background: var(--museum-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid transparent;
+  border-image: linear-gradient(
+      135deg,
+      rgba(255, 254, 248, 0.92) 0%,
+      rgba(155, 155, 155, 0.38) 22%,
+      rgba(255, 255, 255, 0.9) 52%,
+      rgba(155, 155, 155, 0.36) 100%
+    )
+    1;
+  box-shadow: 0 4px 16px -10px rgba(30, 30, 30, 0.18);
+  transition:
+    background-color 320ms var(--ease-gogung),
+    opacity 320ms var(--ease-gogung),
+    transform 320ms var(--ease-gogung),
+    box-shadow 320ms var(--ease-gogung);
+}
+
+.gogung-glass-card:hover,
+.gogung-glass-card:focus-visible,
+.gogung-glass-card.is-active {
+  background: var(--museum-glass-hover);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px -14px rgba(30, 30, 30, 0.28);
+}
+
+.gogung-glass-card.is-dimmed {
+  opacity: 0.72;
+}
+
+.gogung-arrow {
+  opacity: 0;
+  transform: translateX(-8px);
+  transition:
+    opacity 320ms var(--ease-gogung),
+    transform 320ms var(--ease-gogung);
+}
+
+.gogung-glass-card:hover .gogung-arrow,
+.gogung-glass-card:focus-visible .gogung-arrow,
+.gogung-glass-card.is-active .gogung-arrow,
+.gogung-row:hover .gogung-arrow,
+.gogung-row:focus-within .gogung-arrow,
+.sitemap-link:hover .gogung-arrow,
+.sitemap-link:focus-visible .gogung-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.gogung-visual-inner {
+  transition: transform 400ms var(--ease-gogung);
+}
+
+.gogung-glass-card:hover .gogung-visual-inner,
+.gogung-glass-card:focus-visible .gogung-visual-inner,
+.gogung-glass-card.is-active .gogung-visual-inner {
+  transform: scale(1.045);
+}
+
+/* 2-stage Gogung hamburger-to-X morph button (400ms slide + 400ms rotate) */
+.nav-morph-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.nav-morph-btn::before,
+.nav-morph-btn::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  width: 24px;
+  height: 1.75px;
+  background-color: #0e0e0e;
+  border-radius: 1px;
+  transform-origin: center;
+}
+
+.nav-morph-btn::before {
+  top: 11px;
+  transform: translateY(0) rotate(0deg);
+  transition:
+    transform 0.4s ease,
+    width 0s 0.4s,
+    top 0.4s 0.4s ease;
+}
+
+.nav-morph-btn::after {
+  top: 25px;
+  transform: translateY(0) rotate(0deg);
+  transition:
+    transform 0.4s ease,
+    width 0s 0.4s,
+    top 0.4s 0.4s ease;
+}
+
+.nav-morph-mid {
+  position: absolute;
+  left: 7px;
+  top: 18px;
+  display: flex;
+  width: 24px;
+  height: 1.75px;
+  gap: 4px;
+  opacity: 1;
+  transition: opacity 0s 0.4s;
+}
+
+.nav-morph-mid::before {
+  content: "";
+  display: block;
+  width: 9px;
+  height: 100%;
+  background-color: #0e0e0e;
+  border-radius: 1px;
+}
+
+.nav-morph-mid::after {
+  content: "";
+  display: block;
+  flex: 1;
+  height: 100%;
+  background-color: #0e0e0e;
+  border-radius: 1px;
+}
+
+.nav-morph-btn.is-open::before {
+  top: 18px;
+  transform: rotate(45deg);
+  transition:
+    top 0.4s ease,
+    width 0s 0.4s,
+    transform 0.4s 0.4s ease;
+}
+
+.nav-morph-btn.is-open::after {
+  top: 18px;
+  transform: rotate(-45deg);
+  transition:
+    top 0.4s ease,
+    width 0s 0.4s,
+    transform 0.4s 0.4s ease;
+}
+
+.nav-morph-btn.is-open .nav-morph-mid {
+  opacity: 0;
+  transition: opacity 0s 0.4s;
+}
+
+/* Right-hand Sitemap Drawer overlay (Gogung #sitemap, flush below sticky nav) */
+.sitemap-backdrop {
+  position: fixed;
+  top: 56px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  background-color: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 400ms var(--ease-gogung),
+    visibility 0s 400ms;
+}
+
+@media (min-width: 640px) {
+  .sitemap-backdrop {
+    top: 64px;
+  }
+}
+
+.sitemap-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 400ms var(--ease-gogung),
+    visibility 0s 0s;
+}
+
+.sitemap-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: min(460px, 88vw);
+  background-color: #ffffff;
+  border-top: 1px solid rgba(30, 30, 30, 0.08);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.16);
+  transform: translateX(100%);
+  transition: transform 400ms var(--ease-gogung);
+}
+
+.sitemap-backdrop.is-open .sitemap-panel {
+  transform: translateX(0);
+}
+
+/* Non-blocking curatorial mount veil (Gogung #loader motif) */
+.curatorial-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--museum-paper);
+  pointer-events: none;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 400ms var(--ease-gogung),
+    visibility 400ms var(--ease-gogung);
+}
+
+.curatorial-veil.is-ready {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.curatorial-veil-ring {
+  width: 45px;
+  height: 45px;
+  border-radius: 9999px;
+  border: 2px solid rgba(30, 30, 30, 0.14);
+  border-top-color: #1e1e1e;
+  animation: gogungSpin 1s ease-in-out infinite;
+}
+
+/* Gogung soft bottom scroll-end veil (body.scrEnd:after) */
+.scr-end-veil {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  height: 68px;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(239, 236, 231, 0.94) 0%,
+    rgba(239, 236, 231, 0) 100%
+  );
+  opacity: 1;
+  transition:
+    opacity 350ms var(--ease-gogung),
+    height 350ms var(--ease-gogung);
+}
+
+.scr-end-veil.is-end {
+  height: 16px;
+  opacity: 0;
 }
 
 /* Subtle motion micro-interactions */
 .studio-card-hover {
   transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    background-color 180ms ease;
+    transform 220ms var(--ease-gogung),
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background-color 220ms ease;
 }
 
 .studio-card-hover:hover {
   transform: translateY(-1px);
+}
+
+.animate-gallery-fade {
+  animation: galleryFadeIn 340ms var(--ease-gogung) both;
+}
+
+.animate-gogung-reveal {
+  animation: gogungReveal 460ms var(--ease-gogung) both;
+}
+
+.stamp-press {
+  animation: stampPress 420ms var(--ease-gogung);
+}
+
+.animate-check-pop {
+  animation: checkPop 260ms var(--ease-gogung);
+}
+
+.animate-segment-grow {
+  transform-origin: left center;
+  animation: segmentGrow 420ms var(--ease-gogung) both;
+}
+
+@keyframes gogungSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes galleryFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gogungReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stampPress {
+  0% {
+    transform: rotate(-1.4deg) scale(1);
+  }
+  38% {
+    transform: rotate(-2.4deg) scale(0.95);
+  }
+  72% {
+    transform: rotate(-1.1deg) scale(1.03);
+  }
+  100% {
+    transform: rotate(-1.4deg) scale(1);
+  }
+}
+
+@keyframes checkPop {
+  0% {
+    transform: scale(0.76);
+  }
+  60% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes segmentGrow {
+  0% {
+    opacity: 0.25;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
 }
 
 /* Clean horizontal scrolling without visible native grey scrollbars */
@@ -104,8 +499,8 @@ body {
   background-color: var(--bg-paper);
   border: 1px solid #d4cab8;
   box-shadow:
-    0 20px 44px -18px rgba(11, 12, 15, 0.28),
-    0 4px 12px -4px rgba(11, 12, 15, 0.12);
+    0 20px 44px -18px rgba(11, 12, 15, 0.22),
+    0 4px 12px -4px rgba(11, 12, 15, 0.1);
 }
 
 .receipt-surface::before,
@@ -151,7 +546,7 @@ body {
 .stamp-badge {
   border: 2px solid var(--stamp-red);
   color: var(--stamp-red);
-  background: rgba(250, 234, 231, 0.7);
+  background: rgba(250, 234, 231, 0.72);
   box-shadow: inset 0 0 0 2px rgba(196, 58, 36, 0.15);
   transform: rotate(-1.4deg);
 }
@@ -185,6 +580,17 @@ body {
 @media (max-width: 1023px) {
   body {
     padding-bottom: 78px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

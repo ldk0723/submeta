@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ExhibitionStrip } from './components/ExhibitionStrip';
 import { FlexibilityAuditTab } from './components/FlexibilityAuditTab';
 import { HeroAuditHeader } from './components/HeroAuditHeader';
 import { ReceiptSidebar } from './components/ReceiptSidebar';
@@ -15,10 +16,12 @@ import { computeFlexibilityScores } from './engine/flexibility';
 import { optimizeBundle } from './engine/optimizer';
 import { parseShareQuery, serializeShareQuery } from './engine/shareState';
 import { findSwapSuggestions } from './engine/swap';
+import { usePrefersReducedMotion, useScrollBottom } from './hooks/useMotion';
 import type {
   PresetDef,
   SnapshotData,
   SwapSuggestion,
+  UiCategory,
   UserConstraints,
 } from './engine/types';
 
@@ -114,7 +117,11 @@ function loadInitialState(): {
 
 export default function App() {
   const initial = useMemo(() => loadInitialState(), []);
+  const reducedMotion = usePrefersReducedMotion();
+  const isAtBottom = useScrollBottom(48);
+  const [veilReady, setVeilReady] = useState(false);
   const [activeTab, setActiveTab] = useState<'receipt' | 'audit'>('receipt');
+  const [pickerFilter, setPickerFilter] = useState<'all' | UiCategory>('all');
   const [selectedBrandIds, setSelectedBrandIds] = useState<string[]>(
     initial.brandIds,
   );
@@ -144,6 +151,25 @@ export default function App() {
       }
     },
   );
+
+  // Non-blocking Gogung curatorial mount veil fade-out
+  useEffect(() => {
+    if (reducedMotion) {
+      setVeilReady(true);
+      return;
+    }
+    const raf = window.requestAnimationFrame(() => setVeilReady(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, [reducedMotion]);
+
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  };
 
   // Fetch /api/edition once on mount (always fast SWR response)
   useEffect(() => {
@@ -389,8 +415,18 @@ export default function App() {
   const weekStart = snapshot?.weekStart ?? '2026-12-27';
   const methodologyVersion = snapshot?.methodologyVersion ?? '7.3';
 
+  const showMobileDock = activeTab === 'receipt' && !isReceiptVisible;
+
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+    <div className="min-h-screen text-[var(--ink-primary)]">
+      {/* Non-blocking curatorial mount veil (Gogung #loader motif) */}
+      <div
+        aria-hidden="true"
+        className={`curatorial-veil ${veilReady ? 'is-ready' : ''}`}
+      >
+        <span className="curatorial-veil-ring" />
+      </div>
+
       <HeroAuditHeader
         snapshot={snapshot}
         fxRate={fxRate}
@@ -399,57 +435,84 @@ export default function App() {
         onTabChange={setActiveTab}
         rankChangeNotice={rankChangeNotice}
         onDismissNotice={() => setRankChangeNotice(null)}
+        activePresetId={activePresetId}
+        onApplyPreset={handleApplyPreset}
+        onReset={handleReset}
       />
 
-      <main className="mx-auto max-w-[1280px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-        {activeTab === 'receipt' ? (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-            <div className="space-y-5">
-              <SubscriptionPicker
-                selectedBrandIds={selectedBrandIds}
-                onToggleBrand={handleToggleBrand}
-                constraints={constraints}
-                onUpdateConstraints={handleUpdateConstraints}
-                flexMap={flexMap}
-                activePresetId={activePresetId}
-                onApplyPreset={handleApplyPreset}
-                onReset={handleReset}
-              />
-              <RouteAndSwapPanel
+      <main className="mx-auto max-w-[1280px] px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+        <div key={activeTab} className="animate-gallery-fade">
+          {activeTab === 'receipt' ? (
+            <>
+              <ExhibitionStrip
+                snapshot={snapshot}
                 result={result}
                 swaps={swaps}
-                onApplySwap={handleApplySwap}
-                swapAppliedBanner={swapAppliedBanner}
-                onUndoSwap={preSwapBrands ? handleUndoSwap : null}
+                activeFilter={pickerFilter}
+                onSelectFilter={setPickerFilter}
+                onOpenAuditTab={() => setActiveTab('audit')}
+                onScrollToSection={scrollToSection}
               />
-            </div>
 
-            <ReceiptSidebar
-              result={result}
-              constraints={constraints}
-              weekStart={weekStart}
-              methodologyVersion={methodologyVersion}
-              fxRate={fxRate}
-              checkedSteps={checkedSteps}
-              onToggleStep={handleToggleStep}
-              onSaveCombo={handleSaveCombo}
-              onCopyLink={handleCopyLink}
-              actionMessage={actionMessage}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+                <div className="space-y-5">
+                  <SubscriptionPicker
+                    selectedBrandIds={selectedBrandIds}
+                    onToggleBrand={handleToggleBrand}
+                    constraints={constraints}
+                    onUpdateConstraints={handleUpdateConstraints}
+                    flexMap={flexMap}
+                    activePresetId={activePresetId}
+                    onApplyPreset={handleApplyPreset}
+                    onReset={handleReset}
+                    filter={pickerFilter}
+                    onFilterChange={setPickerFilter}
+                  />
+                  <RouteAndSwapPanel
+                    result={result}
+                    swaps={swaps}
+                    onApplySwap={handleApplySwap}
+                    swapAppliedBanner={swapAppliedBanner}
+                    onUndoSwap={preSwapBrands ? handleUndoSwap : null}
+                  />
+                </div>
+
+                <ReceiptSidebar
+                  result={result}
+                  constraints={constraints}
+                  weekStart={weekStart}
+                  methodologyVersion={methodologyVersion}
+                  fxRate={fxRate}
+                  checkedSteps={checkedSteps}
+                  onToggleStep={handleToggleStep}
+                  onSaveCombo={handleSaveCombo}
+                  onCopyLink={handleCopyLink}
+                  actionMessage={actionMessage}
+                />
+              </div>
+            </>
+          ) : (
+            <FlexibilityAuditTab
+              snapshot={snapshot}
+              flexibilityScores={flexibilityScores}
+              selectedBrandIds={selectedBrandIds}
+              onAddBrandToReceipt={handleAddBrandFromTab2}
             />
-          </div>
-        ) : (
-          <FlexibilityAuditTab
-            snapshot={snapshot}
-            flexibilityScores={flexibilityScores}
-            selectedBrandIds={selectedBrandIds}
-            onAddBrandToReceipt={handleAddBrandFromTab2}
-          />
-        )}
+          )}
+        </div>
       </main>
 
+      {/* Gogung soft bottom scroll-end veil (hidden on mobile while sticky dock is visible) */}
+      <div
+        aria-hidden="true"
+        className={`scr-end-veil ${isAtBottom ? 'is-end' : ''} ${
+          showMobileDock ? 'hidden lg:block' : ''
+        }`}
+      />
+
       {/* Mobile sticky savings dock (auto-hides when already reading receipt) */}
-      {activeTab === 'receipt' && !isReceiptVisible && (
-        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-white/12 bg-[#0B0C0F]/95 px-4 py-3 text-[#F5F2EC] shadow-[0_-10px_28px_rgba(11,12,15,0.3)] backdrop-blur-md lg:hidden">
+      {showMobileDock && (
+        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-white/12 bg-[#1C1B19]/94 px-4 py-3 text-[#F5F2EC] shadow-[0_-10px_28px_rgba(28,27,25,0.28)] backdrop-blur-md lg:hidden">
           <div className="min-w-0 tabular-nums">
             <div className="font-mono-label text-[9px] font-bold text-[var(--studio-muted)]">
               OPTIMAL MONTHLY
@@ -467,22 +530,22 @@ export default function App() {
           </div>
           <a
             href="#receipt-panel"
-            className="tap-target inline-flex shrink-0 items-center rounded-xl bg-[#F7F3EC] px-4 py-2 text-xs font-extrabold text-[#0B0C0F]"
+            className="tap-target inline-flex shrink-0 items-center rounded-xl bg-[#F7F3EC] px-4 py-2 text-xs font-extrabold text-[#1E1E1E]"
           >
             영수증 보기 ↓
           </a>
         </div>
       )}
 
-      {/* Dark Architectural Studio Footer */}
-      <footer className="mt-10 border-t border-white/10 bg-[#0B0C0F] text-[var(--studio-muted)]">
+      {/* Museum-Paper Editorial Footer */}
+      <footer className="mt-10 border-t border-[#1E1E1E]/12 bg-[#E6E0D6]/85 text-[#59534B]">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 py-7 text-xs sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
           <div>
-            <div className="font-display text-sm font-bold text-[#F5F2EC]">
-              SUBMETA · 구독메타
+            <div className="font-serif-kr text-sm font-bold text-[#1E1E1E]">
+              구독메타 · <span className="font-en-sub text-[11px] font-semibold">SUBMETA</span>
             </div>
             <div className="mt-1 tabular-nums">
-              <strong className="text-[#F5F2EC]">출처: GenRank.com</strong> ({weekStart} · methodology v
+              <strong className="text-[#1E1E1E]">출처: GenRank.com</strong> ({weekStart} · methodology v
               {methodologyVersion}) · 공식 요금 확인 기준일: {CATALOG_CHECKED_AT}
             </div>
           </div>

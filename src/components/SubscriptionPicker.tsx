@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   BRANDS,
   CARRIER_LABELS,
   CATEGORY_META,
   PRESETS,
 } from '../engine/catalog';
+import { useSlidingIndicator } from '../hooks/useMotion';
 import type {
   Carrier,
   FlexibilityScore,
@@ -22,6 +23,8 @@ interface SubscriptionPickerProps {
   activePresetId: string | null;
   onApplyPreset: (preset: PresetDef) => void;
   onReset: () => void;
+  filter?: 'all' | UiCategory;
+  onFilterChange?: (next: 'all' | UiCategory) => void;
 }
 
 const FILTER_TABS: Array<{ key: 'all' | UiCategory; label: string }> = [
@@ -52,14 +55,28 @@ export function SubscriptionPicker({
   activePresetId,
   onApplyPreset,
   onReset,
+  filter: controlledFilter,
+  onFilterChange,
 }: SubscriptionPickerProps) {
-  const [filter, setFilter] = useState<'all' | UiCategory>('all');
+  const [internalFilter, setInternalFilter] = useState<'all' | UiCategory>('all');
+  const activeFilter = controlledFilter ?? internalFilter;
+  const setFilter = (next: 'all' | UiCategory) => {
+    if (onFilterChange) {
+      onFilterChange(next);
+    } else {
+      setInternalFilter(next);
+    }
+  };
+
+  const tablistRef = useRef<HTMLDivElement | null>(null);
+  const tabIndicator = useSlidingIndicator(tablistRef, activeFilter);
+  const carrierIdx = Math.max(0, CARRIERS.indexOf(constraints.carrier));
   const selectedSet = new Set(selectedBrandIds);
 
   const visibleBrands =
-    filter === 'all'
+    activeFilter === 'all'
       ? BRANDS
-      : BRANDS.filter((b) => b.uiCategory === filter);
+      : BRANDS.filter((b) => b.uiCategory === activeFilter);
 
   const toggleOwned = (id: string) => {
     const exists = constraints.ownedMemberships.includes(id);
@@ -71,7 +88,10 @@ export function SubscriptionPicker({
   };
 
   return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-[0_2px_14px_rgba(11,12,15,0.04)] sm:p-6">
+    <section
+      id="subscription-picker"
+      className="gogung-panel scroll-mt-20 rounded-2xl p-4 sm:p-6"
+    >
       {/* Tab 1 Scoped Quick Preset Rail (wraps cleanly on mobile with zero clipping) */}
       <div className="mb-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
         <span className="font-mono-label mr-1 shrink-0 text-[10px] font-bold text-[var(--ink-secondary)]">
@@ -121,9 +141,9 @@ export function SubscriptionPicker({
             선택
           </p>
         </div>
-        {filter !== 'all' && (
+        {activeFilter !== 'all' && (
           <a
-            href={CATEGORY_META[filter].genrankUrl}
+            href={CATEGORY_META[activeFilter].genrankUrl}
             target="_blank"
             rel="noreferrer"
             className="text-xs font-bold text-[var(--save-emerald)] underline underline-offset-2"
@@ -133,19 +153,21 @@ export function SubscriptionPicker({
         )}
       </div>
 
-      {/* Single-Row Underline Category Tabs (zero orphan wrap on 390px mobile) */}
+      {/* Single-Row Sliding Underline Category Tabs */}
       <div
+        ref={tablistRef}
         role="tablist"
         aria-label="구독 카테고리 필터"
-        className="mt-4 flex flex-nowrap gap-4 overflow-x-auto no-scrollbar border-b border-[var(--border-subtle)] sm:gap-6"
+        className="relative mt-4 flex flex-nowrap gap-4 overflow-x-auto no-scrollbar border-b border-[var(--border-subtle)] sm:gap-6"
       >
         {FILTER_TABS.map((t) => {
-          const active = filter === t.key;
+          const active = activeFilter === t.key;
           return (
             <button
               key={t.key}
               type="button"
               role="tab"
+              data-tab-key={t.key}
               aria-selected={active}
               onClick={() => setFilter(t.key)}
               className={`tap-target relative shrink-0 cursor-pointer pb-2 text-sm font-bold whitespace-nowrap transition-colors ${
@@ -155,19 +177,26 @@ export function SubscriptionPicker({
               }`}
             >
               {t.label}
-              {active && (
-                <span
-                  className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--ink-primary)]"
-                  aria-hidden="true"
-                />
-              )}
             </button>
           );
         })}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 h-[2px] bg-[var(--ink-primary)] transition-[transform,width,opacity] duration-300"
+          style={{
+            width: tabIndicator.ready ? `${tabIndicator.width}px` : '0px',
+            transform: `translateX(${tabIndicator.left}px)`,
+            opacity: tabIndicator.ready ? 1 : 0,
+            transitionTimingFunction: 'var(--ease-gogung)',
+          }}
+        />
       </div>
 
-      {/* Compact Responsive Grid (2-col on mobile, 3-col on desktop -> ~50% less scrolling!) */}
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5">
+      {/* Compact Responsive Grid (cross-fades smoothly on filter change) */}
+      <div
+        key={activeFilter}
+        className="animate-gallery-fade mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5"
+      >
         {visibleBrands.map((brand) => {
           const checked = selectedSet.has(brand.id);
           const flex = flexMap.get(brand.id);
@@ -181,14 +210,14 @@ export function SubscriptionPicker({
               className={`tap-target studio-card-hover flex cursor-pointer flex-col justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left sm:px-3 ${
                 checked
                   ? 'border-[var(--ink-primary)] bg-[var(--bg-paper)] shadow-[inset_0_0_0_1px_var(--ink-primary)]'
-                  : 'border-[var(--border-subtle)] bg-white hover:border-[#9E9486]'
+                  : 'border-[var(--border-subtle)] bg-white/90 hover:border-[#9E9486]'
               }`}
             >
               <div className="flex w-full min-w-0 items-center gap-1.5">
                 <span
                   className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border text-[9px] font-bold transition-colors sm:h-4 sm:w-4 sm:text-[10px] ${
                     checked
-                      ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
+                      ? 'animate-check-pop border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
                       : 'border-[#B8AEA0] bg-white text-transparent'
                   }`}
                   aria-hidden="true"
@@ -234,12 +263,21 @@ export function SubscriptionPicker({
           </span>
         </div>
 
-        {/* Equal-width 4-segment Carrier Control */}
+        {/* Equal-width 4-segment Carrier Control with Sliding Charcoal Thumb */}
         <div className="mt-3">
           <span className="mb-1.5 block text-xs font-bold text-[var(--ink-secondary)]">
             통신사
           </span>
-          <div className="grid grid-cols-4 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
+          <div className="relative grid grid-cols-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-lg bg-[var(--ink-primary)] shadow-sm transition-transform duration-300"
+              style={{
+                width: 'calc((100% - 8px) / 4)',
+                transform: `translateX(${carrierIdx * 100}%)`,
+                transitionTimingFunction: 'var(--ease-gogung)',
+              }}
+            />
             {CARRIERS.map((c) => {
               const active = constraints.carrier === c;
               return (
@@ -253,10 +291,10 @@ export function SubscriptionPicker({
                       uplusVip: c === 'LGU' ? constraints.uplusVip : false,
                     })
                   }
-                  className={`tap-target cursor-pointer rounded-lg text-xs font-bold transition-all sm:text-sm ${
+                  className={`tap-target relative z-10 cursor-pointer rounded-lg text-xs font-bold transition-colors sm:text-sm ${
                     active
-                      ? 'bg-[var(--ink-primary)] text-[#F7F3EC] shadow-sm'
-                      : 'text-[var(--ink-primary)] hover:bg-white/70'
+                      ? 'text-[#F7F3EC]'
+                      : 'text-[var(--ink-primary)] hover:text-[#000000]'
                   }`}
                 >
                   {CARRIER_LABELS[c]}

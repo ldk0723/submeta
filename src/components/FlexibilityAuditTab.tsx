@@ -30,7 +30,13 @@ function stripMarkdown(text: string): string {
     .trim();
 }
 
-function OpennessSegments({ score, max = 25 }: { score: number; max?: number }) {
+function OpennessSegments({
+  score,
+  max = 25,
+}: {
+  score: number;
+  max?: number;
+}) {
   const filled = Math.max(0, Math.min(5, Math.round((score / max) * 5)));
   return (
     <div
@@ -41,9 +47,10 @@ function OpennessSegments({ score, max = 25 }: { score: number; max?: number }) 
         {[0, 1, 2, 3, 4].map((idx) => (
           <span
             key={idx}
-            className={`h-2 w-4 rounded-sm ${
+            className={`animate-segment-grow h-2 w-4 rounded-sm ${
               idx < filled ? 'bg-[var(--ink-primary)]' : 'bg-[#DDD5C8]'
             }`}
+            style={{ animationDelay: `${idx * 45}ms` }}
           />
         ))}
       </div>
@@ -119,13 +126,13 @@ export function FlexibilityAuditTab({
 
   return (
     <section className="space-y-5">
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-[0_2px_14px_rgba(11,12,15,0.04)] sm:p-6">
+      <div className="gogung-panel rounded-2xl p-4 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="font-mono-label text-[10px] font-bold text-[var(--stamp-red)]">
               AUDIT ARCHIVE · {totalQuestions} QUESTIONS
             </p>
-            <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
+            <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
               GenRank 실제 {totalQuestions}문항 사각지대 · 구독 유연성 도감
             </h2>
             <p className="mt-1 text-xs text-[var(--ink-secondary)] break-keep">
@@ -190,7 +197,10 @@ export function FlexibilityAuditTab({
 
         {/* Active Question Audit Panel */}
         {activeQuestion && (
-          <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-paper)] p-4">
+          <div
+            key={activeQuestion.slug}
+            className="animate-gallery-fade mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-paper)] p-4"
+          >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="text-sm font-extrabold text-[var(--ink-primary)] break-keep sm:text-base">
                 “{activeQuestion.text}”
@@ -237,9 +247,12 @@ export function FlexibilityAuditTab({
           </div>
         )}
 
-        {/* Inversion Callout (Dark Obsidian Highlight echoing NETIVE contrast) */}
+        {/* Inversion Callout (Warm Museum-Obsidian Highlight) */}
         {inversionPairs && (
-          <div className="mt-4 flex flex-col gap-2 rounded-xl bg-[#121418] p-4 text-sm text-[#F5F2EC] sm:flex-row sm:items-center sm:justify-between">
+          <div
+            key={`inv-${selectedCat}`}
+            className="animate-gallery-fade mt-4 flex flex-col gap-2 rounded-xl bg-[#1C1B19] p-4 text-sm text-[#F5F2EC] sm:flex-row sm:items-center sm:justify-between"
+          >
             <div className="break-keep">
               <span className="font-mono-label mr-2 text-[10px] font-bold text-[var(--save-emerald-bright)]">
                 INVERSION
@@ -265,13 +278,16 @@ export function FlexibilityAuditTab({
         )}
 
         {/* Mobile Stacked Cards (< md: ZERO clipping, ZERO horizontal scroll) */}
-        <div className="mt-4 space-y-2.5 md:hidden">
+        <div
+          key={`cards-${selectedCat}`}
+          className="animate-gallery-fade mt-4 space-y-2.5 md:hidden"
+        >
           {catScores.map((s) => {
             const inReceipt = selectedSet.has(s.brandId);
             return (
               <div
                 key={s.brandId}
-                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 p-3.5"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 p-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -337,13 +353,16 @@ export function FlexibilityAuditTab({
                 <th className="py-2.5 text-right">담기</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)] tabular-nums">
+            <tbody
+              key={`tbody-${selectedCat}`}
+              className="animate-gallery-fade divide-y divide-[var(--border-subtle)] tabular-nums"
+            >
               {catScores.map((s) => {
                 const inReceipt = selectedSet.has(s.brandId);
                 return (
                   <tr
                     key={s.brandId}
-                    className="transition-colors hover:bg-[var(--bg-paper)]"
+                    className="gogung-row transition-colors hover:bg-[var(--bg-paper)]/80"
                   >
                     <td className="py-3.5 pr-4 font-extrabold text-[var(--ink-primary)]">
                       <span className="font-display mr-2 text-[var(--ink-secondary)]">
@@ -355,6 +374,12 @@ export function FlexibilityAuditTab({
                           역전 추천
                         </span>
                       )}
+                      <span
+                        aria-hidden="true"
+                        className="gogung-arrow ml-2 inline-block text-xs font-normal text-[#6E6E6E]"
+                      >
+                        →
+                      </span>
                     </td>
                     <td className="py-3.5 pr-4 text-xs font-semibold text-[var(--ink-secondary)]">
                       {s.supportedModels}/{s.totalModels} 지지

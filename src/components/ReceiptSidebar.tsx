@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BRAND_BY_ID,
   CARRIER_LABELS,
@@ -8,6 +8,7 @@ import {
 import { generateBillingIcs } from '../engine/ics';
 import { generateReceiptSvg, svgToPngBlob } from '../engine/receipt';
 import { buildPriceReportUrl } from '../engine/shareState';
+import { useAnimatedNumber } from '../hooks/useMotion';
 import type { OptimizeResult, UserConstraints } from '../engine/types';
 
 interface ReceiptSidebarProps {
@@ -47,6 +48,24 @@ export function ReceiptSidebar({
   actionMessage,
 }: ReceiptSidebarProps) {
   const [exporting, setExporting] = useState(false);
+  const [stampPulsing, setStampPulsing] = useState(false);
+  const prevSavingsRef = useRef<number>(result.savingsVsDirectKrw);
+
+  const animatedOptimal = useAnimatedNumber(result.optimalTotalKrw, 360);
+  const animatedSavings = useAnimatedNumber(result.savingsVsDirectKrw, 360);
+  const animatedAnnual = useAnimatedNumber(result.annualSavingsKrw, 360);
+
+  useEffect(() => {
+    if (prevSavingsRef.current === result.savingsVsDirectKrw) return;
+    prevSavingsRef.current = result.savingsVsDirectKrw;
+    setStampPulsing(false);
+    const raf = window.requestAnimationFrame(() => setStampPulsing(true));
+    const timer = window.setTimeout(() => setStampPulsing(false), 450);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [result.savingsVsDirectKrw]);
 
   const selectedBrandNames = result.selectedBrandIds.map(
     (id) => BRAND_BY_ID[id]?.name ?? id,
@@ -121,7 +140,7 @@ export function ReceiptSidebar({
     <aside
       id="receipt-panel"
       aria-label="실시간 절약 영수증"
-      className="pt-2 lg:sticky lg:top-[72px] lg:pt-0"
+      className="scroll-mt-20 pt-2 lg:sticky lg:top-[72px] lg:pt-0"
     >
       <div className="receipt-sticky-scroll px-0.5 py-2.5">
         <div className="receipt-surface rounded-sm p-4">
@@ -163,23 +182,27 @@ export function ReceiptSidebar({
             <div className="flex items-baseline justify-between gap-2 pt-0.5 font-extrabold text-[var(--save-emerald)]">
               <span className="text-[13px]">구독메타 공식 최적</span>
               <span className="font-display text-[22px] font-bold">
-                월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
+                월 {animatedOptimal.toLocaleString('ko-KR')}원
               </span>
             </div>
           </div>
 
           {/* Ink Stamp */}
-          <div className="stamp-badge mt-2.5 rounded-md px-3 py-1.5 text-center tabular-nums">
+          <div
+            className={`stamp-badge mt-2.5 rounded-md px-3 py-1.5 text-center tabular-nums ${
+              stampPulsing ? 'stamp-press' : ''
+            }`}
+          >
             <div className="text-[13px] font-extrabold">
               {result.savingsVsDirectKrw > 0
-                ? `월 ${result.savingsVsDirectKrw.toLocaleString('ko-KR')}원 절약 (-${result.savingsRatePct}%)`
+                ? `월 ${animatedSavings.toLocaleString('ko-KR')}원 절약 (-${result.savingsRatePct}%)`
                 : result.selectedBrandIds.length === 0
                   ? '구독을 선택해 주세요'
                   : '현재 선택 기준 최저가입니다'}
             </div>
             {result.annualSavingsKrw > 0 && (
               <div className="text-[10.5px] font-semibold">
-                연간 {result.annualSavingsKrw.toLocaleString('ko-KR')}원 절감 예상
+                연간 {animatedAnnual.toLocaleString('ko-KR')}원 절감 예상
               </div>
             )}
           </div>

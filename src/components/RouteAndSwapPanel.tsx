@@ -18,8 +18,8 @@ export function RouteAndSwapPanel({
 }: RouteAndSwapPanelProps) {
   return (
     <section className="space-y-4">
-      {/* 02 / OPTIMAL ROUTES (Clean editorial hairline list) */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-[0_2px_14px_rgba(11,12,15,0.04)] sm:p-6">
+      {/* 02 / OPTIMAL ROUTES (Frosted museum editorial hairline list) */}
+      <div className="gogung-panel rounded-2xl p-4 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <p className="font-mono-label text-[10px] font-bold text-[var(--save-emerald)]">
@@ -47,7 +47,7 @@ export function RouteAndSwapPanel({
               return (
                 <div
                   key={item.offer.id}
-                  className="py-3.5 transition-colors first:pt-4 last:pb-1"
+                  className="gogung-row py-3.5 transition-all duration-300 first:pt-4 last:pb-1 hover:translate-x-0.5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
@@ -108,7 +108,7 @@ export function RouteAndSwapPanel({
                       href={item.offer.sourceUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="font-bold text-[var(--ink-primary)] underline underline-offset-2"
+                      className="font-bold text-[var(--ink-primary)] underline underline-offset-2 transition-colors hover:text-[var(--save-emerald)]"
                     >
                       공식 안내 확인 ↗
                     </a>
@@ -133,8 +133,11 @@ export function RouteAndSwapPanel({
         )}
       </div>
 
-      {/* 03 / SMART SWAP (NETIVE-inspired Obsidian dark showcase card) */}
-      <div className="rounded-2xl border border-white/10 bg-[#121418] p-4 text-[#F5F2EC] shadow-[0_14px_34px_-16px_rgba(11,12,15,0.45)] sm:p-6">
+      {/* 03 / SMART SWAP (Warm museum-obsidian contrast showcase) */}
+      <div
+        id="smart-swap-panel"
+        className="scroll-mt-20 rounded-2xl border border-[#1E1E1E]/20 bg-[#1C1B19] p-4 text-[#F5F2EC] shadow-[0_14px_34px_-16px_rgba(28,27,25,0.42)] sm:p-6"
+      >
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <p className="font-mono-label text-[10px] font-bold text-[#F26449]">
@@ -161,7 +164,7 @@ export function RouteAndSwapPanel({
         {swapAppliedBanner && (
           <div
             role="status"
-            className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-bold text-emerald-200"
+            className="animate-gallery-fade mt-4 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-bold text-emerald-200"
           >
             ✓ {swapAppliedBanner}
           </div>
@@ -178,7 +181,7 @@ export function RouteAndSwapPanel({
             {swaps.map((swap) => (
               <div
                 key={`${swap.fromBrandId}-${swap.toBrandId}`}
-                className="flex flex-col gap-3 rounded-xl border border-white/12 bg-[#1A1D24] p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="group flex flex-col gap-3 rounded-xl border border-white/12 bg-[#252320] p-4 transition-all duration-300 hover:border-white/25 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-extrabold">
@@ -188,7 +191,10 @@ export function RouteAndSwapPanel({
                         (#{swap.fromRank ?? '-'} · AI {swap.fromModelSupport}/{swap.modelCount})
                       </span>
                     </span>
-                    <span className="text-[#F26449]" aria-hidden="true">
+                    <span
+                      className="inline-block text-[#F26449] transition-transform duration-300 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    >
                       →
                     </span>
                     <span className="text-[var(--save-emerald-bright)]">
@@ -219,7 +225,7 @@ export function RouteAndSwapPanel({
                 <button
                   type="button"
                   onClick={() => onApplySwap(swap)}
-                  className="tap-target w-full shrink-0 cursor-pointer rounded-xl bg-[var(--stamp-red)] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#D9462E] sm:w-auto"
+                  className="tap-target w-full shrink-0 cursor-pointer rounded-xl bg-[var(--stamp-red)] px-5 py-2.5 text-sm font-bold text-white transition-all duration-300 hover:translate-y-[-1px] hover:bg-[#D9462E] sm:w-auto"
                 >
                   1클릭 대안 적용
                 </button>
