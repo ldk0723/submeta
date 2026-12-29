@@ -7,10 +7,6 @@ import {
 } from '../engine/catalog';
 import { generateBillingIcs } from '../engine/ics';
 import { generateReceiptSvg, svgToPngBlob } from '../engine/receipt';
-import {
-  diagnoseSubscriptionPersona,
-  generateShareCardSvg,
-} from '../engine/shareCard';
 import { buildPriceReportUrl } from '../engine/shareState';
 import { useAnimatedNumber } from '../hooks/useMotion';
 import type { OptimizeResult, UserConstraints } from '../engine/types';
@@ -58,14 +54,11 @@ export function ReceiptSidebar({
 }: ReceiptSidebarProps) {
   const [exporting, setExporting] = useState(false);
   const [stampPulsing, setStampPulsing] = useState(false);
-  const [receiptMode, setReceiptMode] = useState<'receipt' | 'card'>('receipt');
-  const [cardNotice, setCardNotice] = useState<string | null>(null);
   const prevSavingsRef = useRef<number>(result.savingsVsDirectKrw);
 
   const animatedOptimal = useAnimatedNumber(result.optimalTotalKrw, 360);
   const animatedSavings = useAnimatedNumber(result.savingsVsDirectKrw, 360);
   const animatedAnnual = useAnimatedNumber(result.annualSavingsKrw, 360);
-  const persona = diagnoseSubscriptionPersona(result);
 
   useEffect(() => {
     if (prevSavingsRef.current === result.savingsVsDirectKrw) return;
@@ -85,42 +78,30 @@ export function ReceiptSidebar({
   const offerNames = result.chosenOffers.map((r) => r.offer.name);
 
   const buildSvg = () =>
-    receiptMode === 'card'
-      ? generateShareCardSvg({
-          persona,
-          weekStart,
-          methodologyVersion,
-          catalogCheckedAt,
-          selectedBrandNames,
-          optimalTotalKrw: result.optimalTotalKrw,
-          directTotalKrw: result.directTotalKrw,
-          aiRank1TotalKrw: result.aiRank1TotalKrw,
-          topRouteNames: offerNames.slice(0, 3),
-        })
-      : generateReceiptSvg({
-          weekStart,
-          methodologyVersion,
-          catalogCheckedAt,
-          fxRate,
-          carrierLabel: CARRIER_LABELS[constraints.carrier],
-          selectedBrandNames,
-          offers: result.chosenOffers.map((o) => ({
-            name: o.offer.name,
-            hubName: o.offer.hubName,
-            priceKrw: o.effectivePriceKrw,
-          })),
-          aiRank1TotalKrw: result.aiRank1TotalKrw,
-          directTotalKrw: result.directTotalKrw,
-          optimalTotalKrw: result.optimalTotalKrw,
-          savingsVsDirectKrw: result.savingsVsDirectKrw,
-          annualSavingsKrw: result.annualSavingsKrw,
-        });
+    generateReceiptSvg({
+      weekStart,
+      methodologyVersion,
+      catalogCheckedAt,
+      fxRate,
+      carrierLabel: CARRIER_LABELS[constraints.carrier],
+      selectedBrandNames,
+      offers: result.chosenOffers.map((o) => ({
+        name: o.offer.name,
+        hubName: o.offer.hubName,
+        priceKrw: o.effectivePriceKrw,
+      })),
+      aiRank1TotalKrw: result.aiRank1TotalKrw,
+      directTotalKrw: result.directTotalKrw,
+      optimalTotalKrw: result.optimalTotalKrw,
+      savingsVsDirectKrw: result.savingsVsDirectKrw,
+      annualSavingsKrw: result.annualSavingsKrw,
+    });
 
   const handleDownloadSvg = () => {
     const svg = buildSvg();
     triggerDownload(
       new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
-      `submeta-${receiptMode === 'card' ? 'share-card' : 'receipt'}-${weekStart}.svg`,
+      `submeta-receipt-${weekStart}.svg`,
     );
   };
 
@@ -129,26 +110,12 @@ export function ReceiptSidebar({
     try {
       const svg = buildSvg();
       const pngBlob = await svgToPngBlob(svg, 1080, 1440);
-      triggerDownload(
-        pngBlob,
-        `submeta-${receiptMode === 'card' ? 'share-card' : 'receipt'}-${weekStart}.png`,
-      );
+      triggerDownload(pngBlob, `submeta-receipt-${weekStart}.png`);
     } catch {
       handleDownloadSvg();
     } finally {
       setExporting(false);
     }
-  };
-
-  const handleCopyCardSummary = async () => {
-    const text = `[구독메타] 나의 유형: ${persona.title}\n월 ${persona.monthlySavingsKrw.toLocaleString('ko-KR')}원 절약 · 3년 누적 ${persona.threeYearSavingsKrw.toLocaleString('ko-KR')}원 절약 예상\n조합: ${selectedBrandNames.join(' · ')}\n출처: GenRank.com (${weekStart})`;
-    try {
-      await navigator.clipboard.writeText(text);
-      setCardNotice('공유 문구를 복사했습니다.');
-    } catch {
-      setCardNotice('복사 권한이 없습니다.');
-    }
-    window.setTimeout(() => setCardNotice(null), 2400);
   };
 
   const handleDownloadIcs = () => {
@@ -180,113 +147,26 @@ export function ReceiptSidebar({
     result.advisoryCards.length > 0;
 
   return (
-    <ScrollRevealSection id="sec-receipt" ariaLabel="04 절약 영수증 및 SNS 공유 카드">
+    <ScrollRevealSection id="sec-receipt" ariaLabel="04 실시간 절약 영수증">
       <div id="receipt-panel" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3 px-0.5">
+        <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
           <div>
-            <p className="text-xs font-bold text-[#1D4ED8]">
-              04 · 절약 영수증 &amp; SNS 공유 카드
+            <p className="font-mono-label text-[10px] font-bold text-[var(--stamp-red)]">
+              04 / SAVINGS RECEIPT
             </p>
-            <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-[#0F172A] sm:text-2xl">
-              실시간 절약 영수증 · 공유 결과 카드
+            <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
+              실시간 절약 영수증 · 실행 체크리스트
             </h2>
           </div>
-          <div className="inline-flex rounded-xl border border-[#DCE4EE] bg-[#EEF3F9] p-1">
-            <button
-              type="button"
-              onClick={() => setReceiptMode('receipt')}
-              className={`tap-target cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                receiptMode === 'receipt'
-                  ? 'bg-[#0F172A] text-white'
-                  : 'text-[#475569] hover:text-[#0F172A]'
-              }`}
-            >
-              실물 영수증
-            </button>
-            <button
-              type="button"
-              onClick={() => setReceiptMode('card')}
-              className={`tap-target cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                receiptMode === 'card'
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'text-[#475569] hover:text-[#0F172A]'
-              }`}
-            >
-              SNS 공유 카드
-            </button>
-          </div>
+          <span className="font-mono-label rounded-full border border-[#D4CAB8] bg-[#F7F3EC] px-3 py-1 text-[10px] font-bold text-[#59534B] tabular-nums">
+            NO.{weekStart.replace(/-/g, '')}
+          </span>
         </div>
 
-        {/* Desktop 2-Column Editorial Spread */}
+        {/* Desktop 2-Column Editorial Spread (NO inner scrollbars) */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[410px_minmax(0,1fr)] lg:items-start">
-          {/* Left: Physical Receipt OR Viral SNS Share Card */}
+          {/* Left: Full Physical Serrated Receipt */}
           <div className="py-2">
-            {receiptMode === 'card' ? (
-              <div className="overflow-hidden rounded-2xl bg-[#0F172A] p-5 text-[#F8FAFC] shadow-lg sm:p-6">
-                <div className="flex items-center justify-between text-[11px] font-bold">
-                  <span className="text-[#38BDF8]">나의 구독 유형 진단</span>
-                  <span className="text-[#94A3B8] tabular-nums">{catalogCheckedAt}</span>
-                </div>
-                <h3 className="mt-2 text-2xl font-extrabold tracking-tight">
-                  {persona.title}
-                </h3>
-                <p className="mt-1 text-xs text-[#CBD5E1] break-keep">
-                  {persona.tagline}
-                </p>
-                <div className="mt-4 rounded-xl bg-[#162033] p-4 tabular-nums">
-                  <p className="text-xs text-[#94A3B8]">3년 누적 절약 예상액</p>
-                  <p className="font-display mt-1 text-3xl font-bold text-[#34D399]">
-                    {persona.threeYearSavingsKrw.toLocaleString('ko-KR')}원
-                  </p>
-                  <p className="mt-1 text-xs text-[#E2E8F0]">
-                    월 {persona.monthlySavingsKrw.toLocaleString('ko-KR')}원 · 1년{' '}
-                    {persona.annualSavingsKrw.toLocaleString('ko-KR')}원 · AI 1위 대비 연{' '}
-                    {persona.aiGapAnnualKrw.toLocaleString('ko-KR')}원
-                  </p>
-                </div>
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={handleDownloadPng}
-                    disabled={exporting}
-                    className="tap-target cursor-pointer rounded-xl bg-[#1D4ED8] px-3 py-2.5 text-xs font-bold text-white hover:bg-[#2563EB] disabled:opacity-60"
-                  >
-                    {exporting ? '생성 중...' : '카드 PNG 저장'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDownloadSvg}
-                    className="tap-target cursor-pointer rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-xs font-bold text-white hover:bg-white/20"
-                  >
-                    카드 SVG 저장
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCopyCardSummary}
-                    className="tap-target col-span-2 cursor-pointer rounded-xl border border-[#34D399]/35 bg-[#34D399]/15 px-3 py-2.5 text-xs font-bold text-[#A7F3D0] hover:bg-[#34D399]/25"
-                  >
-                    SNS 요약 문구 복사
-                  </button>
-                </div>
-                {cardNotice && (
-                  <p className="mt-2.5 text-center text-xs font-bold text-[#34D399]">
-                    {cardNotice}
-                  </p>
-                )}
-                {onOpenProof && (
-                  <button
-                    type="button"
-                    onClick={onOpenProof}
-                    className="mt-4 w-full cursor-pointer rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-[#93C5FD] transition hover:bg-white/10"
-                  >
-                    AI 검증 근거 보기 (GenRank 원문·인용)
-                  </button>
-                )}
-                <p className="mt-3.5 border-t border-white/12 pt-2.5 text-[10px] leading-relaxed text-[#94A3B8] break-keep">
-                  출처: GenRank.com ({weekStart} · v{methodologyVersion}) · {GENRANK_DISCLAIMER}
-                </p>
-              </div>
-            ) : (
             <div className="receipt-surface rounded-sm p-5 sm:p-6">
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -297,7 +177,7 @@ export function ReceiptSidebar({
                     구독메타 절약 영수증
                   </h3>
                 </div>
-                <span className="shrink-0 rounded bg-[var(--ink-primary)] px-2 py-0.5 text-[10px] font-bold text-[#F8FAFC]">
+                <span className="shrink-0 rounded bg-[var(--ink-primary)] px-2 py-0.5 text-[10px] font-bold text-[#F7F3EC]">
                   {CARRIER_LABELS[constraints.carrier]}
                 </span>
               </div>
@@ -365,14 +245,14 @@ export function ReceiptSidebar({
                 <button
                   type="button"
                   onClick={onSaveCombo}
-                  className="tap-target cursor-pointer rounded-lg bg-[var(--ink-primary)] px-3 py-2.5 text-xs font-bold text-[#F8FAFC] transition-opacity hover:opacity-90"
+                  className="tap-target cursor-pointer rounded-lg bg-[var(--ink-primary)] px-3 py-2.5 text-xs font-bold text-[#F7F3EC] transition-opacity hover:opacity-90"
                 >
                   조합 저장
                 </button>
                 <button
                   type="button"
                   onClick={onCopyLink}
-                  className="tap-target cursor-pointer rounded-lg border border-[#0F172A] bg-white px-3 py-2.5 text-xs font-bold text-[#0F172A] transition-colors hover:bg-[#EEF3F9]"
+                  className="tap-target cursor-pointer rounded-lg border border-[var(--ink-primary)] bg-white px-3 py-2.5 text-xs font-bold text-[var(--ink-primary)] transition-colors hover:bg-[#EAE2D3]"
                 >
                   링크 복사
                 </button>
@@ -382,21 +262,21 @@ export function ReceiptSidebar({
                   type="button"
                   onClick={handleDownloadPng}
                   disabled={exporting}
-                  className="cursor-pointer rounded-lg border border-[#CBD5E1] bg-white px-2 py-2 text-[11.5px] font-bold text-[#0F172A] transition-colors hover:border-[#1D4ED8] disabled:opacity-60"
+                  className="cursor-pointer rounded-lg border border-[#C9BEAC] bg-white/85 px-2 py-2 text-[11.5px] font-bold text-[var(--ink-primary)] transition-colors hover:border-[var(--ink-primary)] disabled:opacity-60"
                 >
                   {exporting ? '생성 중...' : 'PNG 저장'}
                 </button>
                 <button
                   type="button"
                   onClick={handleDownloadSvg}
-                  className="cursor-pointer rounded-lg border border-[#CBD5E1] bg-white px-2 py-2 text-[11.5px] font-bold text-[#0F172A] transition-colors hover:border-[#1D4ED8]"
+                  className="cursor-pointer rounded-lg border border-[#C9BEAC] bg-white/85 px-2 py-2 text-[11.5px] font-bold text-[var(--ink-primary)] transition-colors hover:border-[var(--ink-primary)]"
                 >
                   SVG 저장
                 </button>
                 <button
                   type="button"
                   onClick={handleDownloadIcs}
-                  className="cursor-pointer rounded-lg border border-[#CBD5E1] bg-white px-2 py-2 text-[11.5px] font-bold text-[#0F172A] transition-colors hover:border-[#1D4ED8]"
+                  className="cursor-pointer rounded-lg border border-[#C9BEAC] bg-white/85 px-2 py-2 text-[11.5px] font-bold text-[var(--ink-primary)] transition-colors hover:border-[var(--ink-primary)]"
                 >
                   .ics 알림 저장
                 </button>
@@ -404,7 +284,7 @@ export function ReceiptSidebar({
                   href={reportUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center justify-center rounded-lg border border-[#FECDD3] bg-[#FFF1F2] px-2 py-2 text-[11.5px] font-bold text-[#E11D48] transition-colors hover:border-[#E11D48]"
+                  className="inline-flex items-center justify-center rounded-lg border border-[#E5B0A8] bg-[var(--stamp-red-soft)]/70 px-2 py-2 text-[11.5px] font-bold text-[var(--stamp-red)] transition-colors hover:border-[var(--stamp-red)]"
                 >
                   가격 10초 제보 ↗
                 </a>
@@ -414,7 +294,7 @@ export function ReceiptSidebar({
                 <button
                   type="button"
                   onClick={onOpenProof}
-                  className="mt-2.5 w-full cursor-pointer rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 text-xs font-bold text-[#1D4ED8] transition hover:bg-[#DBEAFE]"
+                  className="mt-2.5 w-full cursor-pointer rounded-lg border border-[#D4CAB8] bg-white/80 px-3 py-2 text-xs font-bold text-[#1E1E1E] transition-colors hover:border-[#C43A24] hover:text-[#C43A24]"
                 >
                   AI 검증 근거 보기 (GenRank 원문·인용)
                 </button>
@@ -423,17 +303,16 @@ export function ReceiptSidebar({
               {actionMessage && (
                 <p
                   role="status"
-                  className="mt-2.5 text-center text-xs font-bold text-[#059669]"
+                  className="mt-2.5 text-center text-xs font-bold text-[var(--save-emerald)]"
                 >
                   {actionMessage}
                 </p>
               )}
 
-              <p className="mt-3.5 border-t border-[#CBD5E1] pt-2.5 text-[10px] leading-relaxed text-[#475569] break-keep">
+              <p className="mt-3.5 border-t border-[#D7CEC0] pt-2.5 text-[10px] leading-relaxed text-[var(--ink-secondary)] break-keep">
                 {GENRANK_DISCLAIMER}
               </p>
             </div>
-            )}
           </div>
 
           {/* Right: Interactive Checklist & Secondary Savings Advisories */}
@@ -456,7 +335,7 @@ export function ReceiptSidebar({
                           type="checkbox"
                           checked={done}
                           onChange={() => onToggleStep(key)}
-                          className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#059669]"
+                          className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#146B4A]"
                           aria-label={step.label}
                         />
                         <span
@@ -501,7 +380,7 @@ export function ReceiptSidebar({
                 {result.iosWarnings.map((w) => (
                   <div
                     key={w.brandId}
-                    className="rounded-lg border border-[#FECDD3] bg-[var(--stamp-red-soft)] px-3.5 py-2.5 text-[#9F1239] break-keep"
+                    className="rounded-lg border border-[#E5B0A8] bg-[var(--stamp-red-soft)] px-3.5 py-2.5 text-[#8C2818] break-keep"
                   >
                     <strong>iOS 인앱 주의:</strong> {w.brandName}는 웹 대비 월{' '}
                     <span className="font-bold tabular-nums whitespace-nowrap">
@@ -514,7 +393,7 @@ export function ReceiptSidebar({
                 {result.mvnoTips.map((t) => (
                   <div
                     key={t.brandId}
-                    className="rounded-lg border border-[#A7F3D0] bg-[var(--save-emerald-soft)] px-3.5 py-2.5 text-[#065F46] break-keep"
+                    className="rounded-lg border border-[#A5D1BE] bg-[var(--save-emerald-soft)] px-3.5 py-2.5 text-[#0E4D35] break-keep"
                   >
                     <strong>{t.title}</strong>
                     <p className="mt-0.5 leading-relaxed">{t.summary}</p>

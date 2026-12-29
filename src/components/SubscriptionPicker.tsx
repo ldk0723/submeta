@@ -41,11 +41,11 @@ const FILTER_TABS: Array<{ key: 'all' | UiCategory; label: string }> = [
 ];
 
 const GRADE_STYLES: Record<string, string> = {
-  S: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
-  A: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
-  B: 'bg-[#EEF3F9] text-[#475569] border-[#CBD5E1]',
-  C: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
-  D: 'bg-[#FFF1F2] text-[#E11D48] border-[#FECDD3]',
+  S: 'bg-[var(--save-emerald-soft)] text-[var(--save-emerald)] border-[#A5D1BE]',
+  A: 'bg-[#EAF3F7] text-[#14536E] border-[#B4D4E0]',
+  B: 'bg-[#F3EFE6] text-[#59534B] border-[#D7CEC0]',
+  C: 'bg-[var(--warn-amber-soft)] text-[var(--warn-amber)] border-[#E5C18A]',
+  D: 'bg-[var(--stamp-red-soft)] text-[var(--stamp-red)] border-[#E5B0A8]',
 };
 
 const CARRIERS: Carrier[] = ['MVNO', 'SKT', 'KT', 'LGU'];
@@ -99,10 +99,10 @@ export function SubscriptionPicker({
         id="subscription-picker"
         className="gogung-panel rounded-2xl p-5 sm:p-7 2xl:p-9"
       >
-      {/* Quick Preset Rail */}
+      {/* Tab 1 Scoped Quick Preset Rail (wraps cleanly on mobile with zero clipping) */}
       <div className="mb-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <span className="mr-1 shrink-0 text-xs font-bold text-[#64748B]">
-          추천 조합
+        <span className="font-mono-label mr-1 shrink-0 text-[10px] font-bold text-[var(--ink-secondary)]">
+          PRESET
         </span>
         {presets.map((preset) => {
           const active = activePresetId === preset.id;
@@ -111,10 +111,10 @@ export function SubscriptionPicker({
               key={preset.id}
               type="button"
               onClick={() => onApplyPreset(preset)}
-              className={`studio-card-hover min-h-[38px] shrink-0 cursor-pointer rounded-full border px-3 py-1.5 text-xs font-bold whitespace-nowrap sm:min-h-[40px] sm:px-3.5 ${
+              className={`studio-card-hover min-h-[38px] shrink-0 cursor-pointer rounded-full border px-3 py-1.5 text-[11.5px] font-bold whitespace-nowrap sm:min-h-[40px] sm:px-3.5 sm:text-xs ${
                 active
-                  ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
-                  : 'border-[#DCE4EE] bg-[#EEF3F9] text-[#0F172A] hover:border-[#1D4ED8]'
+                  ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--ink-primary)]'
               }`}
             >
               {active ? '● ' : ''}
@@ -224,7 +224,7 @@ export function SubscriptionPicker({
                 <span
                   className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border text-[9px] font-bold transition-colors sm:h-4 sm:w-4 sm:text-[10px] ${
                     checked
-                      ? 'animate-check-pop border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F8FAFC]'
+                      ? 'animate-check-pop border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
                       : 'border-[#B8AEA0] bg-white text-transparent'
                   }`}
                   aria-hidden="true"
@@ -301,7 +301,7 @@ export function SubscriptionPicker({
                     }
                     className={`tap-target relative z-10 cursor-pointer rounded-lg text-xs font-bold transition-colors sm:text-sm ${
                       active
-                        ? 'text-[#F8FAFC]'
+                        ? 'text-[#F7F3EC]'
                         : 'text-[var(--ink-primary)] hover:text-[#000000]'
                     }`}
                   >
@@ -325,7 +325,7 @@ export function SubscriptionPicker({
               onChange={(e) =>
                 onUpdateConstraints({ allowAds: e.target.checked })
               }
-              className="h-4 w-4 accent-[#1D4ED8]"
+              className="h-4 w-4 accent-[#191715]"
             />
             광고형 허용
           </label>
@@ -336,7 +336,7 @@ export function SubscriptionPicker({
               onChange={(e) =>
                 onUpdateConstraints({ allowContract: e.target.checked })
               }
-              className="h-4 w-4 accent-[#1D4ED8]"
+              className="h-4 w-4 accent-[#191715]"
             />
             12개월 약정
           </label>
@@ -347,7 +347,7 @@ export function SubscriptionPicker({
               onChange={(e) =>
                 onUpdateConstraints({ allowAnnual: e.target.checked })
               }
-              className="h-4 w-4 accent-[#1D4ED8]"
+              className="h-4 w-4 accent-[#191715]"
             />
             연간 결제
           </label>
@@ -358,7 +358,7 @@ export function SubscriptionPicker({
               onChange={(e) =>
                 onUpdateConstraints({ isStudent: e.target.checked })
               }
-              className="h-4 w-4 accent-[#1D4ED8]"
+              className="h-4 w-4 accent-[#191715]"
             />
             대학생 인증
           </label>
@@ -370,7 +370,7 @@ export function SubscriptionPicker({
                 onChange={(e) =>
                   onUpdateConstraints({ uplusVip: e.target.checked })
                 }
-                className="h-4 w-4 accent-[#E11D48]"
+                className="h-4 w-4 accent-[#C43A24]"
               />
               U+ VIP콕 (-4,000원)
             </label>
@@ -389,7 +389,7 @@ export function SubscriptionPicker({
                   type="checkbox"
                   checked={constraints.ownedMemberships.includes('naver-membership')}
                   onChange={() => toggleOwned('naver-membership')}
-                  className="h-4 w-4 accent-[#1D4ED8]"
+                  className="h-4 w-4 accent-[#191715]"
                 />
                 네이버 멤버십
               </label>
@@ -398,7 +398,7 @@ export function SubscriptionPicker({
                   type="checkbox"
                   checked={constraints.ownedMemberships.includes('coupang-wow')}
                   onChange={() => toggleOwned('coupang-wow')}
-                  className="h-4 w-4 accent-[#1D4ED8]"
+                  className="h-4 w-4 accent-[#191715]"
                 />
                 쿠팡 와우
               </label>

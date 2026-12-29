@@ -80,8 +80,8 @@ export function HeroAuditHeader({
           drawerOpen ? 'z-[70]' : 'z-30'
         } ${
           inRoom || drawerOpen
-            ? 'border-b border-[#DCE4EE] bg-[#F4F7FB]/92 text-[#0F172A] backdrop-blur-md'
-            : 'border-b border-[#DCE4EE]/60 bg-[#F4F7FB]/72 text-[#0F172A] backdrop-blur-sm'
+            ? 'border-b border-[#DCD5C9] bg-[#EFECE7]/92 text-[#1C1B19] backdrop-blur-md'
+            : 'border-b border-[#DCD5C9]/60 bg-[#EFECE7]/72 text-[#1C1B19] backdrop-blur-sm'
         }`}
       >
         <div className="mx-auto flex h-14 max-w-[1840px] items-center justify-between gap-2 px-4 sm:h-16 sm:px-6 lg:px-8 2xl:h-[76px] 2xl:px-10">
@@ -90,14 +90,14 @@ export function HeroAuditHeader({
             onClick={() => handleSelectRoom(null)}
             className="flex min-w-0 shrink-0 cursor-pointer items-center gap-2 text-left"
           >
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#1D4ED8] text-xs font-extrabold text-white">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-sm border border-[#1E1E1E] bg-[#F7F3EC] font-serif-kr text-xs font-bold text-[#1E1E1E]">
               S
             </span>
             <span className="flex flex-col leading-none">
-              <span className="text-[16px] font-extrabold tracking-tight text-[#0F172A] sm:text-[18px]">
+              <span className="font-serif-kr text-[17px] font-bold tracking-tight text-[#1E1E1E] sm:text-[19px]">
                 구독메타
               </span>
-              <span className="font-en-sub mt-0.5 text-[8px] font-semibold text-[#64748B]">
+              <span className="font-en-sub mt-0.5 text-[8px] font-semibold text-[#6E6E6E]">
                 SubMeta
               </span>
             </span>
@@ -119,8 +119,8 @@ export function HeroAuditHeader({
                   onClick={() => handleSelectRoom(room.key)}
                   className={`relative flex cursor-pointer items-center gap-1 text-[13px] font-bold whitespace-nowrap transition-colors ${
                     active
-                      ? 'text-[#1D4ED8]'
-                      : 'text-[#475569] hover:text-[#0F172A]'
+                      ? 'text-[#C43A24]'
+                      : 'text-[#59534B] hover:text-[#1C1B19]'
                   }`}
                 >
                   <span className="font-mono-label text-[10px] opacity-70">
@@ -132,7 +132,7 @@ export function HeroAuditHeader({
             })}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-full bg-[#1D4ED8] transition-[transform,width,opacity] duration-300"
+              className="pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-full bg-[#C43A24] transition-[transform,width,opacity] duration-300"
               style={{
                 width: indicator.ready && activeRoom ? `${indicator.width}px` : '0px',
                 transform: `translateX(${indicator.left}px)`,
@@ -146,9 +146,9 @@ export function HeroAuditHeader({
             <button
               type="button"
               onClick={handleOpenProof}
-              className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-bold text-[#1D4ED8] transition hover:bg-[#DBEAFE] sm:inline-flex"
+              className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-[#E5B0A8] bg-[#FAEAE7] px-3 py-1.5 text-xs font-bold text-[#C43A24] transition hover:bg-[#F3D7D2] sm:inline-flex"
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" aria-hidden="true" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#146B4A]" aria-hidden="true" />
               <span>{proofLabel}</span>
             </button>
 
@@ -168,7 +168,7 @@ export function HeroAuditHeader({
         {rankChangeNotice && (
           <div
             role="status"
-            className="border-t border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2 text-center text-xs font-semibold text-[#1D4ED8]"
+            className="border-t border-[#E5B0A8] bg-[#FAEAE7] px-4 py-2 text-center text-xs font-semibold text-[#C43A24]"
           >
             <span>{rankChangeNotice}</span>
             <button
@@ -193,21 +193,21 @@ export function HeroAuditHeader({
       >
         <div className="sitemap-panel overflow-y-auto p-6">
           <div>
-            <div className="flex items-center justify-between border-b border-[#DCE4EE] pb-4">
+            <div className="flex items-center justify-between border-b border-[#DCD5C9] pb-4">
               <div>
-                <p className="text-xs font-bold text-[#1D4ED8]">전체 메뉴</p>
-                <p className="text-lg font-extrabold text-[#0F172A]">구독메타 7개 도구</p>
+                <p className="text-xs font-bold text-[#C43A24]">전체 메뉴</p>
+                <p className="text-lg font-extrabold text-[#1C1B19]">구독메타 7개 도구</p>
               </div>
               <button
                 type="button"
                 onClick={() => handleSelectRoom(null)}
-                className="cursor-pointer rounded-full border border-[#DCE4EE] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-[#0F172A] hover:border-[#1D4ED8]"
+                className="cursor-pointer rounded-full border border-[#DCD5C9] bg-[#F7F3EC] px-3 py-1.5 text-xs font-bold text-[#1C1B19] hover:border-[#C43A24]"
               >
                 갤러리 홈
               </button>
             </div>
 
-            <div className="mt-4 divide-y divide-[#DCE4EE]">
+            <div className="mt-4 divide-y divide-[#DCD5C9]">
               {ROOM_ORDER.map((room) => (
                 <button
                   key={room.key}
@@ -216,18 +216,18 @@ export function HeroAuditHeader({
                   className="sitemap-link flex w-full cursor-pointer items-center justify-between py-3.5 text-left"
                 >
                   <span className="flex items-center gap-3">
-                    <span className="font-mono-label text-xs font-bold text-[#1D4ED8]">
+                    <span className="font-mono-label text-xs font-bold text-[#C43A24]">
                       {room.num}
                     </span>
                     <span
                       className={`text-sm font-bold ${
-                        activeRoom === room.key ? 'text-[#1D4ED8]' : 'text-[#0F172A]'
+                        activeRoom === room.key ? 'text-[#C43A24]' : 'text-[#1C1B19]'
                       }`}
                     >
                       {room.title}
                     </span>
                   </span>
-                  <span className="text-xs font-bold text-[#64748B]">열기 →</span>
+                  <span className="text-xs font-bold text-[#6E6E6E]">열기 →</span>
                 </button>
               ))}
             </div>
@@ -236,7 +236,7 @@ export function HeroAuditHeader({
               <button
                 type="button"
                 onClick={handleOpenProof}
-                className="tap-target w-full cursor-pointer rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-xs font-bold text-[#1D4ED8] hover:bg-[#DBEAFE]"
+                className="tap-target w-full cursor-pointer rounded-xl border border-[#E5B0A8] bg-[#FAEAE7] px-4 py-2.5 text-xs font-bold text-[#C43A24] hover:bg-[#F3D7D2]"
               >
                 {proofLabel} (GenRank 검증 서랍)
               </button>
@@ -244,7 +244,7 @@ export function HeroAuditHeader({
 
             {onApplyPreset && (
               <div className="mt-6">
-                <p className="mb-2 text-xs font-bold text-[#64748B]">빠른 조합 프리셋</p>
+                <p className="mb-2 text-xs font-bold text-[#6E6E6E]">빠른 조합 프리셋</p>
                 <div className="flex flex-wrap gap-2">
                   {PRESETS.map((preset) => (
                     <button
@@ -256,8 +256,8 @@ export function HeroAuditHeader({
                       }}
                       className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-bold ${
                         activePresetId === preset.id
-                          ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
-                          : 'border-[#DCE4EE] bg-[#F8FAFC] text-[#0F172A]'
+                          ? 'border-[#C43A24] bg-[#C43A24] text-white'
+                          : 'border-[#DCD5C9] bg-[#F7F3EC] text-[#1C1B19]'
                       }`}
                     >
                       {preset.label}
@@ -270,7 +270,7 @@ export function HeroAuditHeader({
                         onReset();
                         setDrawerOpen(false);
                       }}
-                      className="cursor-pointer rounded-full border border-[#FECDD3] bg-[#FFF1F2] px-3 py-1.5 text-xs font-bold text-[#E11D48]"
+                      className="cursor-pointer rounded-full border border-[#E5B0A8] bg-[#FAEAE7] px-3 py-1.5 text-xs font-bold text-[#C43A24]"
                     >
                       초기화
                     </button>
@@ -280,7 +280,7 @@ export function HeroAuditHeader({
             )}
           </div>
 
-          <div className="mt-6 border-t border-[#DCE4EE] pt-4 text-xs text-[#64748B] tabular-nums">
+          <div className="mt-6 border-t border-[#DCD5C9] pt-4 text-xs text-[#6E6E6E] tabular-nums">
             출처: GenRank.com · {weekStart} · 1$ ≈ {Math.round(fxRate).toLocaleString('ko-KR')}원
           </div>
         </div>

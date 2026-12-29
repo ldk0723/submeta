@@ -36,23 +36,23 @@ export function GenRankProofDrawer({
       role="dialog"
       aria-modal="true"
       aria-label="GenRank AI 데이터 검증 근거"
-      className="fixed inset-0 z-[75] flex justify-end bg-[#0F172A]/45 backdrop-blur-xs"
+      className="fixed inset-0 z-[75] flex justify-end bg-[#1C1B19]/45 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-full w-[min(920px,95vw)] flex-col bg-[#F4F7FB] shadow-2xl">
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DCE4EE] bg-white px-5 py-4">
+      <div className="flex h-full w-[min(920px,95vw)] flex-col bg-[#EFECE7] shadow-2xl">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DCD5C9] bg-white px-5 py-4">
           <div>
-            <p className="text-xs font-bold text-[#1D4ED8]">출처: GenRank.com</p>
-            <h2 className="text-base font-extrabold text-[#0F172A] sm:text-lg">
+            <p className="text-xs font-bold text-[#C43A24]">출처: GenRank.com</p>
+            <h2 className="text-base font-extrabold text-[#1C1B19] sm:text-lg">
               AI {snapshot?.totalQuestions ?? 36}문항 검증 근거 서랍
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="tap-target cursor-pointer rounded-xl border border-[#DCE4EE] bg-[#F8FAFC] px-4 py-2 text-xs font-bold text-[#0F172A] transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+            className="tap-target cursor-pointer rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] px-4 py-2 text-xs font-bold text-[#1C1B19] transition hover:border-[#C43A24] hover:text-[#C43A24]"
           >
             닫기 ✕
           </button>

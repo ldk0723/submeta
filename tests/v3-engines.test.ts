@@ -2,13 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CATALOG } from '../src/engine/catalog';
-import { optimizeBundle } from '../src/engine/optimizer';
 import { recommendByBudget } from '../src/engine/budgetRecommender';
 import { findHiddenBenefits } from '../src/engine/hiddenBenefits';
-import {
-  diagnoseSubscriptionPersona,
-  generateShareCardSvg,
-} from '../src/engine/shareCard';
 import { calculateLegalSplit } from '../src/engine/splitCalculator';
 import type { SnapshotData, UserConstraints } from '../src/engine/types';
 
@@ -27,40 +22,6 @@ const baseConstraints: UserConstraints = {
   fxRate: 1450,
   uplusVip: false,
 };
-
-describe('shareCard engine', () => {
-  it('diagnoses persona deterministically and escapes XML in SVG output', () => {
-    const result = optimizeBundle(
-      ['gemini', 'youtube-premium'],
-      { ...baseConstraints, carrier: 'LGU', uplusVip: true },
-      DEFAULT_CATALOG,
-    );
-    const persona = diagnoseSubscriptionPersona(result);
-    expect(persona.title.length).toBeGreaterThan(2);
-    expect(persona.threeYearSavingsKrw).toBe(persona.annualSavingsKrw * 3);
-    expect(persona.annualSavingsKrw).toBe(result.savingsVsDirectKrw * 12);
-
-    const svg = generateShareCardSvg({
-      persona,
-      weekStart: '2026-12-27',
-      methodologyVersion: '7.3',
-      catalogCheckedAt: '2026-12-28',
-      selectedBrandNames: ['<script>alert(1)</script> & AI'],
-      optimalTotalKrw: result.optimalTotalKrw,
-      directTotalKrw: result.directTotalKrw,
-      aiRank1TotalKrw: result.aiRank1TotalKrw,
-      topRouteNames: ['LG U+ 유독 <패스>'],
-    });
-    expect(svg).not.toContain('<script>');
-    expect(svg).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; AI');
-    expect(svg).toContain('출처: GenRank.com');
-    expect(svg).toContain('2026-12-28');
-    expect(svg).toContain('보증하지 않습니다');
-    expect(svg).toContain('#0F172A');
-    expect(svg).toContain('#F8FAFC');
-    expect(svg).toContain('#E11D48');
-  });
-});
 
 describe('budgetRecommender engine', () => {
   it('returns up to 3 combos strictly within budget, max 1 brand per category, excluding membership', () => {

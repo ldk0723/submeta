@@ -512,192 +512,212 @@ export default function App() {
       />
 
       {activeRoom === null ? (
-        <HorizontalGallery
-          result={result}
-          swaps={swaps}
-          hiddenBenefitCount={hiddenBenefits.opportunities.length}
-          carrierLabel={carrierLabel}
-          unofficialCount={snapshot?.globalAudit.unofficialCitationCount ?? 0}
-          onSelectRoom={navigateRoom}
-        />
-      ) : (
-        <main
-          key={activeRoom}
-          className="animate-room-drop mx-auto max-w-[1240px] space-y-6 px-4 pt-6 pb-16 sm:px-6 lg:px-8 xl:max-w-[1360px] 2xl:max-w-[1520px]"
-        >
-          {/* Room Navigation Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE4EE] bg-white/85 px-4 py-3 backdrop-blur-md">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => navigateRoom(null)}
-                className="tap-target inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#DCE4EE] bg-[#F8FAFC] px-3.5 py-2 text-xs font-bold text-[#0F172A] transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
-              >
-                ↑ 갤러리로
-              </button>
-              {currentRoomMeta && (
-                <div className="text-xs sm:text-sm">
-                  <span className="font-mono-label mr-1.5 font-bold text-[#1D4ED8]">
-                    {currentRoomMeta.num}
-                  </span>
-                  <span className="font-extrabold text-[#0F172A]">
-                    {currentRoomMeta.title}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => navigateRoom('receipt')}
-                className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1.5 text-xs font-bold text-[#059669] tabular-nums sm:inline-flex"
-              >
-                최적 월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
-              </button>
-              {prevRoom && (
-                <button
-                  type="button"
-                  onClick={() => navigateRoom(prevRoom.key)}
-                  className="tap-target cursor-pointer rounded-xl border border-[#DCE4EE] bg-white px-3 py-2 text-xs font-bold text-[#475569] hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
-                >
-                  ← {prevRoom.num}
-                </button>
-              )}
-              {nextRoom && (
-                <button
-                  type="button"
-                  onClick={() => navigateRoom(nextRoom.key)}
-                  className="tap-target cursor-pointer rounded-xl border border-[#DCE4EE] bg-white px-3 py-2 text-xs font-bold text-[#475569] hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
-                >
-                  {nextRoom.num} →
-                </button>
-              )}
-            </div>
-          </div>
-
-          {activeRoom === 'picker' && (
-            <SubscriptionPicker
-              selectedBrandIds={selectedBrandIds}
-              onToggleBrand={handleToggleBrand}
-              constraints={constraints}
-              onUpdateConstraints={handleUpdateConstraints}
-              flexMap={flexMap}
-              activePresetId={activePresetId}
-              onApplyPreset={handleApplyPreset}
-              onReset={handleReset}
-              filter={pickerFilter}
-              onFilterChange={setPickerFilter}
-              brands={catalog.brands}
-              presets={catalog.presets}
-            />
-          )}
-
-          {activeRoom === 'routes' && (
-            <RouteAndSwapPanel
-              mode="routes"
-              result={result}
-              swaps={swaps}
-              onApplySwap={handleApplySwap}
-              swapAppliedBanner={swapAppliedBanner}
-              onUndoSwap={preSwapBrands ? handleUndoSwap : null}
-            />
-          )}
-
-          {activeRoom === 'swap' && (
-            <RouteAndSwapPanel
-              mode="swap"
-              result={result}
-              swaps={swaps}
-              onApplySwap={handleApplySwap}
-              swapAppliedBanner={swapAppliedBanner}
-              onUndoSwap={preSwapBrands ? handleUndoSwap : null}
-            />
-          )}
-
-          {activeRoom === 'receipt' && (
-            <ReceiptSidebar
-              result={result}
-              constraints={constraints}
-              weekStart={weekStart}
-              methodologyVersion={methodologyVersion}
-              catalogCheckedAt={catalog.catalogCheckedAt}
-              fxRate={fxRate}
-              checkedSteps={checkedSteps}
-              onToggleStep={handleToggleStep}
-              onSaveCombo={handleSaveCombo}
-              onCopyLink={handleCopyLink}
-              actionMessage={actionMessage}
-              onOpenProof={() => setProofOpen(true)}
-            />
-          )}
-
-          {activeRoom === 'budget' && (
-            <BudgetRoom
-              constraints={effectiveConstraints}
-              snapshot={snapshot}
-              catalog={catalog}
-              onApplyCombo={handleApplyBudgetCombo}
-            />
-          )}
-
-          {activeRoom === 'benefits' && (
-            <HiddenBenefitsRoom
-              selectedBrandIds={selectedBrandIds}
-              constraints={effectiveConstraints}
-              ownedCardIds={ownedCardIds}
-              catalog={catalog}
-              onUpdateConstraints={handleUpdateConstraints}
-              onToggleOwnedCard={handleToggleOwnedCard}
-              onAddBrand={handleAddBrandAndOpenReceipt}
-            />
-          )}
-
-          {activeRoom === 'split' && (
-            <SplitRoom
-              selectedBrandIds={selectedBrandIds}
-              constraints={effectiveConstraints}
-              snapshot={snapshot}
-              catalog={catalog}
-              onNotify={showToast}
-            />
-          )}
-
-          {actionMessage && activeRoom !== 'receipt' && (
-            <div
-              role="status"
-              className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#0F172A] px-5 py-2.5 text-xs font-bold text-[#F8FAFC] shadow-xl"
-            >
-              {actionMessage}
-            </div>
-          )}
-        </main>
-      )}
-
-      {/* Compact Editorial Footer */}
-      <footer className="border-t border-[#DCE4EE] bg-white/75 text-[#475569]">
-        <div className="mx-auto flex max-w-[1520px] flex-col gap-3 px-5 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <strong className="text-[#0F172A]">구독메타 (SubMeta)</strong>
-              <span>·</span>
+        <div className="flex h-[calc(100svh-56px)] flex-col overflow-hidden sm:h-[calc(100svh-64px)] 2xl:h-[calc(100svh-76px)]">
+          <HorizontalGallery
+            result={result}
+            swaps={swaps}
+            hiddenBenefitCount={hiddenBenefits.opportunities.length}
+            carrierLabel={carrierLabel}
+            unofficialCount={snapshot?.globalAudit.unofficialCitationCount ?? 0}
+            onSelectRoom={navigateRoom}
+          />
+          <footer className="shrink-0 border-t border-[#1E1E1E]/10 bg-[#E6E0D6]/75 px-5 py-2.5 text-[11px] text-[#59534B] sm:px-8">
+            <div className="mx-auto flex max-w-[1840px] flex-wrap items-center justify-between gap-2">
               <span className="tabular-nums">
-                <strong className="text-[#0F172A]">출처: GenRank.com</strong> ({weekStart} · v{methodologyVersion}) · 요금 기준일: {catalog.catalogCheckedAt}
+                <strong className="text-[#1E1E1E]">출처: GenRank.com</strong> ({weekStart} · v{methodologyVersion}) · 요금 기준일: {catalog.catalogCheckedAt}
               </span>
-              <button
-                type="button"
-                onClick={() => setProofOpen(true)}
-                className="cursor-pointer font-bold text-[#1D4ED8] underline underline-offset-2"
-              >
-                AI 검증 근거 보기
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setProofOpen(true)}
+                  className="cursor-pointer font-bold text-[#C43A24] underline underline-offset-2"
+                >
+                  AI 검증 근거 보기
+                </button>
+              </div>
             </div>
-            <p className="text-[11px] text-[#64748B] break-keep">
-              {GENRANK_DISCLAIMER}
-            </p>
-          </div>
+          </footer>
         </div>
-      </footer>
+      ) : (
+        <>
+          <main
+            key={activeRoom}
+            className="animate-room-drop mx-auto max-w-[1240px] space-y-6 px-4 pt-6 pb-16 sm:px-6 lg:px-8 xl:max-w-[1360px] 2xl:max-w-[1520px]"
+          >
+            {/* Room Navigation Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCD5C9] bg-white/80 px-4 py-3 backdrop-blur-md">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => navigateRoom(null)}
+                  className="tap-target inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] px-3.5 py-2 text-xs font-bold text-[#1C1B19] transition hover:border-[#C43A24] hover:text-[#C43A24]"
+                >
+                  ↑ 갤러리로
+                </button>
+                {currentRoomMeta && (
+                  <div className="text-xs sm:text-sm">
+                    <span className="font-mono-label mr-1.5 font-bold text-[#C43A24]">
+                      {currentRoomMeta.num}
+                    </span>
+                    <span className="font-serif-kr font-bold text-[#1C1B19]">
+                      {currentRoomMeta.title}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigateRoom('receipt')}
+                  className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-[#A5D1BE] bg-[#E6F3ED] px-3 py-1.5 text-xs font-bold text-[#146B4A] tabular-nums sm:inline-flex"
+                >
+                  최적 월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
+                </button>
+                {prevRoom && (
+                  <button
+                    type="button"
+                    onClick={() => navigateRoom(prevRoom.key)}
+                    className="tap-target cursor-pointer rounded-xl border border-[#DCD5C9] bg-white px-3 py-2 text-xs font-bold text-[#59534B] hover:border-[#C43A24] hover:text-[#C43A24]"
+                  >
+                    ← {prevRoom.num}
+                  </button>
+                )}
+                {nextRoom && (
+                  <button
+                    type="button"
+                    onClick={() => navigateRoom(nextRoom.key)}
+                    className="tap-target cursor-pointer rounded-xl border border-[#DCD5C9] bg-white px-3 py-2 text-xs font-bold text-[#59534B] hover:border-[#C43A24] hover:text-[#C43A24]"
+                  >
+                    {nextRoom.num} →
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {activeRoom === 'picker' && (
+              <SubscriptionPicker
+                selectedBrandIds={selectedBrandIds}
+                onToggleBrand={handleToggleBrand}
+                constraints={constraints}
+                onUpdateConstraints={handleUpdateConstraints}
+                flexMap={flexMap}
+                activePresetId={activePresetId}
+                onApplyPreset={handleApplyPreset}
+                onReset={handleReset}
+                filter={pickerFilter}
+                onFilterChange={setPickerFilter}
+                brands={catalog.brands}
+                presets={catalog.presets}
+              />
+            )}
+
+            {activeRoom === 'routes' && (
+              <RouteAndSwapPanel
+                mode="routes"
+                result={result}
+                swaps={swaps}
+                onApplySwap={handleApplySwap}
+                swapAppliedBanner={swapAppliedBanner}
+                onUndoSwap={preSwapBrands ? handleUndoSwap : null}
+              />
+            )}
+
+            {activeRoom === 'swap' && (
+              <RouteAndSwapPanel
+                mode="swap"
+                result={result}
+                swaps={swaps}
+                onApplySwap={handleApplySwap}
+                swapAppliedBanner={swapAppliedBanner}
+                onUndoSwap={preSwapBrands ? handleUndoSwap : null}
+              />
+            )}
+
+            {activeRoom === 'receipt' && (
+              <ReceiptSidebar
+                result={result}
+                constraints={constraints}
+                weekStart={weekStart}
+                methodologyVersion={methodologyVersion}
+                catalogCheckedAt={catalog.catalogCheckedAt}
+                fxRate={fxRate}
+                checkedSteps={checkedSteps}
+                onToggleStep={handleToggleStep}
+                onSaveCombo={handleSaveCombo}
+                onCopyLink={handleCopyLink}
+                actionMessage={actionMessage}
+                onOpenProof={() => setProofOpen(true)}
+              />
+            )}
+
+            {activeRoom === 'budget' && (
+              <BudgetRoom
+                constraints={effectiveConstraints}
+                snapshot={snapshot}
+                catalog={catalog}
+                onApplyCombo={handleApplyBudgetCombo}
+              />
+            )}
+
+            {activeRoom === 'benefits' && (
+              <HiddenBenefitsRoom
+                selectedBrandIds={selectedBrandIds}
+                constraints={effectiveConstraints}
+                ownedCardIds={ownedCardIds}
+                catalog={catalog}
+                onUpdateConstraints={handleUpdateConstraints}
+                onToggleOwnedCard={handleToggleOwnedCard}
+                onAddBrand={handleAddBrandAndOpenReceipt}
+              />
+            )}
+
+            {activeRoom === 'split' && (
+              <SplitRoom
+                selectedBrandIds={selectedBrandIds}
+                constraints={effectiveConstraints}
+                snapshot={snapshot}
+                catalog={catalog}
+                onNotify={showToast}
+              />
+            )}
+
+            {actionMessage && activeRoom !== 'receipt' && (
+              <div
+                role="status"
+                className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#1C1B19] px-5 py-2.5 text-xs font-bold text-[#F7F3EC] shadow-xl"
+              >
+                {actionMessage}
+              </div>
+            )}
+          </main>
+
+          {/* Museum-Paper Editorial Footer (room pages) */}
+          <footer className="border-t border-[#1E1E1E]/12 bg-[#E6E0D6]/85 text-[#59534B]">
+            <div className="mx-auto flex max-w-[1520px] flex-col gap-3 px-5 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-8">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <strong className="font-serif-kr text-[#1E1E1E]">구독메타 (SubMeta)</strong>
+                  <span>·</span>
+                  <span className="tabular-nums">
+                    <strong className="text-[#1E1E1E]">출처: GenRank.com</strong> ({weekStart} · v{methodologyVersion}) · 요금 기준일: {catalog.catalogCheckedAt}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setProofOpen(true)}
+                    className="cursor-pointer font-bold text-[#C43A24] underline underline-offset-2"
+                  >
+                    AI 검증 근거 보기
+                  </button>
+                </div>
+                <p className="text-[11px] text-[#6E6E6E] break-keep">
+                  {GENRANK_DISCLAIMER}
+                </p>
+              </div>
+            </div>
+          </footer>
+        </>
+      )}
 
       <GenRankProofDrawer
         open={proofOpen}
