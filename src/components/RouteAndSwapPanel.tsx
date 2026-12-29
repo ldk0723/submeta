@@ -21,13 +21,13 @@ export function RouteAndSwapPanel({
     <>
       {/* 02 / OPTIMAL ROUTES */}
       <ScrollRevealSection id="sec-routes" ariaLabel="02 최적 결제 경로">
-        <div className="gogung-panel rounded-2xl p-5 sm:p-7">
+        <div className="gogung-panel rounded-2xl p-5 sm:p-7 2xl:p-9">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="font-mono-label text-[10px] font-bold text-[var(--save-emerald)]">
                 02 / OPTIMAL ROUTES
               </p>
-              <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
+              <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl 2xl:text-[28px]">
                 최적 공식 결제 경로
               </h2>
             </div>
@@ -41,7 +41,13 @@ export function RouteAndSwapPanel({
               위 01 구독 고르기에서 이용 중인 서비스를 선택하면 가장 싼 공식 경로를 즉시 계산합니다.
             </p>
           ) : (
-            <div className="mt-5 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+            <div
+              className={`mt-5 border-t border-[var(--border-subtle)] ${
+                result.chosenOffers.length >= 2
+                  ? 'divide-y divide-[var(--border-subtle)] 2xl:grid 2xl:grid-cols-2 2xl:gap-5 2xl:divide-y-0 2xl:pt-5'
+                  : 'divide-y divide-[var(--border-subtle)]'
+              }`}
+            >
               {result.chosenOffers.map((item) => {
                 const coveredNames = item.coveredBrands
                   .map((id) => BRAND_BY_ID[id]?.name ?? id)
@@ -49,7 +55,11 @@ export function RouteAndSwapPanel({
                 return (
                   <div
                     key={item.offer.id}
-                    className="gogung-row py-4 transition-all duration-300 first:pt-5 last:pb-1 hover:translate-x-0.5"
+                    className={`gogung-row py-4 transition-all duration-300 first:pt-5 last:pb-1 hover:translate-x-0.5 ${
+                      result.chosenOffers.length >= 2
+                        ? '2xl:rounded-xl 2xl:border 2xl:border-[var(--border-subtle)] 2xl:bg-white/75 2xl:p-5 2xl:first:pt-5 2xl:last:pb-5'
+                        : ''
+                    }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -80,10 +90,10 @@ export function RouteAndSwapPanel({
                               </span>
                             )}
                         </div>
-                        <h3 className="mt-1.5 text-base font-extrabold text-[var(--ink-primary)] break-keep">
+                        <h3 className="mt-1.5 text-base font-extrabold text-[var(--ink-primary)] break-keep 2xl:text-[17px]">
                           {item.offer.name}
                         </h3>
-                        <p className="mt-0.5 text-xs text-[var(--ink-secondary)] break-keep">
+                        <p className="mt-0.5 text-xs text-[var(--ink-secondary)] break-keep 2xl:text-[13px]">
                           포함: {coveredNames}
                           {item.offer.note ? ` · ${item.offer.note}` : ''}
                         </p>
@@ -140,17 +150,17 @@ export function RouteAndSwapPanel({
       <ScrollRevealSection id="sec-swap" ariaLabel="03 1클릭 동급 스왑">
         <div
           id="smart-swap-panel"
-          className="rounded-2xl border border-[#1E1E1E]/20 bg-[#1C1B19] p-5 text-[#F5F2EC] shadow-[0_14px_34px_-16px_rgba(28,27,25,0.42)] sm:p-7"
+          className="rounded-2xl border border-[#1E1E1E]/20 bg-[#1C1B19] p-5 text-[#F5F2EC] shadow-[0_14px_34px_-16px_rgba(28,27,25,0.42)] sm:p-7 2xl:p-9"
         >
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="font-mono-label text-[10px] font-bold text-[#F26449]">
                 03 / SMART SWAP
               </p>
-              <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[#F5F2EC] sm:text-2xl">
+              <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[#F5F2EC] sm:text-2xl 2xl:text-[28px]">
                 하나만 바꿔도 더 싼 동급 대안
               </h2>
-              <p className="mt-1 text-xs text-[var(--studio-muted)] break-keep">
+              <p className="mt-1 text-xs text-[var(--studio-muted)] break-keep 2xl:text-sm">
                 GenRank 동반언급 그래프와 6개 AI 모델 합의 기반 1클릭 절약 스왑
               </p>
             </div>
@@ -168,7 +178,7 @@ export function RouteAndSwapPanel({
           {swapAppliedBanner && (
             <div
               role="status"
-              className="animate-gallery-fade mt-4 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-bold text-emerald-200"
+              className="animate-gallery-fade mt-4 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-bold text-emerald-200 2xl:text-sm"
             >
               ✓ {swapAppliedBanner}
             </div>
@@ -185,10 +195,10 @@ export function RouteAndSwapPanel({
               {swaps.map((swap) => (
                 <div
                   key={`${swap.fromBrandId}-${swap.toBrandId}`}
-                  className="group flex flex-col gap-3 rounded-xl border border-white/12 bg-[#252320] p-4 transition-all duration-300 hover:border-white/25 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+                  className="group flex flex-col gap-3 rounded-xl border border-white/12 bg-[#252320] p-4 transition-all duration-300 hover:border-white/25 sm:flex-row sm:items-center sm:justify-between sm:p-5 2xl:p-6"
                 >
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-extrabold sm:text-base">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-extrabold sm:text-base 2xl:text-lg">
                       <span className="text-[#F5F2EC]">
                         {swap.fromBrandName}{' '}
                         <span className="text-xs font-medium text-[var(--studio-muted)] tabular-nums">
@@ -208,20 +218,20 @@ export function RouteAndSwapPanel({
                         </span>
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs text-[var(--studio-muted)] break-keep">
+                    <p className="mt-1.5 text-xs text-[var(--studio-muted)] break-keep 2xl:text-sm">
                       동반언급 {swap.coMentionAnswers}건 · 열리는 조합:{' '}
                       <strong className="text-[#F5F2EC]">
                         {swap.unlockedOfferName}
                       </strong>
                     </p>
                     <div className="mt-2 flex flex-wrap items-baseline gap-2 tabular-nums">
-                      <span className="text-xs text-[var(--studio-muted)] line-through">
+                      <span className="text-xs text-[var(--studio-muted)] line-through 2xl:text-sm">
                         월 {swap.beforeTotalKrw.toLocaleString('ko-KR')}원
                       </span>
-                      <span className="font-display text-xl font-bold text-[#F5F2EC]">
+                      <span className="font-display text-xl font-bold text-[#F5F2EC] 2xl:text-2xl">
                         월 {swap.afterTotalKrw.toLocaleString('ko-KR')}원
                       </span>
-                      <span className="rounded bg-[#C43A24]/25 px-2 py-0.5 text-[11px] font-bold text-[#FF8F7A]">
+                      <span className="rounded bg-[#C43A24]/25 px-2 py-0.5 text-[11px] font-bold text-[#FF8F7A] 2xl:text-xs">
                         -{swap.extraSavingsKrw.toLocaleString('ko-KR')}원/월
                       </span>
                     </div>
@@ -229,7 +239,7 @@ export function RouteAndSwapPanel({
                   <button
                     type="button"
                     onClick={() => onApplySwap(swap)}
-                    className="tap-target w-full shrink-0 cursor-pointer rounded-xl bg-[var(--stamp-red)] px-5 py-2.5 text-sm font-bold text-white transition-all duration-300 hover:translate-y-[-1px] hover:bg-[#D9462E] sm:w-auto"
+                    className="tap-target w-full shrink-0 cursor-pointer rounded-xl bg-[var(--stamp-red)] px-5 py-2.5 text-sm font-bold text-white transition-all duration-300 hover:translate-y-[-1px] hover:bg-[#D9462E] sm:w-auto 2xl:px-7 2xl:py-3 2xl:text-base"
                   >
                     1클릭 대안 적용
                   </button>

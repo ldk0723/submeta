@@ -92,7 +92,7 @@ export function SubscriptionPicker({
     <ScrollRevealSection id="sec-picker" ariaLabel="01 구독 고르기">
       <div
         id="subscription-picker"
-        className="gogung-panel rounded-2xl p-5 sm:p-7"
+        className="gogung-panel rounded-2xl p-5 sm:p-7 2xl:p-9"
       >
       {/* Tab 1 Scoped Quick Preset Rail (wraps cleanly on mobile with zero clipping) */}
       <div className="mb-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -194,10 +194,10 @@ export function SubscriptionPicker({
         />
       </div>
 
-      {/* Compact Responsive Grid (cross-fades smoothly on filter change) */}
+      {/* Compact Responsive Grid (2-col mobile, 3-col tablet, 4-col desktop, 5-col 1920px) */}
       <div
         key={activeFilter}
-        className="animate-gallery-fade mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5"
+        className="animate-gallery-fade mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-4 2xl:grid-cols-5 2xl:gap-3"
       >
         {visibleBrands.map((brand) => {
           const checked = selectedSet.has(brand.id);
@@ -265,49 +265,54 @@ export function SubscriptionPicker({
           </span>
         </div>
 
-        {/* Equal-width 4-segment Carrier Control with Sliding Charcoal Thumb */}
-        <div className="mt-3">
-          <span className="mb-1.5 block text-xs font-bold text-[var(--ink-secondary)]">
-            통신사
-          </span>
-          <div className="relative grid grid-cols-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-lg bg-[var(--ink-primary)] shadow-sm transition-transform duration-300"
-              style={{
-                width: 'calc((100% - 8px) / 4)',
-                transform: `translateX(${carrierIdx * 100}%)`,
-                transitionTimingFunction: 'var(--ease-gogung)',
-              }}
-            />
-            {CARRIERS.map((c) => {
-              const active = constraints.carrier === c;
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() =>
-                    onUpdateConstraints({
-                      carrier: c,
-                      uplusVip: c === 'LGU' ? constraints.uplusVip : false,
-                    })
-                  }
-                  className={`tap-target relative z-10 cursor-pointer rounded-lg text-xs font-bold transition-colors sm:text-sm ${
-                    active
-                      ? 'text-[#F7F3EC]'
-                      : 'text-[var(--ink-primary)] hover:text-[#000000]'
-                  }`}
-                >
-                  {CARRIER_LABELS[c]}
-                </button>
-              );
-            })}
+        <div className="mt-3 space-y-3 2xl:grid 2xl:grid-cols-[1.15fr_1.45fr_0.9fr] 2xl:items-start 2xl:gap-6 2xl:space-y-0">
+          {/* Equal-width 4-segment Carrier Control with Sliding Charcoal Thumb */}
+          <div>
+            <span className="mb-1.5 block text-xs font-bold text-[var(--ink-secondary)]">
+              통신사
+            </span>
+            <div className="relative grid grid-cols-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-lg bg-[var(--ink-primary)] shadow-sm transition-transform duration-300"
+                style={{
+                  width: 'calc((100% - 8px) / 4)',
+                  transform: `translateX(${carrierIdx * 100}%)`,
+                  transitionTimingFunction: 'var(--ease-gogung)',
+                }}
+              />
+              {CARRIERS.map((c) => {
+                const active = constraints.carrier === c;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      onUpdateConstraints({
+                        carrier: c,
+                        uplusVip: c === 'LGU' ? constraints.uplusVip : false,
+                      })
+                    }
+                    className={`tap-target relative z-10 cursor-pointer rounded-lg text-xs font-bold transition-colors sm:text-sm ${
+                      active
+                        ? 'text-[#F7F3EC]'
+                        : 'text-[var(--ink-primary)] hover:text-[#000000]'
+                    }`}
+                  >
+                    {CARRIER_LABELS[c]}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
 
-        {/* Conditions Toggle Grid */}
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          {/* Conditions Toggle Grid */}
+          <div>
+            <span className="mb-1.5 hidden text-xs font-bold text-[var(--ink-secondary)] 2xl:block">
+              할인 조건
+            </span>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
             <input
               type="checkbox"
@@ -365,32 +370,34 @@ export function SubscriptionPicker({
               U+ VIP콕 (-4,000원)
             </label>
           )}
-        </div>
+            </div>
+          </div>
 
-        {/* Owned Memberships (clean block label + 2-col row) */}
-        <div className="mt-3">
-          <span className="mb-1.5 block text-xs font-bold text-[var(--ink-secondary)]">
-            이미 쓰는 멤버십
-          </span>
-          <div className="grid grid-cols-2 gap-2 sm:inline-grid sm:grid-cols-2">
-            <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
-              <input
-                type="checkbox"
-                checked={constraints.ownedMemberships.includes('naver-membership')}
-                onChange={() => toggleOwned('naver-membership')}
-                className="h-4 w-4 accent-[#191715]"
-              />
-              네이버 멤버십
-            </label>
-            <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
-              <input
-                type="checkbox"
-                checked={constraints.ownedMemberships.includes('coupang-wow')}
-                onChange={() => toggleOwned('coupang-wow')}
-                className="h-4 w-4 accent-[#191715]"
-              />
-              쿠팡 와우
-            </label>
+          {/* Owned Memberships (clean block label + 2-col row) */}
+          <div>
+            <span className="mb-1.5 block text-xs font-bold text-[var(--ink-secondary)]">
+              이미 쓰는 멤버십
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
+                <input
+                  type="checkbox"
+                  checked={constraints.ownedMemberships.includes('naver-membership')}
+                  onChange={() => toggleOwned('naver-membership')}
+                  className="h-4 w-4 accent-[#191715]"
+                />
+                네이버 멤버십
+              </label>
+              <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
+                <input
+                  type="checkbox"
+                  checked={constraints.ownedMemberships.includes('coupang-wow')}
+                  onChange={() => toggleOwned('coupang-wow')}
+                  className="h-4 w-4 accent-[#191715]"
+                />
+                쿠팡 와우
+              </label>
+            </div>
           </div>
         </div>
       </div>

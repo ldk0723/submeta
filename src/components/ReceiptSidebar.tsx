@@ -302,7 +302,7 @@ export function ReceiptSidebar({
           </div>
 
           {/* Right: Interactive Checklist & Secondary Savings Advisories */}
-          <div className="gogung-panel space-y-5 rounded-2xl p-5 sm:p-6">
+          <div className="gogung-panel space-y-5 rounded-2xl p-5 sm:p-6 2xl:p-8">
             {result.steps.length > 0 ? (
               <div>
                 <h3 className="font-mono-label text-[10px] font-bold text-[var(--ink-secondary)]">
@@ -315,7 +315,7 @@ export function ReceiptSidebar({
                     return (
                       <li
                         key={key}
-                        className="flex items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-white/75 px-3.5 py-2.5 text-[13px] leading-snug"
+                        className="flex items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-white/75 px-3.5 py-2.5 text-[13px] leading-snug 2xl:px-4 2xl:py-3 2xl:text-sm"
                       >
                         <input
                           type="checkbox"

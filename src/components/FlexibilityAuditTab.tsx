@@ -48,7 +48,7 @@ function OpennessSegments({
         {[0, 1, 2, 3, 4].map((idx) => (
           <span
             key={idx}
-            className={`animate-segment-grow h-2 w-4 rounded-sm ${
+            className={`animate-segment-grow h-2 w-4 rounded-sm 2xl:h-2.5 2xl:w-6 ${
               idx < filled ? 'bg-[var(--ink-primary)]' : 'bg-[#DDD5C8]'
             }`}
             style={{ animationDelay: `${idx * 45}ms` }}
@@ -135,16 +135,16 @@ export function FlexibilityAuditTab({
     <>
       {/* 05 / AI BLIND-SPOT AUDIT */}
       <ScrollRevealSection id="sec-audit" ariaLabel="05 AI 36문항 사각지대">
-        <div className="gogung-panel rounded-2xl p-5 sm:p-7">
+        <div className="gogung-panel rounded-2xl p-5 sm:p-7 2xl:p-9">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="font-mono-label text-[10px] font-bold text-[var(--stamp-red)]">
                 05 / AI BLIND-SPOT AUDIT
               </p>
-              <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
+              <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl 2xl:text-[28px]">
                 GenRank 실제 {totalQuestions}문항 사각지대
               </h2>
-              <p className="mt-1 text-xs text-[var(--ink-secondary)] break-keep">
+              <p className="mt-1 text-xs text-[var(--ink-secondary)] break-keep 2xl:text-sm">
                 출처: GenRank.com ({snapshot?.weekStart ?? '2026-12-27'} · v
                 {snapshot?.methodologyVersion ?? '7.3'}) · AI 추천 답변이 공식 할인 경유지를 얼마나 놓치는지 실측했습니다.
               </p>
@@ -160,44 +160,44 @@ export function FlexibilityAuditTab({
           </div>
 
           {/* 3-Column Live GenRank KPI Strip */}
-          <div className="mt-5 grid grid-cols-3 divide-x divide-[#1E1E1E]/12 rounded-xl border border-[#1E1E1E]/10 bg-[var(--bg-paper)]/85 py-3.5">
-            <div className="px-3 sm:px-5">
-              <div className="font-display text-2xl leading-none font-bold text-[var(--stamp-red)] tabular-nums sm:text-3xl">
+          <div className="mt-5 grid grid-cols-3 divide-x divide-[#1E1E1E]/12 rounded-xl border border-[#1E1E1E]/10 bg-[var(--bg-paper)]/85 py-3.5 2xl:py-5">
+            <div className="px-3 sm:px-5 2xl:px-7">
+              <div className="font-display text-2xl leading-none font-bold text-[var(--stamp-red)] tabular-nums sm:text-3xl 2xl:text-4xl">
                 {audit?.officialRouteRatePct ?? 0}%
               </div>
-              <div className="mt-1 text-[11px] font-bold text-[#1E1E1E] sm:text-xs">
+              <div className="mt-1 text-[11px] font-bold text-[#1E1E1E] sm:text-xs 2xl:text-sm">
                 공식 결합 언급
               </div>
-              <div className="mt-0.5 text-[10px] text-[#6E6E6E] tabular-nums">
+              <div className="mt-0.5 text-[10px] text-[#6E6E6E] tabular-nums 2xl:text-xs">
                 인앱 경고 {audit?.inAppWarningRatePct ?? 0}%
               </div>
             </div>
-            <div className="px-3 sm:px-5">
-              <div className="font-display text-2xl leading-none font-bold text-[var(--stamp-red)] tabular-nums sm:text-3xl">
+            <div className="px-3 sm:px-5 2xl:px-7">
+              <div className="font-display text-2xl leading-none font-bold text-[var(--stamp-red)] tabular-nums sm:text-3xl 2xl:text-4xl">
                 {audit?.hubInMembershipTop25 ?? 0}건
               </div>
-              <div className="mt-1 text-[11px] font-bold text-[#1E1E1E] sm:text-xs">
+              <div className="mt-1 text-[11px] font-bold text-[#1E1E1E] sm:text-xs 2xl:text-sm">
                 허브 TOP 25
               </div>
               <a
                 href="https://www.genrank.com/ko-kr/c/services-subscription"
                 target="_blank"
                 rel="noreferrer"
-                className="mt-0.5 inline-block text-[10px] font-semibold text-[var(--save-emerald)] underline underline-offset-2"
+                className="mt-0.5 inline-block text-[10px] font-semibold text-[var(--save-emerald)] underline underline-offset-2 2xl:text-xs"
               >
                 {audit?.hubInMembershipTop25 === 0
                   ? '유독·T우주 누락 ↗'
                   : '순위 근거 ↗'}
               </a>
             </div>
-            <div className="px-3 sm:px-5">
-              <div className="font-display text-2xl leading-none font-bold text-[#1E1E1E] tabular-nums sm:text-3xl">
+            <div className="px-3 sm:px-5 2xl:px-7">
+              <div className="font-display text-2xl leading-none font-bold text-[#1E1E1E] tabular-nums sm:text-3xl 2xl:text-4xl">
                 {audit?.unofficialCitationCount ?? 0}건
               </div>
-              <div className="mt-1 text-[11px] font-bold text-[#1E1E1E] sm:text-xs">
+              <div className="mt-1 text-[11px] font-bold text-[#1E1E1E] sm:text-xs 2xl:text-sm">
                 비공식 인용
               </div>
-              <div className="mt-0.5 truncate text-[10px] text-[#6E6E6E]">
+              <div className="mt-0.5 truncate text-[10px] text-[#6E6E6E] 2xl:text-xs">
                 {audit?.unofficialDomains?.length
                   ? audit.unofficialDomains.join(', ')
                   : '공식 경로 검증'}
@@ -305,13 +305,13 @@ export function FlexibilityAuditTab({
 
       {/* 06 / FLEXIBILITY INDEX (synchronized with 05 category state) */}
       <ScrollRevealSection id="sec-flexibility" ariaLabel="06 구독 유연성 도감">
-        <div className="gogung-panel rounded-2xl p-5 sm:p-7">
+        <div className="gogung-panel rounded-2xl p-5 sm:p-7 2xl:p-9">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="font-mono-label text-[10px] font-bold text-[var(--save-emerald)]">
                 06 / FLEXIBILITY INDEX
               </p>
-              <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
+              <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl 2xl:text-[28px]">
                 구독 유연성 도감 (S~D)
               </h2>
               <p className="mt-1 text-xs text-[var(--ink-secondary)] break-keep">

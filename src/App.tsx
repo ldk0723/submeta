@@ -469,11 +469,19 @@ export default function App() {
         result={result}
         swaps={swaps}
         fxRate={fxRate}
+        carrierLabel={
+          constraints.carrier === 'LGU'
+            ? 'LG U+'
+            : constraints.carrier === 'MVNO'
+              ? '알뜰폰'
+              : constraints.carrier
+        }
+        allowAds={constraints.allowAds}
         onSelectSection={scrollToSection}
       />
 
       {/* Sequential Scroll Service Windows (01 -> 06) */}
-      <main className="mx-auto max-w-[1160px] space-y-12 px-4 pt-6 pb-12 sm:space-y-16 sm:px-6 sm:pt-10 lg:px-8">
+      <main className="mx-auto max-w-[1160px] space-y-12 px-4 pt-6 pb-12 sm:space-y-16 sm:px-6 sm:pt-10 lg:px-8 xl:max-w-[1320px] 2xl:max-w-[1560px] 2xl:space-y-20 2xl:pt-14 2xl:pb-16">
         <SubscriptionPicker
           selectedBrandIds={selectedBrandIds}
           onToggleBrand={handleToggleBrand}
@@ -520,7 +528,7 @@ export default function App() {
       {isPastGallery && (
         <aside
           aria-label="섹션 진행 표시"
-          className="fixed top-1/2 right-4 z-20 hidden -translate-y-1/2 flex-col items-end gap-1 xl:flex"
+          className="fixed top-1/2 right-4 z-20 hidden -translate-y-1/2 flex-col items-end gap-1 xl:flex 2xl:right-8 2xl:gap-1.5"
         >
           {RAIL_ITEMS.map((item) => {
             const active = activeSection === item.id;
@@ -529,7 +537,7 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => scrollToSection(item.id)}
-                className={`group flex cursor-pointer items-center gap-2 rounded-full px-2 py-1 text-[10px] font-bold transition-colors ${
+                className={`group flex cursor-pointer items-center gap-2 rounded-full px-2 py-1 text-[10px] font-bold transition-colors 2xl:text-[11px] ${
                   active
                     ? 'text-[#1E1E1E]'
                     : 'text-[#8A8378] hover:text-[#1E1E1E]'
@@ -541,7 +549,7 @@ export default function App() {
                 <span
                   aria-hidden="true"
                   className={`block h-1.5 rounded-full transition-all duration-300 ${
-                    active ? 'w-4 bg-[#C43A24]' : 'w-1.5 bg-[#1E1E1E]/25 group-hover:bg-[#1E1E1E]/60'
+                    active ? 'w-4 bg-[#C43A24] 2xl:w-5' : 'w-1.5 bg-[#1E1E1E]/25 group-hover:bg-[#1E1E1E]/60'
                   }`}
                 />
               </button>
@@ -562,7 +570,7 @@ export default function App() {
       {showFloatingDock && (
         <div
           id="floating-receipt-dock"
-          className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-white/12 bg-[#1C1B19]/94 px-4 py-3 text-[#F5F2EC] shadow-[0_-10px_28px_rgba(28,27,25,0.28)] backdrop-blur-md lg:inset-x-auto lg:right-6 lg:bottom-6 lg:rounded-full lg:border lg:border-white/15 lg:px-5 lg:py-2.5 lg:shadow-[0_14px_34px_rgba(28,27,25,0.34)]"
+          className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-white/12 bg-[#1C1B19]/94 px-4 py-3 text-[#F5F2EC] shadow-[0_-10px_28px_rgba(28,27,25,0.28)] backdrop-blur-md lg:inset-x-auto lg:right-6 lg:bottom-6 lg:rounded-full lg:border lg:border-white/15 lg:px-5 lg:py-2.5 lg:shadow-[0_14px_34px_rgba(28,27,25,0.34)] 2xl:right-8 2xl:bottom-8 2xl:px-6 2xl:py-3"
         >
           <div className="min-w-0 tabular-nums">
             <div className="font-mono-label text-[9px] font-bold text-[var(--studio-muted)]">
@@ -591,7 +599,7 @@ export default function App() {
 
       {/* Museum-Paper Editorial Footer */}
       <footer className="mt-8 border-t border-[#1E1E1E]/12 bg-[#E6E0D6]/85 text-[#59534B]">
-        <div className="mx-auto flex max-w-[1160px] flex-col gap-3 px-4 py-8 text-xs sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1160px] flex-col gap-3 px-4 py-8 text-xs sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8 xl:max-w-[1320px] 2xl:max-w-[1560px]">
           <div>
             <div className="font-serif-kr text-sm font-bold text-[#1E1E1E]">
               구독메타 · <span className="font-en-sub text-[11px] font-semibold">SUBMETA</span>

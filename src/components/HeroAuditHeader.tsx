@@ -121,16 +121,16 @@ export function HeroAuditHeader({
             : 'border-b border-transparent bg-transparent text-[#1E1E1E]'
         }`}
       >
-        <div className="mx-auto flex h-14 max-w-[1360px] items-center justify-between gap-2 px-4 sm:h-16 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-14 max-w-[1840px] items-center justify-between gap-2 px-4 sm:h-16 sm:px-6 lg:px-8 2xl:h-[76px] 2xl:px-10">
           <button
             type="button"
             onClick={() => handleNav('sec-gallery')}
             className="flex min-w-0 cursor-pointer flex-col text-left leading-none"
           >
-            <span className="font-serif-kr text-[17px] font-bold tracking-tight text-[#1E1E1E] sm:text-[19px]">
+            <span className="font-serif-kr text-[17px] font-bold tracking-tight text-[#1E1E1E] sm:text-[19px] 2xl:text-[22px]">
               구독메타
             </span>
-            <span className="font-en-sub mt-0.5 text-[8px] font-semibold text-[#6E6E6E] sm:text-[9px]">
+            <span className="font-en-sub mt-0.5 text-[8px] font-semibold text-[#6E6E6E] sm:text-[9px] 2xl:text-[10px]">
               SUBMETA · AUDIT
             </span>
           </button>
@@ -139,7 +139,7 @@ export function HeroAuditHeader({
           <nav
             ref={navRef}
             aria-label="서비스 구간 이동"
-            className={`relative hidden h-full items-stretch gap-4 transition-all duration-300 md:flex lg:gap-5 ${
+            className={`relative hidden h-full items-stretch gap-4 transition-all duration-300 md:flex lg:gap-5 2xl:gap-7 ${
               isPastGallery
                 ? 'translate-y-0 opacity-100 pointer-events-auto'
                 : '-translate-y-1 opacity-0 pointer-events-none'
@@ -153,13 +153,13 @@ export function HeroAuditHeader({
                   type="button"
                   data-tab-key={sec.id}
                   onClick={() => handleNav(sec.id)}
-                  className={`relative flex cursor-pointer items-center gap-1 text-[12.5px] font-bold whitespace-nowrap transition-colors ${
+                  className={`relative flex cursor-pointer items-center gap-1 text-[12.5px] font-bold whitespace-nowrap transition-colors 2xl:gap-1.5 2xl:text-[14px] ${
                     active
                       ? 'text-[#1E1E1E]'
                       : 'text-[#6E6E6E] hover:text-[#1E1E1E]'
                   }`}
                 >
-                  <span className="font-mono-label text-[9.5px] text-[#8A8378]">
+                  <span className="font-mono-label text-[9.5px] text-[#8A8378] 2xl:text-[10.5px]">
                     {sec.num}
                   </span>
                   <span>{sec.short}</span>
@@ -192,9 +192,9 @@ export function HeroAuditHeader({
             </button>
           )}
 
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3 2xl:gap-4">
             {isPastGallery && (
-              <div className="hidden items-center gap-2 text-[11px] font-medium text-[#59534B] tabular-nums xl:flex">
+              <div className="hidden items-center gap-2 text-[11px] font-medium text-[#59534B] tabular-nums xl:flex 2xl:text-xs">
                 <span className="inline-flex items-center gap-1.5">
                   <span
                     className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--save-emerald)]"
@@ -332,7 +332,7 @@ export function HeroAuditHeader({
       </div>
 
       {rankChangeNotice && (
-        <div className="mx-auto max-w-[1160px] px-4 pt-2 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1160px] px-4 pt-2 sm:px-6 lg:px-8 xl:max-w-[1320px] 2xl:max-w-[1560px]">
           <div
             role="status"
             className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5B887] bg-[var(--warn-amber-soft)] px-3.5 py-2 text-xs text-[var(--warn-amber)]"

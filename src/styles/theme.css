@@ -295,6 +295,12 @@ body::before {
   }
 }
 
+@media (min-width: 1536px) {
+  .sitemap-backdrop {
+    top: 76px;
+  }
+}
+
 .sitemap-backdrop.is-open {
   opacity: 1;
   visibility: visible;
@@ -312,7 +318,7 @@ body::before {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  width: min(460px, 88vw);
+  width: min(500px, 88vw);
   background-color: #ffffff;
   border-top: 1px solid rgba(30, 30, 30, 0.08);
   box-shadow: -12px 0 40px rgba(0, 0, 0, 0.16);
