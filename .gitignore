@@ -1,0 +1,33 @@
+# Dependencies & Build
+node_modules/
+dist/
+dist-server/
+coverage/
+*.tsbuildinfo
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Tooling scratch
+.superpowers/
+
+# Home directory dotfiles (not part of SubMeta repo)
+.android/
+.bashrc
+.bash_logout
+.bash_history
+.bun/
+.cache/
+.config/
+.gemini/
+.gitconfig
+.gradle/
+.local/
+.npm/
+.profile
+.ssh/
+.viminfo
+.wget-hsts
+upload/
