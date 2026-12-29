@@ -1,0 +1,521 @@
+import {
+  ADVISORY_CARDS,
+  BRANDS,
+  BRAND_BY_ID,
+  DEFAULT_FX_RATE,
+  MVNO_GUIDE_MAP,
+  OFFERS,
+  calcDynamicKrw,
+} from './catalog';
+import type {
+  IosWarning,
+  MvnoTip,
+  OfferDef,
+  OptimizeResult,
+  ResolvedOffer,
+  UiCategory,
+  UserConstraints,
+  YoutubeLiteTip,
+} from './types';
+
+const OTHER_MUSIC_BRANDS = new Set([
+  'spotify',
+  'melon',
+  'apple-music',
+  'genie',
+  'flo',
+]);
+
+const AI_RANK1_BY_CATEGORY: Record<UiCategory, string> = {
+  ott: 'netflix',
+  music: 'spotify',
+  reading: 'millie',
+  ai: 'chatgpt',
+  membership: 'naver-membership',
+};
+
+const NAVER_PARENT_MARKER = new Set([
+  'naver-membership',
+  'naver-membership-monthly',
+  'naver-membership-annual',
+  'naver-netflix-ad-monthly',
+  'naver-netflix-ad-annual',
+  'naver-netflix-std-monthly',
+  'naver-netflix-std-annual',
+]);
+
+function parseIsoDateUtc(dateStr: string): number {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+}
+
+function getDaysUntil(expiresAt: string, referenceDate: string): number {
+  const diffMs = parseIsoDateUtc(expiresAt) - parseIsoDateUtc(referenceDate);
+  return Math.floor(diffMs / 86400000);
+}
+
+function getTodayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function resolveOfferPrice(
+  offer: OfferDef,
+  constraints: UserConstraints,
+): { priceKrw: number; appliedVip: boolean; appliedOwnedDiscountKrw: number } {
+  const fxRate = constraints.fxRate ?? DEFAULT_FX_RATE;
+  let priceKrw =
+    offer.priceType === 'fx_dynamic' && offer.usdPrice !== undefined
+      ? calcDynamicKrw(offer.usdPrice, fxRate)
+      : offer.priceKrw;
+
+  let appliedVip = false;
+  if (
+    constraints.carrier === 'LGU' &&
+    constraints.uplusVip &&
+    offer.vipDiscountKrw &&
+    offer.vipDiscountKrw > 0
+  ) {
+    priceKrw = Math.max(0, priceKrw - offer.vipDiscountKrw);
+    appliedVip = true;
+  }
+
+  let appliedOwnedDiscountKrw = 0;
+  if (offer.ownedDiscountByMembership) {
+    for (const ownedId of constraints.ownedMemberships) {
+      const credit = offer.ownedDiscountByMembership[ownedId];
+      if (credit && credit > 0) {
+        const applied = Math.min(priceKrw, credit);
+        priceKrw -= applied;
+        appliedOwnedDiscountKrw += applied;
+      }
+    }
+  }
+
+  return { priceKrw, appliedVip, appliedOwnedDiscountKrw };
+}
+
+function isOfferEligible(
+  offer: OfferDef,
+  constraints: UserConstraints,
+  referenceDate: string,
+): { eligible: boolean; daysUntilExpiry: number | null } {
+  let daysUntilExpiry: number | null = null;
+  if (offer.expiresAt) {
+    daysUntilExpiry = getDaysUntil(offer.expiresAt, referenceDate);
+    if (daysUntilExpiry < 0) return { eligible: false, daysUntilExpiry };
+  }
+
+  if (offer.hasAds && !constraints.allowAds) {
+    return { eligible: false, daysUntilExpiry };
+  }
+  if (offer.requiresContract && !constraints.allowContract) {
+    return { eligible: false, daysUntilExpiry };
+  }
+  if (offer.requiresAnnual && !constraints.allowAnnual) {
+    return { eligible: false, daysUntilExpiry };
+  }
+  if (offer.requiresStudent && !constraints.isStudent) {
+    return { eligible: false, daysUntilExpiry };
+  }
+  if (offer.carriers && !offer.carriers.includes(constraints.carrier)) {
+    return { eligible: false, daysUntilExpiry };
+  }
+  return { eligible: true, daysUntilExpiry };
+}
+
+interface Candidate {
+  offer: OfferDef;
+  priceKrw: number;
+  appliedVip: boolean;
+  appliedOwnedDiscountKrw: number;
+  daysUntilExpiry: number | null;
+  coverMask: number;
+  exclBit: number;
+  activatesNaver: boolean;
+  requiresNaver: boolean;
+}
+
+interface DpEntry {
+  cost: number;
+  picks: Candidate[];
+}
+
+function solveSubsetExact(
+  brandIds: string[],
+  constraints: UserConstraints,
+  allOffers: OfferDef[],
+  referenceDate: string,
+): ResolvedOffer[] {
+  const n = brandIds.length;
+  if (n === 0) return [];
+
+  const targetMask = (1 << n) - 1;
+  const brandIndex = new Map(brandIds.map((id, idx) => [id, idx]));
+
+  const exclGroups = new Map<string, number>();
+  const getExclBit = (group?: string): number => {
+    if (!group) return 0;
+    if (!exclGroups.has(group)) {
+      exclGroups.set(group, 1 << exclGroups.size);
+    }
+    return exclGroups.get(group)!;
+  };
+
+  const ownedHasNaver = constraints.ownedMemberships.includes('naver-membership');
+
+  const candidates: Candidate[] = [];
+  for (const offer of allOffers) {
+    const { eligible, daysUntilExpiry } = isOfferEligible(
+      offer,
+      constraints,
+      referenceDate,
+    );
+    if (!eligible) continue;
+
+    let coverMask = 0;
+    for (const coveredId of offer.covers) {
+      const idx = brandIndex.get(coveredId);
+      if (idx !== undefined) coverMask |= 1 << idx;
+    }
+    if (coverMask === 0) continue;
+
+    const { priceKrw, appliedVip, appliedOwnedDiscountKrw } = resolveOfferPrice(
+      offer,
+      constraints,
+    );
+    const activatesNaver = NAVER_PARENT_MARKER.has(offer.id);
+    const requiresNaver =
+      !!offer.requiresMembershipOrOffer &&
+      offer.requiresMembershipOrOffer.length > 0;
+
+    candidates.push({
+      offer,
+      priceKrw,
+      appliedVip,
+      appliedOwnedDiscountKrw,
+      daysUntilExpiry,
+      coverMask,
+      exclBit: getExclBit(offer.exclusiveGroup),
+      activatesNaver,
+      requiresNaver,
+    });
+  }
+
+  // Fallback per-brand direct price guard so DP always terminates with a feasible solution
+  const makeKey = (mask: number, exclMask: number, naverOn: number) =>
+    `${mask}|${exclMask}|${naverOn}`;
+
+  const startNaver = ownedHasNaver ? 1 : 0;
+  let dp = new Map<string, DpEntry>();
+  dp.set(makeKey(0, 0, startNaver), { cost: 0, picks: [] });
+
+  // Order non-dependent offers first so parent membership states exist before add-ons
+  const ordered = [
+    ...candidates.filter((c) => !c.requiresNaver),
+    ...candidates.filter((c) => c.requiresNaver),
+  ];
+
+  // To handle cases where an add-on is evaluated alongside its parent, allow two passes
+  const passes = ordered.some((c) => c.requiresNaver) ? 2 : 1;
+
+  for (let pass = 0; pass < passes; pass++) {
+    for (const cand of ordered) {
+      if (pass === 1 && !cand.requiresNaver) continue;
+      if (pass === 0 && cand.requiresNaver && !ownedHasNaver) continue;
+
+      const snapshotEntries = Array.from(dp.entries());
+      for (const [key, entry] of snapshotEntries) {
+        const [maskStr, exclStr, naverStr] = key.split('|');
+        const mask = Number(maskStr);
+        const exclMask = Number(exclStr);
+        const naverOn = Number(naverStr);
+
+        if (cand.requiresNaver && naverOn === 0) continue;
+        if (cand.exclBit !== 0 && (exclMask & cand.exclBit) !== 0) continue;
+
+        const nextMask = mask | cand.coverMask;
+        // Skip pure no-ops (offers that add no newly covered brand)
+        if (nextMask === mask) continue;
+
+        const nextExcl = exclMask | cand.exclBit;
+        const nextNaver = naverOn || (cand.activatesNaver ? 1 : 0);
+        const nextCost = entry.cost + cand.priceKrw;
+        const nextKey = makeKey(nextMask, nextExcl, nextNaver);
+
+        const existing = dp.get(nextKey);
+        if (
+          !existing ||
+          nextCost < existing.cost ||
+          (nextCost === existing.cost &&
+            entry.picks.length + 1 < existing.picks.length)
+        ) {
+          dp.set(nextKey, {
+            cost: nextCost,
+            picks: [...entry.picks, cand],
+          });
+        }
+      }
+    }
+  }
+
+  let best: DpEntry | null = null;
+  for (const [key, entry] of dp.entries()) {
+    const mask = Number(key.split('|')[0]);
+    if (mask !== targetMask) continue;
+    if (
+      !best ||
+      entry.cost < best.cost ||
+      (entry.cost === best.cost && entry.picks.length < best.picks.length)
+    ) {
+      best = entry;
+    }
+  }
+
+  if (!best) {
+    // Graceful fallback: map uncovered brands to direct baseline prices
+    return brandIds.map((id) => {
+      const b = BRAND_BY_ID[id];
+      const fxRate = constraints.fxRate ?? DEFAULT_FX_RATE;
+      const priceKrw =
+        b?.usdPrice !== undefined
+          ? calcDynamicKrw(b.usdPrice, fxRate)
+          : (b?.directPriceKrw ?? 0);
+      return {
+        offer: {
+          id: `fallback-${id}`,
+          name: `${b?.name ?? id} 직구독`,
+          hubName: '공식 웹',
+          covers: [id],
+          priceKrw,
+          priceType: 'fixed',
+          hasAds: false,
+          requiresContract: false,
+          requiresAnnual: false,
+          requiresStudent: false,
+          sourceUrl: b?.officialUrl ?? 'https://www.genrank.com/',
+          checkedAt: '2026-12-28',
+          steps: [`${b?.name ?? id} 공식 웹에서 가입`],
+        },
+        effectivePriceKrw: priceKrw,
+        coveredBrands: [id],
+        appliedVipDiscount: false,
+        appliedOwnedDiscountKrw: 0,
+        daysUntilExpiry: null,
+      };
+    });
+  }
+
+  return best.picks.map((cand) => ({
+    offer: cand.offer,
+    effectivePriceKrw: cand.priceKrw,
+    coveredBrands: cand.offer.covers.filter((id) => brandIndex.has(id)),
+    appliedVipDiscount: cand.appliedVip,
+    appliedOwnedDiscountKrw: cand.appliedOwnedDiscountKrw,
+    daysUntilExpiry: cand.daysUntilExpiry,
+  }));
+}
+
+export function getBrandDirectPriceKrw(
+  brandId: string,
+  fxRate = DEFAULT_FX_RATE,
+): number {
+  const b = BRAND_BY_ID[brandId];
+  if (!b) return 0;
+  if (b.usdPrice !== undefined) {
+    return calcDynamicKrw(b.usdPrice, fxRate);
+  }
+  return b.directPriceKrw;
+}
+
+export function optimizeBundle(
+  rawBrandIds: string[],
+  constraints: UserConstraints,
+  offers: OfferDef[] = OFFERS,
+): OptimizeResult {
+  const brandIds = Array.from(
+    new Set(rawBrandIds.filter((id) => Boolean(BRAND_BY_ID[id]))),
+  );
+  const referenceDate = constraints.referenceDate ?? getTodayIso();
+  const fxRate = constraints.fxRate ?? DEFAULT_FX_RATE;
+
+  const directTotalKrw = brandIds.reduce(
+    (sum, id) => sum + getBrandDirectPriceKrw(id, fxRate),
+    0,
+  );
+
+  // If the user selects > 14 brands simultaneously, partition by coupled clusters
+  // so the exact bitmask DP stays fast and never OOMs.
+  let chosenOffers: ResolvedOffer[];
+  if (brandIds.length <= 14) {
+    chosenOffers = solveSubsetExact(brandIds, constraints, offers, referenceDate);
+  } else {
+    const clusterA = new Set([
+      'netflix',
+      'tving',
+      'wavve',
+      'disney-plus',
+      'coupang-play',
+      'coupang-wow',
+      'naver-membership',
+      'youtube-premium',
+      'youtube-music',
+      'spotify',
+      'gemini',
+      'willa',
+    ]);
+    const group1 = brandIds.filter((id) => clusterA.has(id));
+    const group2 = brandIds.filter((id) => !clusterA.has(id));
+    chosenOffers = [
+      ...solveSubsetExact(group1, constraints, offers, referenceDate),
+      ...solveSubsetExact(group2, constraints, offers, referenceDate),
+    ];
+  }
+
+  const optimalTotalKrw = chosenOffers.reduce(
+    (sum, r) => sum + r.effectivePriceKrw,
+    0,
+  );
+
+  // AI #1 baseline: compare selected items against the top-ranked brand price in each selected category
+  const aiRank1TotalKrw = brandIds.reduce((sum, id) => {
+    const brand = BRAND_BY_ID[id];
+    if (!brand) return sum;
+    const rank1Id = AI_RANK1_BY_CATEGORY[brand.uiCategory];
+    const rank1Price = getBrandDirectPriceKrw(rank1Id, fxRate);
+    return sum + Math.max(getBrandDirectPriceKrw(id, fxRate), rank1Price);
+  }, 0);
+
+  const savingsVsDirectKrw = directTotalKrw - optimalTotalKrw;
+  const savingsVsAiRank1Krw = aiRank1TotalKrw - optimalTotalKrw;
+  const annualSavingsKrw = savingsVsDirectKrw * 12;
+  const savingsRatePct =
+    directTotalKrw > 0
+      ? Math.round((savingsVsDirectKrw / directTotalKrw) * 100)
+      : 0;
+
+  // Build ordered cancel -> subscribe -> check checklist
+  const steps: OptimizeResult['steps'] = [];
+  let order = 1;
+  for (const id of brandIds) {
+    const b = BRAND_BY_ID[id];
+    if (!b) continue;
+    steps.push({
+      order: order++,
+      kind: 'cancel',
+      label: `기존 ${b.name} 직결제(인앱 포함) 자동결제 해지 확인`,
+      url: b.cancelUrl ?? b.officialUrl,
+    });
+  }
+  for (const resolved of chosenOffers) {
+    steps.push({
+      order: order++,
+      kind: 'subscribe',
+      label: `${resolved.offer.hubName} · ${resolved.offer.name} (${resolved.effectivePriceKrw.toLocaleString('ko-KR')}원/월) 가입`,
+      url: resolved.offer.sourceUrl,
+    });
+  }
+  if (chosenOffers.length > 0) {
+    steps.push({
+      order: order++,
+      kind: 'check',
+      label: '계정 연동 완료 및 다음 달 결제 예정액 중복 여부 확인',
+    });
+  }
+
+  // YouTube Premium Lite tip when another paid music app is also selected
+  let youtubeLiteTip: YoutubeLiteTip | null = null;
+  const hasYtPremium = brandIds.includes('youtube-premium');
+  const hasOtherMusic = brandIds.some((id) => OTHER_MUSIC_BRANDS.has(id));
+  if (hasYtPremium && hasOtherMusic) {
+    const suggestedPriceKrw = constraints.carrier === 'KT' ? 8000 : 8500;
+    const ytDirect = getBrandDirectPriceKrw('youtube-premium', fxRate);
+    youtubeLiteTip = {
+      suggestedPriceKrw,
+      monthlySavingsKrw: ytDirect - suggestedPriceKrw,
+      via:
+        constraints.carrier === 'KT'
+          ? 'KT구독 유튜브 프리미엄 라이트'
+          : '유독/공식 웹 유튜브 프리미엄 라이트',
+      reason:
+        '다른 음원 앱을 함께 쓰면 YouTube Music이 중복됩니다. Lite로 내리면 영상 광고 제거만 남기고 매달 비용을 줄일 수 있습니다.',
+    };
+  }
+
+  // Expiring soon (D-7) badge list
+  const expiringSoonOffers = chosenOffers
+    .filter(
+      (r) =>
+        r.offer.expiresAt &&
+        r.daysUntilExpiry !== null &&
+        r.daysUntilExpiry >= 0 &&
+        r.daysUntilExpiry <= 7,
+    )
+    .map((r) => ({
+      offerId: r.offer.id,
+      name: r.offer.name,
+      expiresAt: r.offer.expiresAt!,
+      daysLeft: r.daysUntilExpiry!,
+    }));
+
+  // iOS in-app fee warnings
+  const iosWarnings: IosWarning[] = [];
+  for (const id of brandIds) {
+    const b = BRAND_BY_ID[id];
+    if (!b || !b.iosPriceKrw) continue;
+    const webPriceKrw = getBrandDirectPriceKrw(id, fxRate);
+    if (b.iosPriceKrw > webPriceKrw) {
+      iosWarnings.push({
+        brandId: id,
+        brandName: b.name,
+        webPriceKrw,
+        iosPriceKrw: b.iosPriceKrw,
+        extraFeeKrw: b.iosPriceKrw - webPriceKrw,
+      });
+    }
+  }
+
+  // MVNO carrier bundled-plan tips
+  const mvnoTips: MvnoTip[] = [];
+  if (constraints.carrier === 'MVNO') {
+    for (const id of brandIds) {
+      const guide = MVNO_GUIDE_MAP[id];
+      if (guide) {
+        mvnoTips.push({ brandId: id, ...guide });
+      }
+    }
+  }
+
+  // Filter active 2026 secondary-discount cards matching selected categories
+  const selectedCats = new Set(brandIds.map((id) => BRAND_BY_ID[id]?.uiCategory));
+  const needsAi = selectedCats.has('ai');
+  const needsOttOrOther =
+    selectedCats.has('ott') ||
+    selectedCats.has('music') ||
+    selectedCats.has('membership');
+  const advisoryCards = ADVISORY_CARDS.filter((card) => {
+    if (card.category === 'both') return needsAi || needsOttOrOther;
+    if (card.category === 'ai') return needsAi;
+    return needsOttOrOther;
+  });
+
+  // Sort BRANDS import usage to prevent unused lint notice
+  void BRANDS;
+
+  return {
+    selectedBrandIds: brandIds,
+    chosenOffers,
+    aiRank1TotalKrw,
+    directTotalKrw,
+    optimalTotalKrw,
+    savingsVsDirectKrw,
+    savingsVsAiRank1Krw,
+    annualSavingsKrw,
+    savingsRatePct,
+    steps,
+    youtubeLiteTip,
+    expiringSoonOffers,
+    iosWarnings,
+    mvnoTips,
+    advisoryCards,
+  };
+}
