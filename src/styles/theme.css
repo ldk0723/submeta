@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #ede6da;
+  --bg-paper: #f7f3ec;
+  --bg-card: #fffdf9;
+  --ink-primary: #191715;
+  --ink-secondary: #59534b;
+  --border-subtle: #d7cec0;
+  --border-strong: #191715;
+  --stamp-red: #c43a24;
+  --stamp-red-soft: #faeae7;
+  --save-emerald: #146b4a;
+  --save-emerald-soft: #e6f3ed;
+  --warn-amber: #9a5200;
+  --warn-amber-soft: #fdf2e0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-surface {
+  position: relative;
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 10px 28px rgba(25, 23, 21, 0.08);
+}
+
+.receipt-surface::before,
+.receipt-surface::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  pointer-events: none;
+}
+
+.receipt-surface::before {
+  top: -8px;
+  background: radial-gradient(
+      circle at 8px 0px,
+      transparent 6px,
+      var(--bg-paper) 6.5px
+    )
+    0 0 / 16px 8px repeat-x;
+}
+
+.receipt-surface::after {
+  bottom: -8px;
+  background: radial-gradient(
+      circle at 8px 8px,
+      transparent 6px,
+      var(--bg-paper) 6.5px
+    )
+    0 0 / 16px 8px repeat-x;
+}
+
+.receipt-divider {
+  border: 0;
+  border-top: 1.5px dashed var(--border-subtle);
+}
+
+.receipt-divider-strong {
+  border: 0;
+  border-top: 1.5px dashed var(--border-strong);
+}
+
+.stamp-badge {
+  border: 2px solid var(--stamp-red);
+  color: var(--stamp-red);
+  background: rgba(250, 234, 231, 0.55);
+  transform: rotate(-1.6deg);
+}
+
+.tap-target {
+  min-height: 44px;
+}
+
+@media (max-width: 1023px) {
+  body {
+    padding-bottom: 84px;
+  }
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: 2px;
+}
