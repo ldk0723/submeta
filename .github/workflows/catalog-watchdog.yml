@@ -1,0 +1,45 @@
+name: Catalog Freshness Watchdog
+
+on:
+  schedule:
+    # 매주 월요일·목요일 오전 9시 KST (00:00 UTC)
+    - cron: '0 0 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Run catalog freshness watchdog
+        id: audit
+        run: |
+          node scripts/check-catalog-freshness.mjs > watchdog-report.md
+          cat watchdog-report.md
+          if grep -q "⚠️" watchdog-report.md; then
+            echo "has_warnings=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_warnings=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open GitHub Issue on warnings or expiring offers
+        if: steps.audit.outputs.has_warnings == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="[카탈로그 점검] $(date +%Y-%m-%d) 요금·프로모션 변동/만료 확인 필요"
+          gh issue create --title "$TITLE" --body-file watchdog-report.md || true
