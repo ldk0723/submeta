@@ -16,7 +16,12 @@ import { computeFlexibilityScores } from './engine/flexibility';
 import { optimizeBundle } from './engine/optimizer';
 import { parseShareQuery, serializeShareQuery } from './engine/shareState';
 import { findSwapSuggestions } from './engine/swap';
-import { usePrefersReducedMotion, useScrollBottom } from './hooks/useMotion';
+import {
+  useActiveSection,
+  useAnimatedNumber,
+  usePrefersReducedMotion,
+  useScrollBottom,
+} from './hooks/useMotion';
 import type {
   PresetDef,
   SnapshotData,
@@ -33,6 +38,26 @@ interface EditionResponse extends SnapshotData {
 const STORAGE_SAVED_KEY = 'submeta:saved-combo';
 const STORAGE_STEPS_KEY = 'submeta:checked-steps';
 const STORAGE_RANKS_KEY = 'submeta:last-ranks';
+
+const SECTION_IDS = [
+  'sec-gallery',
+  'sec-picker',
+  'sec-routes',
+  'sec-swap',
+  'sec-receipt',
+  'sec-audit',
+  'sec-flexibility',
+] as const;
+
+const RAIL_ITEMS = [
+  { id: 'sec-gallery', label: 'TOP' },
+  { id: 'sec-picker', label: '01' },
+  { id: 'sec-routes', label: '02' },
+  { id: 'sec-swap', label: '03' },
+  { id: 'sec-receipt', label: '04' },
+  { id: 'sec-audit', label: '05' },
+  { id: 'sec-flexibility', label: '06' },
+] as const;
 
 function loadInitialState(): {
   brandIds: string[];
@@ -99,7 +124,7 @@ function loadInitialState(): {
     // ignore storage read errors
   }
 
-  const def = PRESETS[0]; // office-ai-yt (3초 첫 화면 가치 전달)
+  const def = PRESETS[0];
   return {
     brandIds: [...def.brandIds],
     constraints: {
@@ -119,8 +144,8 @@ export default function App() {
   const initial = useMemo(() => loadInitialState(), []);
   const reducedMotion = usePrefersReducedMotion();
   const isAtBottom = useScrollBottom(48);
+  const { activeId: activeSection, isPastGallery } = useActiveSection(SECTION_IDS);
   const [veilReady, setVeilReady] = useState(false);
-  const [activeTab, setActiveTab] = useState<'receipt' | 'audit'>('receipt');
   const [pickerFilter, setPickerFilter] = useState<'all' | UiCategory>('all');
   const [selectedBrandIds, setSelectedBrandIds] = useState<string[]>(
     initial.brandIds,
@@ -133,7 +158,6 @@ export default function App() {
   );
   const [snapshot, setSnapshot] = useState<SnapshotData | null>(null);
   const [fxRate, setFxRate] = useState<number>(DEFAULT_FX_RATE);
-  const [sourceLabel, setSourceLabel] = useState<string>('스냅샷');
   const [swapAppliedBanner, setSwapAppliedBanner] = useState<string | null>(
     null,
   );
@@ -163,6 +187,13 @@ export default function App() {
   }, [reducedMotion]);
 
   const scrollToSection = (id: string) => {
+    if (id === 'sec-gallery') {
+      window.scrollTo({
+        top: 0,
+        behavior: reducedMotion ? 'auto' : 'smooth',
+      });
+      return;
+    }
     const el = document.getElementById(id);
     if (!el) return;
     el.scrollIntoView({
@@ -182,15 +213,7 @@ export default function App() {
         if (typeof data.fxRate === 'number' && data.fxRate > 0) {
           setFxRate(data.fxRate);
         }
-        setSourceLabel(
-          data.source === 'live'
-            ? '실시간 동기화'
-            : data.source === 'fallback'
-              ? '보관 스냅샷'
-              : '최신 스냅샷',
-        );
 
-        // Compare returning-visit AI rank snapshot
         try {
           const prevRaw = localStorage.getItem(STORAGE_RANKS_KEY);
           const currentMap: Record<string, number> = {};
@@ -216,30 +239,27 @@ export default function App() {
         }
       })
       .catch(() => {
-        if (active) setSourceLabel('오프라인 기준');
+        // fallback snapshot stays active
       });
     return () => {
       active = false;
     };
   }, []);
 
-  // Hide mobile sticky bottom bar once user scrolls into the receipt itself
+  // Auto-hide floating mini receipt dock when Section 04 is on screen
   useEffect(() => {
-    if (activeTab !== 'receipt' || typeof IntersectionObserver === 'undefined') {
-      setIsReceiptVisible(false);
-      return;
-    }
-    const target = document.getElementById('receipt-panel');
+    if (typeof IntersectionObserver === 'undefined') return;
+    const target = document.getElementById('sec-receipt');
     if (!target) return;
     const observer = new IntersectionObserver(
       (entries) => {
         setIsReceiptVisible(entries.some((e) => e.isIntersecting));
       },
-      { threshold: 0.15 },
+      { threshold: 0.12 },
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [activeTab]);
+  }, []);
 
   // Keep URL query synchronized for instant sharing
   useEffect(() => {
@@ -294,6 +314,8 @@ export default function App() {
     [flexibilityScores],
   );
 
+  const dockOptimal = useAnimatedNumber(result.optimalTotalKrw, 320);
+
   const showToast = (msg: string) => {
     setActionMessage(msg);
     setTimeout(() => {
@@ -331,7 +353,7 @@ export default function App() {
     });
     setSwapAppliedBanner(null);
     setPreSwapBrands(null);
-    setActiveTab('receipt');
+    scrollToSection('sec-picker');
   };
 
   const handleReset = () => {
@@ -404,22 +426,22 @@ export default function App() {
     }
   };
 
-  const handleAddBrandFromTab2 = (brandId: string) => {
+  const handleAddBrandFromFlexibility = (brandId: string) => {
     if (!selectedBrandIds.includes(brandId) && BRAND_BY_ID[brandId]) {
       setSelectedBrandIds((prev) => [...prev, brandId]);
       setActivePresetId(null);
+      showToast(`${BRAND_BY_ID[brandId].name}을(를) 영수증에 담았습니다.`);
     }
-    setActiveTab('receipt');
+    scrollToSection('sec-receipt');
   };
 
   const weekStart = snapshot?.weekStart ?? '2026-12-27';
   const methodologyVersion = snapshot?.methodologyVersion ?? '7.3';
-
-  const showMobileDock = activeTab === 'receipt' && !isReceiptVisible;
+  const showFloatingDock = isPastGallery && !isReceiptVisible;
 
   return (
     <div className="min-h-screen text-[var(--ink-primary)]">
-      {/* Non-blocking curatorial mount veil (Gogung #loader motif) */}
+      {/* Non-blocking curatorial mount veil */}
       <div
         aria-hidden="true"
         className={`curatorial-veil ${veilReady ? 'is-ready' : ''}`}
@@ -427,99 +449,128 @@ export default function App() {
         <span className="curatorial-veil-ring" />
       </div>
 
+      {/* Scroll-Aware Sticky Header + 2-Stage Morph Drawer */}
       <HeroAuditHeader
         snapshot={snapshot}
         fxRate={fxRate}
-        sourceLabel={sourceLabel}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
         rankChangeNotice={rankChangeNotice}
         onDismissNotice={() => setRankChangeNotice(null)}
+        activeSection={activeSection}
+        isPastGallery={isPastGallery}
+        onNavigateSection={scrollToSection}
         activePresetId={activePresetId}
         onApplyPreset={handleApplyPreset}
         onReset={handleReset}
       />
 
-      <main className="mx-auto max-w-[1280px] px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
-        <div key={activeTab} className="animate-gallery-fade">
-          {activeTab === 'receipt' ? (
-            <>
-              <ExhibitionStrip
-                snapshot={snapshot}
-                result={result}
-                swaps={swaps}
-                activeFilter={pickerFilter}
-                onSelectFilter={setPickerFilter}
-                onOpenAuditTab={() => setActiveTab('audit')}
-                onScrollToSection={scrollToSection}
-              />
+      {/* Fullscreen 100vh 6-Card Gallery Gate (디자인_레퍼.PNG structure) */}
+      <ExhibitionStrip
+        snapshot={snapshot}
+        result={result}
+        swaps={swaps}
+        fxRate={fxRate}
+        onSelectSection={scrollToSection}
+      />
 
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-                <div className="space-y-5">
-                  <SubscriptionPicker
-                    selectedBrandIds={selectedBrandIds}
-                    onToggleBrand={handleToggleBrand}
-                    constraints={constraints}
-                    onUpdateConstraints={handleUpdateConstraints}
-                    flexMap={flexMap}
-                    activePresetId={activePresetId}
-                    onApplyPreset={handleApplyPreset}
-                    onReset={handleReset}
-                    filter={pickerFilter}
-                    onFilterChange={setPickerFilter}
-                  />
-                  <RouteAndSwapPanel
-                    result={result}
-                    swaps={swaps}
-                    onApplySwap={handleApplySwap}
-                    swapAppliedBanner={swapAppliedBanner}
-                    onUndoSwap={preSwapBrands ? handleUndoSwap : null}
-                  />
-                </div>
+      {/* Sequential Scroll Service Windows (01 -> 06) */}
+      <main className="mx-auto max-w-[1160px] space-y-12 px-4 pt-6 pb-12 sm:space-y-16 sm:px-6 sm:pt-10 lg:px-8">
+        <SubscriptionPicker
+          selectedBrandIds={selectedBrandIds}
+          onToggleBrand={handleToggleBrand}
+          constraints={constraints}
+          onUpdateConstraints={handleUpdateConstraints}
+          flexMap={flexMap}
+          activePresetId={activePresetId}
+          onApplyPreset={handleApplyPreset}
+          onReset={handleReset}
+          filter={pickerFilter}
+          onFilterChange={setPickerFilter}
+        />
 
-                <ReceiptSidebar
-                  result={result}
-                  constraints={constraints}
-                  weekStart={weekStart}
-                  methodologyVersion={methodologyVersion}
-                  fxRate={fxRate}
-                  checkedSteps={checkedSteps}
-                  onToggleStep={handleToggleStep}
-                  onSaveCombo={handleSaveCombo}
-                  onCopyLink={handleCopyLink}
-                  actionMessage={actionMessage}
-                />
-              </div>
-            </>
-          ) : (
-            <FlexibilityAuditTab
-              snapshot={snapshot}
-              flexibilityScores={flexibilityScores}
-              selectedBrandIds={selectedBrandIds}
-              onAddBrandToReceipt={handleAddBrandFromTab2}
-            />
-          )}
-        </div>
+        <RouteAndSwapPanel
+          result={result}
+          swaps={swaps}
+          onApplySwap={handleApplySwap}
+          swapAppliedBanner={swapAppliedBanner}
+          onUndoSwap={preSwapBrands ? handleUndoSwap : null}
+        />
+
+        <ReceiptSidebar
+          result={result}
+          constraints={constraints}
+          weekStart={weekStart}
+          methodologyVersion={methodologyVersion}
+          fxRate={fxRate}
+          checkedSteps={checkedSteps}
+          onToggleStep={handleToggleStep}
+          onSaveCombo={handleSaveCombo}
+          onCopyLink={handleCopyLink}
+          actionMessage={actionMessage}
+        />
+
+        <FlexibilityAuditTab
+          snapshot={snapshot}
+          flexibilityScores={flexibilityScores}
+          selectedBrandIds={selectedBrandIds}
+          onAddBrandToReceipt={handleAddBrandFromFlexibility}
+        />
       </main>
 
-      {/* Gogung soft bottom scroll-end veil (hidden on mobile while sticky dock is visible) */}
+      {/* Desktop Right Vertical Progress Rail (appears past 100vh gallery) */}
+      {isPastGallery && (
+        <aside
+          aria-label="섹션 진행 표시"
+          className="fixed top-1/2 right-4 z-20 hidden -translate-y-1/2 flex-col items-end gap-1 xl:flex"
+        >
+          {RAIL_ITEMS.map((item) => {
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollToSection(item.id)}
+                className={`group flex cursor-pointer items-center gap-2 rounded-full px-2 py-1 text-[10px] font-bold transition-colors ${
+                  active
+                    ? 'text-[#1E1E1E]'
+                    : 'text-[#8A8378] hover:text-[#1E1E1E]'
+                }`}
+              >
+                <span className="font-mono-label tracking-wider">
+                  {item.label}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`block h-1.5 rounded-full transition-all duration-300 ${
+                    active ? 'w-4 bg-[#C43A24]' : 'w-1.5 bg-[#1E1E1E]/25 group-hover:bg-[#1E1E1E]/60'
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </aside>
+      )}
+
+      {/* Soft Bottom Scroll-End Veil */}
       <div
         aria-hidden="true"
         className={`scr-end-veil ${isAtBottom ? 'is-end' : ''} ${
-          showMobileDock ? 'hidden lg:block' : ''
+          showFloatingDock ? 'hidden lg:block' : ''
         }`}
       />
 
-      {/* Mobile sticky savings dock (auto-hides when already reading receipt) */}
-      {showMobileDock && (
-        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-white/12 bg-[#1C1B19]/94 px-4 py-3 text-[#F5F2EC] shadow-[0_-10px_28px_rgba(28,27,25,0.28)] backdrop-blur-md lg:hidden">
+      {/* Floating Mini Receipt Dock (hidden on screen 1 & when Section 04 is visible) */}
+      {showFloatingDock && (
+        <div
+          id="floating-receipt-dock"
+          className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-white/12 bg-[#1C1B19]/94 px-4 py-3 text-[#F5F2EC] shadow-[0_-10px_28px_rgba(28,27,25,0.28)] backdrop-blur-md lg:inset-x-auto lg:right-6 lg:bottom-6 lg:rounded-full lg:border lg:border-white/15 lg:px-5 lg:py-2.5 lg:shadow-[0_14px_34px_rgba(28,27,25,0.34)]"
+        >
           <div className="min-w-0 tabular-nums">
             <div className="font-mono-label text-[9px] font-bold text-[var(--studio-muted)]">
               OPTIMAL MONTHLY
             </div>
             <div className="flex items-baseline gap-1.5 truncate">
               <span className="font-display text-lg font-bold text-[var(--save-emerald-bright)]">
-                월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
+                월 {dockOptimal.toLocaleString('ko-KR')}원
               </span>
               {result.savingsVsDirectKrw > 0 && (
                 <span className="text-[11px] font-bold text-[#FF8F7A]">
@@ -528,18 +579,19 @@ export default function App() {
               )}
             </div>
           </div>
-          <a
-            href="#receipt-panel"
-            className="tap-target inline-flex shrink-0 items-center rounded-xl bg-[#F7F3EC] px-4 py-2 text-xs font-extrabold text-[#1E1E1E]"
+          <button
+            type="button"
+            onClick={() => scrollToSection('sec-receipt')}
+            className="tap-target inline-flex shrink-0 cursor-pointer items-center rounded-full bg-[#F7F3EC] px-4 py-2 text-xs font-extrabold text-[#1E1E1E] transition-transform hover:scale-[1.03]"
           >
             영수증 보기 ↓
-          </a>
+          </button>
         </div>
       )}
 
       {/* Museum-Paper Editorial Footer */}
-      <footer className="mt-10 border-t border-[#1E1E1E]/12 bg-[#E6E0D6]/85 text-[#59534B]">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 py-7 text-xs sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
+      <footer className="mt-8 border-t border-[#1E1E1E]/12 bg-[#E6E0D6]/85 text-[#59534B]">
+        <div className="mx-auto flex max-w-[1160px] flex-col gap-3 px-4 py-8 text-xs sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
           <div>
             <div className="font-serif-kr text-sm font-bold text-[#1E1E1E]">
               구독메타 · <span className="font-en-sub text-[11px] font-semibold">SUBMETA</span>

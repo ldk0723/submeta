@@ -414,6 +414,33 @@ body::before {
   animation: segmentGrow 420ms var(--ease-gogung) both;
 }
 
+.scroll-reveal-section {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 520ms var(--ease-gogung),
+    transform 520ms var(--ease-gogung);
+}
+
+.scroll-reveal-section.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.animate-gentle-bounce {
+  animation: gentleBounce 2.2s ease-in-out infinite;
+}
+
+@keyframes gentleBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
 @keyframes gogungSpin {
   0% {
     transform: rotate(0deg);
@@ -566,15 +593,6 @@ body::before {
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-}
-
-@media (min-width: 1024px) {
-  .receipt-sticky-scroll {
-    max-height: calc(100vh - 80px);
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: #c9beac transparent;
-  }
 }
 
 @media (max-width: 1023px) {

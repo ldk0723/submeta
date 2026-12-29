@@ -6,6 +6,7 @@ import {
   PRESETS,
 } from '../engine/catalog';
 import { useSlidingIndicator } from '../hooks/useMotion';
+import { ScrollRevealSection } from './ScrollRevealSection';
 import type {
   Carrier,
   FlexibilityScore,
@@ -88,10 +89,11 @@ export function SubscriptionPicker({
   };
 
   return (
-    <section
-      id="subscription-picker"
-      className="gogung-panel scroll-mt-20 rounded-2xl p-4 sm:p-6"
-    >
+    <ScrollRevealSection id="sec-picker" ariaLabel="01 구독 고르기">
+      <div
+        id="subscription-picker"
+        className="gogung-panel rounded-2xl p-5 sm:p-7"
+      >
       {/* Tab 1 Scoped Quick Preset Rail (wraps cleanly on mobile with zero clipping) */}
       <div className="mb-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
         <span className="font-mono-label mr-1 shrink-0 text-[10px] font-bold text-[var(--ink-secondary)]">
@@ -392,6 +394,7 @@ export function SubscriptionPicker({
           </div>
         </div>
       </div>
-    </section>
+      </div>
+    </ScrollRevealSection>
   );
 }

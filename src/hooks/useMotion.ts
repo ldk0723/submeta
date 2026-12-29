@@ -109,7 +109,10 @@ export function useSlidingIndicator(
       const el = container.querySelector<HTMLElement>(
         `[data-tab-key="${CSS.escape ? CSS.escape(activeKey) : activeKey}"]`,
       );
-      if (!el) return;
+      if (!el) {
+        setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
+        return;
+      }
       setIndicator({
         left: el.offsetLeft,
         width: el.offsetWidth,
@@ -129,4 +132,107 @@ export function useSlidingIndicator(
   }, [containerRef, activeKey]);
 
   return indicator;
+}
+
+export function useScrollReveal(
+  ref: RefObject<HTMLElement | null>,
+  rootMargin = '0px 0px -60px 0px',
+): boolean {
+  const reduced = usePrefersReducedMotion();
+  const [revealed, setRevealed] = useState(
+    () => typeof window === 'undefined',
+  );
+
+  useEffect(() => {
+    if (revealed) return;
+    if (reduced || typeof window === 'undefined') {
+      setRevealed(true);
+      return;
+    }
+
+    const el = ref.current;
+    if (!el) return;
+
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= window.innerHeight * 0.96) {
+      setRevealed(true);
+      return;
+    }
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setRevealed(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.08, rootMargin },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, rootMargin, reduced, revealed]);
+
+  return revealed;
+}
+
+export function useActiveSection(sectionIds: readonly string[]): {
+  activeId: string;
+  isPastGallery: boolean;
+} {
+  const [state, setState] = useState<{ activeId: string; isPastGallery: boolean }>({
+    activeId: sectionIds[0] ?? 'sec-gallery',
+    isPastGallery: false,
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const compute = () => {
+      const galleryEl = document.getElementById('sec-gallery');
+      const threshold = galleryEl ? Math.max(180, galleryEl.offsetHeight - 140) : 360;
+      const isPastGallery = window.scrollY > threshold;
+
+      const anchor = window.innerHeight * 0.34;
+      let currentId = sectionIds[0] ?? 'sec-gallery';
+      let bestDist = Number.POSITIVE_INFINITY;
+
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= anchor) {
+          const dist = anchor - rect.top;
+          if (dist < bestDist) {
+            bestDist = dist;
+            currentId = id;
+          }
+        }
+      }
+
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24) {
+        currentId = sectionIds[sectionIds.length - 1] ?? currentId;
+      }
+
+      setState((prev) =>
+        prev.activeId === currentId && prev.isPastGallery === isPastGallery
+          ? prev
+          : { activeId: currentId, isPastGallery },
+      );
+    };
+
+    compute();
+    window.addEventListener('scroll', compute, { passive: true });
+    window.addEventListener('resize', compute, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', compute);
+      window.removeEventListener('resize', compute);
+    };
+  }, [sectionIds]);
+
+  return state;
 }
