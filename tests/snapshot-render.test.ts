@@ -6,7 +6,6 @@ import { describe, it, expect } from 'vitest';
 import { FlexibilityAuditTab } from '../src/components/FlexibilityAuditTab';
 import { HeroAuditHeader } from '../src/components/HeroAuditHeader';
 import { computeFlexibilityScores } from '../src/engine/flexibility';
-import { PRESETS } from '../src/engine/catalog';
 import type { SnapshotData } from '../src/engine/types';
 
 describe('real snapshot UI rendering regression', () => {
@@ -32,9 +31,6 @@ describe('real snapshot UI rendering regression', () => {
         sourceLabel: '최신 스냅샷',
         activeTab: 'audit',
         onTabChange: () => {},
-        activePresetId: PRESETS[0].id,
-        onApplyPreset: () => {},
-        onReset: () => {},
         rankChangeNotice: null,
         onDismissNotice: () => {},
       }),

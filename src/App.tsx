@@ -133,6 +133,7 @@ export default function App() {
   const [preSwapBrands, setPreSwapBrands] = useState<string[] | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [rankChangeNotice, setRankChangeNotice] = useState<string | null>(null);
+  const [isReceiptVisible, setIsReceiptVisible] = useState(false);
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>(
     () => {
       try {
@@ -195,6 +196,24 @@ export default function App() {
       active = false;
     };
   }, []);
+
+  // Hide mobile sticky bottom bar once user scrolls into the receipt itself
+  useEffect(() => {
+    if (activeTab !== 'receipt' || typeof IntersectionObserver === 'undefined') {
+      setIsReceiptVisible(false);
+      return;
+    }
+    const target = document.getElementById('receipt-panel');
+    if (!target) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsReceiptVisible(entries.some((e) => e.isIntersecting));
+      },
+      { threshold: 0.15 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [activeTab]);
 
   // Keep URL query synchronized for instant sharing
   useEffect(() => {
@@ -378,16 +397,13 @@ export default function App() {
         sourceLabel={sourceLabel}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        activePresetId={activePresetId}
-        onApplyPreset={handleApplyPreset}
-        onReset={handleReset}
         rankChangeNotice={rankChangeNotice}
         onDismissNotice={() => setRankChangeNotice(null)}
       />
 
-      <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1280px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
         {activeTab === 'receipt' ? (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
             <div className="space-y-5">
               <SubscriptionPicker
                 selectedBrandIds={selectedBrandIds}
@@ -395,6 +411,9 @@ export default function App() {
                 constraints={constraints}
                 onUpdateConstraints={handleUpdateConstraints}
                 flexMap={flexMap}
+                activePresetId={activePresetId}
+                onApplyPreset={handleApplyPreset}
+                onReset={handleReset}
               />
               <RouteAndSwapPanel
                 result={result}
@@ -428,38 +447,48 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile sticky savings summary bar */}
-      {activeTab === 'receipt' && (
-        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-[var(--border-strong)] bg-[var(--bg-paper)] px-4 py-3 shadow-[0_-6px_18px_rgba(25,23,21,0.1)] lg:hidden">
+      {/* Mobile sticky savings dock (auto-hides when already reading receipt) */}
+      {activeTab === 'receipt' && !isReceiptVisible && (
+        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-white/12 bg-[#0B0C0F]/95 px-4 py-3 text-[#F5F2EC] shadow-[0_-10px_28px_rgba(11,12,15,0.3)] backdrop-blur-md lg:hidden">
           <div className="min-w-0 tabular-nums">
-            <div className="text-[11px] font-bold text-[var(--ink-secondary)]">
-              공식 최적가
+            <div className="font-mono-label text-[9px] font-bold text-[var(--studio-muted)]">
+              OPTIMAL MONTHLY
             </div>
-            <div className="truncate text-base font-extrabold text-[var(--save-emerald)]">
-              월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
+            <div className="flex items-baseline gap-1.5 truncate">
+              <span className="font-display text-lg font-bold text-[var(--save-emerald-bright)]">
+                월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
+              </span>
               {result.savingsVsDirectKrw > 0 && (
-                <span className="ml-1.5 text-xs text-[var(--stamp-red)]">
-                  (-{result.savingsVsDirectKrw.toLocaleString('ko-KR')}원)
+                <span className="text-[11px] font-bold text-[#FF8F7A]">
+                  -{result.savingsVsDirectKrw.toLocaleString('ko-KR')}원
                 </span>
               )}
             </div>
           </div>
           <a
             href="#receipt-panel"
-            className="tap-target inline-flex shrink-0 items-center rounded-md bg-[var(--ink-primary)] px-4 py-2 text-xs font-bold text-[#F7F3EC]"
+            className="tap-target inline-flex shrink-0 items-center rounded-xl bg-[#F7F3EC] px-4 py-2 text-xs font-extrabold text-[#0B0C0F]"
           >
-            영수증 보기
+            영수증 보기 ↓
           </a>
         </div>
       )}
 
-      <footer className="mt-8 border-t border-[var(--border-subtle)] bg-[var(--bg-card)]">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-2 px-4 py-5 text-xs text-[var(--ink-secondary)] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+      {/* Dark Architectural Studio Footer */}
+      <footer className="mt-10 border-t border-white/10 bg-[#0B0C0F] text-[var(--studio-muted)]">
+        <div className="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 py-7 text-xs sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
           <div>
-            <strong>출처: GenRank.com</strong> ({weekStart} · methodology v
-            {methodologyVersion}) · 공식 요금 확인 기준일: {CATALOG_CHECKED_AT}
+            <div className="font-display text-sm font-bold text-[#F5F2EC]">
+              SUBMETA · 구독메타
+            </div>
+            <div className="mt-1 tabular-nums">
+              <strong className="text-[#F5F2EC]">출처: GenRank.com</strong> ({weekStart} · methodology v
+              {methodologyVersion}) · 공식 요금 확인 기준일: {CATALOG_CHECKED_AT}
+            </div>
           </div>
-          <p>{GENRANK_DISCLAIMER}</p>
+          <p className="max-w-lg text-[11px] leading-relaxed break-keep">
+            {GENRANK_DISCLAIMER}
+          </p>
         </div>
       </footer>
     </div>

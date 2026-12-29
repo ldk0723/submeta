@@ -3,10 +3,12 @@ import {
   BRANDS,
   CARRIER_LABELS,
   CATEGORY_META,
+  PRESETS,
 } from '../engine/catalog';
 import type {
   Carrier,
   FlexibilityScore,
+  PresetDef,
   UiCategory,
   UserConstraints,
 } from '../engine/types';
@@ -17,6 +19,9 @@ interface SubscriptionPickerProps {
   constraints: UserConstraints;
   onUpdateConstraints: (patch: Partial<UserConstraints>) => void;
   flexMap: Map<string, FlexibilityScore>;
+  activePresetId: string | null;
+  onApplyPreset: (preset: PresetDef) => void;
+  onReset: () => void;
 }
 
 const FILTER_TABS: Array<{ key: 'all' | UiCategory; label: string }> = [
@@ -30,7 +35,7 @@ const FILTER_TABS: Array<{ key: 'all' | UiCategory; label: string }> = [
 
 const GRADE_STYLES: Record<string, string> = {
   S: 'bg-[var(--save-emerald-soft)] text-[var(--save-emerald)] border-[#A5D1BE]',
-  A: 'bg-[#EBF4F8] text-[#14536E] border-[#B4D4E0]',
+  A: 'bg-[#EAF3F7] text-[#14536E] border-[#B4D4E0]',
   B: 'bg-[#F3EFE6] text-[#59534B] border-[#D7CEC0]',
   C: 'bg-[var(--warn-amber-soft)] text-[var(--warn-amber)] border-[#E5C18A]',
   D: 'bg-[var(--stamp-red-soft)] text-[var(--stamp-red)] border-[#E5B0A8]',
@@ -44,6 +49,9 @@ export function SubscriptionPicker({
   constraints,
   onUpdateConstraints,
   flexMap,
+  activePresetId,
+  onApplyPreset,
+  onReset,
 }: SubscriptionPickerProps) {
   const [filter, setFilter] = useState<'all' | UiCategory>('all');
   const selectedSet = new Set(selectedBrandIds);
@@ -63,14 +71,54 @@ export function SubscriptionPicker({
   };
 
   return (
-    <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-[0_2px_14px_rgba(11,12,15,0.04)] sm:p-6">
+      {/* Tab 1 Scoped Quick Preset Rail (wraps cleanly on mobile with zero clipping) */}
+      <div className="mb-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <span className="font-mono-label mr-1 shrink-0 text-[10px] font-bold text-[var(--ink-secondary)]">
+          PRESET
+        </span>
+        {PRESETS.map((preset) => {
+          const active = activePresetId === preset.id;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => onApplyPreset(preset)}
+              className={`studio-card-hover min-h-[38px] shrink-0 cursor-pointer rounded-full border px-3 py-1.5 text-[11.5px] font-bold whitespace-nowrap sm:min-h-[40px] sm:px-3.5 sm:text-xs ${
+                active
+                  ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--ink-primary)]'
+              }`}
+            >
+              {active ? '● ' : ''}
+              {preset.label}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={onReset}
+          className="min-h-[38px] shrink-0 cursor-pointer px-2 text-xs font-semibold text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+        >
+          초기화
+        </button>
+      </div>
+
+      {/* Editorial Section Header */}
+      <div className="flex flex-wrap items-end justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
         <div>
-          <h2 className="text-lg font-extrabold text-[var(--ink-primary)]">
-            ① 내 구독 고르기
+          <p className="font-mono-label text-[10px] font-bold text-[var(--stamp-red)]">
+            01 / SUBSCRIPTIONS
+          </p>
+          <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-[var(--ink-primary)]">
+            내 구독 고르기
           </h2>
-          <p className="text-xs text-[var(--ink-secondary)]">
-            선택 즉시 오른쪽 영수증이 갱신됩니다 · 현재 {selectedBrandIds.length}종 선택
+          <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
+            선택 즉시 실시간 영수증이 갱신됩니다 · 현재{' '}
+            <strong className="text-[var(--ink-primary)] tabular-nums">
+              {selectedBrandIds.length}종
+            </strong>{' '}
+            선택
           </p>
         </div>
         {filter !== 'all' && (
@@ -78,37 +126,48 @@ export function SubscriptionPicker({
             href={CATEGORY_META[filter].genrankUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-xs font-semibold text-[var(--save-emerald)] underline"
+            className="text-xs font-bold text-[var(--save-emerald)] underline underline-offset-2"
           >
             GenRank 순위 근거 ↗
           </a>
         )}
       </div>
 
+      {/* Single-Row Underline Category Tabs (zero orphan wrap on 390px mobile) */}
       <div
         role="tablist"
         aria-label="구독 카테고리 필터"
-        className="mt-3 flex flex-wrap gap-1.5"
+        className="mt-4 flex flex-nowrap gap-4 overflow-x-auto no-scrollbar border-b border-[var(--border-subtle)] sm:gap-6"
       >
-        {FILTER_TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={filter === t.key}
-            onClick={() => setFilter(t.key)}
-            className={`tap-target cursor-pointer rounded-md border px-3 py-1.5 text-sm font-semibold transition-colors ${
-              filter === t.key
-                ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-paper)] text-[var(--ink-primary)] hover:border-[var(--ink-primary)]'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+        {FILTER_TABS.map((t) => {
+          const active = filter === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setFilter(t.key)}
+              className={`tap-target relative shrink-0 cursor-pointer pb-2 text-sm font-bold whitespace-nowrap transition-colors ${
+                active
+                  ? 'text-[var(--ink-primary)]'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              {t.label}
+              {active && (
+                <span
+                  className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--ink-primary)]"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {/* Compact Responsive Grid (2-col on mobile, 3-col on desktop -> ~50% less scrolling!) */}
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5">
         {visibleBrands.map((brand) => {
           const checked = selectedSet.has(brand.id);
           const flex = flexMap.get(brand.id);
@@ -119,88 +178,97 @@ export function SubscriptionPicker({
               type="button"
               onClick={() => onToggleBrand(brand.id)}
               aria-pressed={checked}
-              className={`tap-target flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition-colors ${
+              className={`tap-target studio-card-hover flex cursor-pointer flex-col justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left sm:px-3 ${
                 checked
                   ? 'border-[var(--ink-primary)] bg-[var(--bg-paper)] shadow-[inset_0_0_0_1px_var(--ink-primary)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-[#9E9486]'
+                  : 'border-[var(--border-subtle)] bg-white hover:border-[#9E9486]'
               }`}
             >
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
+              <div className="flex w-full min-w-0 items-center gap-1.5">
+                <span
+                  className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border text-[9px] font-bold transition-colors sm:h-4 sm:w-4 sm:text-[10px] ${
+                    checked
+                      ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
+                      : 'border-[#B8AEA0] bg-white text-transparent'
+                  }`}
+                  aria-hidden="true"
+                >
+                  ✓
+                </span>
+                <span className="truncate text-[12.5px] font-extrabold text-[var(--ink-primary)] sm:text-[13px]">
+                  {brand.name}
+                </span>
+              </div>
+
+              <div className="flex w-full items-center justify-between gap-1.5 pl-5 text-[10.5px] text-[var(--ink-secondary)] sm:text-[11px]">
+                <span className="min-w-0 truncate">{brand.tierLabel}</span>
+                <span className="flex shrink-0 items-center gap-1">
                   <span
-                    className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[11px] font-bold ${
-                      checked
-                        ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
-                        : 'border-[#9E9486] bg-white text-transparent'
+                    className={`rounded border px-1 py-0.5 text-[9.5px] font-extrabold leading-none tabular-nums sm:text-[10px] ${
+                      GRADE_STYLES[grade]
                     }`}
-                    aria-hidden="true"
+                    title="구독 유연성 등급"
                   >
-                    ✓
-                  </span>
-                  <span className="truncate text-sm font-bold text-[var(--ink-primary)]">
-                    {brand.name}
+                    {grade}
                   </span>
                   {flex?.rank && (
-                    <span className="shrink-0 text-xs font-semibold text-[var(--ink-secondary)] tabular-nums">
+                    <span className="font-semibold tabular-nums text-[var(--ink-primary)]/70">
                       #{flex.rank}
                     </span>
                   )}
-                </div>
-                <div className="mt-0.5 pl-5 text-[11px] text-[var(--ink-secondary)]">
-                  {brand.tierLabel}
-                </div>
+                </span>
               </div>
-              <span
-                className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
-                  GRADE_STYLES[grade]
-                }`}
-                title="구독 유연성 등급"
-              >
-                {grade}
-              </span>
             </button>
           );
         })}
       </div>
 
-      <hr className="receipt-divider my-5" />
-
-      <div>
-        <h3 className="text-sm font-extrabold text-[var(--ink-primary)]">
-          내 입맛 조건 (변경 즉시 재계산)
-        </h3>
-
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-[var(--ink-secondary)]">
-            통신사
+      {/* Preferences Panel */}
+      <div className="mt-5 border-t border-[var(--border-subtle)] pt-5">
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="text-sm font-extrabold text-[var(--ink-primary)]">
+            내 입맛 조건
+          </h3>
+          <span className="font-mono-label text-[10px] text-[var(--ink-secondary)]">
+            01-B / PREFERENCES
           </span>
-          {CARRIERS.map((c) => {
-            const active = constraints.carrier === c;
-            return (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={active}
-                onClick={() =>
-                  onUpdateConstraints({
-                    carrier: c,
-                    uplusVip: c === 'LGU' ? constraints.uplusVip : false,
-                  })
-                }
-                className={`tap-target cursor-pointer rounded-md border px-3 py-1.5 text-sm font-semibold ${
-                  active
-                    ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-paper)] text-[var(--ink-primary)]'
-                }`}
-              >
-                {CARRIER_LABELS[c]}
-              </button>
-            );
-          })}
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-2">
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-paper)] px-3 py-1.5 text-sm font-medium">
+        {/* Equal-width 4-segment Carrier Control */}
+        <div className="mt-3">
+          <span className="mb-1.5 block text-xs font-bold text-[var(--ink-secondary)]">
+            통신사
+          </span>
+          <div className="grid grid-cols-4 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
+            {CARRIERS.map((c) => {
+              const active = constraints.carrier === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() =>
+                    onUpdateConstraints({
+                      carrier: c,
+                      uplusVip: c === 'LGU' ? constraints.uplusVip : false,
+                    })
+                  }
+                  className={`tap-target cursor-pointer rounded-lg text-xs font-bold transition-all sm:text-sm ${
+                    active
+                      ? 'bg-[var(--ink-primary)] text-[#F7F3EC] shadow-sm'
+                      : 'text-[var(--ink-primary)] hover:bg-white/70'
+                  }`}
+                >
+                  {CARRIER_LABELS[c]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Conditions Toggle Grid */}
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
             <input
               type="checkbox"
               checked={constraints.allowAds}
@@ -211,7 +279,7 @@ export function SubscriptionPicker({
             />
             광고형 허용
           </label>
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-paper)] px-3 py-1.5 text-sm font-medium">
+          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
             <input
               type="checkbox"
               checked={constraints.allowContract}
@@ -220,9 +288,9 @@ export function SubscriptionPicker({
               }
               className="h-4 w-4 accent-[#191715]"
             />
-            12개월 약정 허용
+            12개월 약정
           </label>
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-paper)] px-3 py-1.5 text-sm font-medium">
+          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
             <input
               type="checkbox"
               checked={constraints.allowAnnual}
@@ -231,9 +299,9 @@ export function SubscriptionPicker({
               }
               className="h-4 w-4 accent-[#191715]"
             />
-            연간 결제 허용
+            연간 결제
           </label>
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-paper)] px-3 py-1.5 text-sm font-medium">
+          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
             <input
               type="checkbox"
               checked={constraints.isStudent}
@@ -245,7 +313,7 @@ export function SubscriptionPicker({
             대학생 인증
           </label>
           {constraints.carrier === 'LGU' && (
-            <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--stamp-red)] bg-[var(--stamp-red-soft)] px-3 py-1.5 text-sm font-semibold text-[var(--stamp-red)]">
+            <label className="tap-target col-span-2 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--stamp-red)] bg-[var(--stamp-red-soft)] px-3 py-1.5 text-xs font-bold text-[var(--stamp-red)] sm:text-[13px]">
               <input
                 type="checkbox"
                 checked={Boolean(constraints.uplusVip)}
@@ -254,33 +322,36 @@ export function SubscriptionPicker({
                 }
                 className="h-4 w-4 accent-[#C43A24]"
               />
-              U+ VIP콕(-4,000원)
+              U+ VIP콕 (-4,000원)
             </label>
           )}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-[var(--ink-secondary)]">
+        {/* Owned Memberships (clean block label + 2-col row) */}
+        <div className="mt-3">
+          <span className="mb-1.5 block text-xs font-bold text-[var(--ink-secondary)]">
             이미 쓰는 멤버십
           </span>
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-paper)] px-3 py-1.5 text-sm font-medium">
-            <input
-              type="checkbox"
-              checked={constraints.ownedMemberships.includes('naver-membership')}
-              onChange={() => toggleOwned('naver-membership')}
-              className="h-4 w-4 accent-[#191715]"
-            />
-            네이버 멤버십
-          </label>
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-paper)] px-3 py-1.5 text-sm font-medium">
-            <input
-              type="checkbox"
-              checked={constraints.ownedMemberships.includes('coupang-wow')}
-              onChange={() => toggleOwned('coupang-wow')}
-              className="h-4 w-4 accent-[#191715]"
-            />
-            쿠팡 와우
-          </label>
+          <div className="grid grid-cols-2 gap-2 sm:inline-grid sm:grid-cols-2">
+            <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
+              <input
+                type="checkbox"
+                checked={constraints.ownedMemberships.includes('naver-membership')}
+                onChange={() => toggleOwned('naver-membership')}
+                className="h-4 w-4 accent-[#191715]"
+              />
+              네이버 멤버십
+            </label>
+            <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
+              <input
+                type="checkbox"
+                checked={constraints.ownedMemberships.includes('coupang-wow')}
+                onChange={() => toggleOwned('coupang-wow')}
+                className="h-4 w-4 accent-[#191715]"
+              />
+              쿠팡 와우
+            </label>
+          </div>
         </div>
       </div>
     </section>

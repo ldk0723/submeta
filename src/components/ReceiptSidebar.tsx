@@ -121,148 +121,150 @@ export function ReceiptSidebar({
     <aside
       id="receipt-panel"
       aria-label="실시간 절약 영수증"
-      className="lg:sticky lg:top-5"
+      className="pt-2 lg:sticky lg:top-[72px] lg:pt-0"
     >
-      <div className="receipt-surface rounded-sm p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-extrabold tracking-[0.16em] text-[var(--stamp-red)]">
-              SUBMETA RECEIPT
-            </p>
-            <h2 className="mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]">
-              구독메타 절약 영수증
-            </h2>
-          </div>
-          <span className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
-            {CARRIER_LABELS[constraints.carrier]}
-          </span>
-        </div>
-
-        <div className="mt-2 space-y-0.5 text-xs text-[var(--ink-secondary)] tabular-nums">
-          <div>
-            출처: GenRank.com ({weekStart} · v{methodologyVersion})
-          </div>
-          <div>
-            요금 확인: {CATALOG_CHECKED_AT} · 1$ ≈{' '}
-            {Math.round(fxRate).toLocaleString('ko-KR')}원
-          </div>
-        </div>
-
-        <hr className="receipt-divider-strong my-4" />
-
-        <div className="space-y-2 text-sm tabular-nums">
-          <div className="flex items-center justify-between gap-2 text-[var(--ink-secondary)]">
-            <span>AI 1위 그대로(정가)</span>
-            <span>월 {result.aiRank1TotalKrw.toLocaleString('ko-KR')}원</span>
-          </div>
-          <div className="flex items-center justify-between gap-2 text-[var(--ink-secondary)]">
-            <span>내 선택 직구독 합계</span>
-            <span>월 {result.directTotalKrw.toLocaleString('ko-KR')}원</span>
-          </div>
-          <div className="flex items-baseline justify-between gap-2 pt-1 font-extrabold text-[var(--save-emerald)]">
-            <span className="text-base">구독메타 공식 최적</span>
-            <span className="text-2xl">
-              월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
+      <div className="receipt-sticky-scroll px-0.5 py-2.5">
+        <div className="receipt-surface rounded-sm p-4">
+          {/* Receipt Serial Header */}
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="font-mono-label text-[10px] font-bold text-[var(--stamp-red)]">
+                SUBMETA RECEIPT · NO.{weekStart.replace(/-/g, '')}
+              </p>
+              <h2 className="mt-0.5 text-[17px] font-extrabold tracking-tight text-[var(--ink-primary)]">
+                구독메타 절약 영수증
+              </h2>
+            </div>
+            <span className="shrink-0 rounded bg-[var(--ink-primary)] px-2 py-0.5 text-[10px] font-bold text-[#F7F3EC]">
+              {CARRIER_LABELS[constraints.carrier]}
             </span>
           </div>
-        </div>
 
-        <div className="stamp-badge mt-4 rounded-md px-3 py-2.5 text-center tabular-nums">
-          <div className="text-base font-extrabold">
-            {result.savingsVsDirectKrw > 0
-              ? `월 ${result.savingsVsDirectKrw.toLocaleString('ko-KR')}원 절약 (-${result.savingsRatePct}%)`
-              : result.selectedBrandIds.length === 0
-                ? '구독을 선택해 주세요'
-                : '현재 선택 기준 최저가입니다'}
+          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10.5px] text-[var(--ink-secondary)] tabular-nums">
+            <span>출처: GenRank.com ({weekStart} · v{methodologyVersion})</span>
+            <span>·</span>
+            <span>요금 {CATALOG_CHECKED_AT}</span>
+            <span>·</span>
+            <span>1$≈{Math.round(fxRate).toLocaleString('ko-KR')}원</span>
           </div>
-          {result.annualSavingsKrw > 0 && (
-            <div className="text-xs font-semibold">
-              연간 {result.annualSavingsKrw.toLocaleString('ko-KR')}원 절감 예상
+
+          <hr className="receipt-divider-strong my-2.5" />
+
+          {/* 3-Tier Ledger */}
+          <div className="space-y-1 text-[12.5px] tabular-nums">
+            <div className="flex items-center justify-between gap-2 text-[var(--ink-secondary)]">
+              <span>AI 1위 그대로 (정가)</span>
+              <span>월 {result.aiRank1TotalKrw.toLocaleString('ko-KR')}원</span>
+            </div>
+            <div className="flex items-center justify-between gap-2 text-[var(--ink-secondary)]">
+              <span>내 선택 직구독 합계</span>
+              <span>월 {result.directTotalKrw.toLocaleString('ko-KR')}원</span>
+            </div>
+            <div className="flex items-baseline justify-between gap-2 pt-0.5 font-extrabold text-[var(--save-emerald)]">
+              <span className="text-[13px]">구독메타 공식 최적</span>
+              <span className="font-display text-[22px] font-bold">
+                월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
+              </span>
+            </div>
+          </div>
+
+          {/* Ink Stamp */}
+          <div className="stamp-badge mt-2.5 rounded-md px-3 py-1.5 text-center tabular-nums">
+            <div className="text-[13px] font-extrabold">
+              {result.savingsVsDirectKrw > 0
+                ? `월 ${result.savingsVsDirectKrw.toLocaleString('ko-KR')}원 절약 (-${result.savingsRatePct}%)`
+                : result.selectedBrandIds.length === 0
+                  ? '구독을 선택해 주세요'
+                  : '현재 선택 기준 최저가입니다'}
+            </div>
+            {result.annualSavingsKrw > 0 && (
+              <div className="text-[10.5px] font-semibold">
+                연간 {result.annualSavingsKrw.toLocaleString('ko-KR')}원 절감 예상
+              </div>
+            )}
+          </div>
+
+          {result.expiringSoonOffers.length > 0 && (
+            <div className="mt-2.5 rounded-lg border border-[#E5B887] bg-[var(--warn-amber-soft)] px-2.5 py-1.5 text-[10.5px] text-[var(--warn-amber)]">
+              <div className="font-bold">만료 임박 프로모션</div>
+              {result.expiringSoonOffers.map((e) => (
+                <div key={e.offerId} className="mt-0.5 tabular-nums">
+                  • {e.name} — {e.expiresAt} (D-{e.daysLeft})
+                </div>
+              ))}
             </div>
           )}
-        </div>
 
-        {result.expiringSoonOffers.length > 0 && (
-          <div className="mt-4 rounded-md border border-[#E5B887] bg-[var(--warn-amber-soft)] p-3 text-xs text-[var(--warn-amber)]">
-            <div className="font-bold">만료 임박 프로모션 안내</div>
-            {result.expiringSoonOffers.map((e) => (
-              <div key={e.offerId} className="mt-0.5 tabular-nums">
-                • {e.name} — {e.expiresAt} 종료 (D-{e.daysLeft})
-              </div>
-            ))}
-          </div>
-        )}
-
-        {result.steps.length > 0 && (
-          <>
-            <hr className="receipt-divider my-4" />
-            <div>
-              <h3 className="text-xs font-extrabold tracking-wide text-[var(--ink-secondary)]">
-                ▶ 갈아타기 순서 (클릭해 체크)
-              </h3>
-              <ul className="mt-2 space-y-2">
-                {result.steps.map((step) => {
-                  const key = `${step.kind}-${step.label}`;
-                  const done = Boolean(checkedSteps[key]);
-                  return (
-                    <li
-                      key={key}
-                      className="flex items-start gap-2 text-xs leading-relaxed"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={done}
-                        onChange={() => onToggleStep(key)}
-                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#146B4A]"
-                        aria-label={step.label}
-                      />
-                      <span
-                        className={`min-w-0 flex-1 ${
-                          done
-                            ? 'text-[var(--ink-secondary)] line-through'
-                            : 'text-[var(--ink-primary)]'
-                        }`}
+          {/* Interactive Checklist */}
+          {result.steps.length > 0 && (
+            <>
+              <hr className="receipt-divider my-2.5" />
+              <div>
+                <h3 className="font-mono-label text-[9.5px] font-bold text-[var(--ink-secondary)]">
+                  CHECKLIST · 갈아타기 순서
+                </h3>
+                <ul className="mt-1.5 space-y-1.5">
+                  {result.steps.map((step) => {
+                    const key = `${step.kind}-${step.label}`;
+                    const done = Boolean(checkedSteps[key]);
+                    return (
+                      <li
+                        key={key}
+                        className="flex items-start gap-1.5 text-[11px] leading-[1.38]"
                       >
-                        <strong className="mr-1 tabular-nums">
-                          {step.order}.
-                        </strong>
-                        {step.label}
-                        {step.url && (
-                          <a
-                            href={step.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="ml-1 inline-block font-semibold text-[var(--save-emerald)] underline"
-                          >
-                            이동↗
-                          </a>
-                        )}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </>
-        )}
+                        <input
+                          type="checkbox"
+                          checked={done}
+                          onChange={() => onToggleStep(key)}
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer accent-[#146B4A]"
+                          aria-label={step.label}
+                        />
+                        <span
+                          className={`min-w-0 flex-1 break-keep ${
+                            done
+                              ? 'text-[var(--ink-secondary)] line-through'
+                              : 'text-[var(--ink-primary)]'
+                          }`}
+                        >
+                          <strong className="mr-1 tabular-nums">{step.order}.</strong>
+                          {step.label}
+                          {step.url && (
+                            <a
+                              href={step.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="ml-1 inline-block whitespace-nowrap font-bold text-[var(--save-emerald)] underline underline-offset-2"
+                            >
+                              이동↗
+                            </a>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </>
+          )}
 
-        {(result.iosWarnings.length > 0 ||
-          result.mvnoTips.length > 0 ||
-          result.advisoryCards.length > 0) && (
-          <>
-            <hr className="receipt-divider my-4" />
-            <div className="space-y-2.5 text-xs">
-              <h3 className="font-extrabold tracking-wide text-[var(--ink-secondary)]">
-                ▶ 2차 추가 절감 팁 (조건 맞춤)
-              </h3>
+          {/* Secondary Advisories */}
+          {(result.iosWarnings.length > 0 ||
+            result.mvnoTips.length > 0 ||
+            result.advisoryCards.length > 0) && (
+            <>
+              <hr className="receipt-divider my-2.5" />
+              <div className="space-y-1.5 text-[10.5px]">
+                <h3 className="font-mono-label text-[9.5px] font-bold text-[var(--ink-secondary)]">
+                  SECONDARY TIPS · 추가 절감
+                </h3>
 
               {result.iosWarnings.map((w) => (
                 <div
                   key={w.brandId}
-                  className="rounded border border-[#E5B0A8] bg-[var(--stamp-red-soft)] px-2.5 py-2 text-[#8C2818]"
+                  className="rounded-md border border-[#E5B0A8] bg-[var(--stamp-red-soft)] px-2.5 py-1.5 text-[#8C2818] break-keep"
                 >
-                  <strong>iOS 앱 결제 주의:</strong> {w.brandName}는 웹 대비 월{' '}
-                  <span className="font-bold tabular-nums">
+                  <strong>iOS 인앱 주의:</strong> {w.brandName}는 웹 대비 월{' '}
+                  <span className="font-bold tabular-nums whitespace-nowrap">
                     +{w.extraFeeKrw.toLocaleString('ko-KR')}원
                   </span>{' '}
                   더 비쌉니다.
@@ -272,7 +274,7 @@ export function ReceiptSidebar({
               {result.mvnoTips.map((t) => (
                 <div
                   key={t.brandId}
-                  className="rounded border border-[#A5D1BE] bg-[var(--save-emerald-soft)] px-2.5 py-2 text-[#0E4D35]"
+                  className="rounded-md border border-[#A5D1BE] bg-[var(--save-emerald-soft)] px-2.5 py-1.5 text-[#0E4D35] break-keep"
                 >
                   <strong>{t.title}</strong>
                   <p className="mt-0.5 leading-relaxed">{t.summary}</p>
@@ -280,11 +282,11 @@ export function ReceiptSidebar({
               ))}
 
               {result.advisoryCards.length > 0 && (
-                <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 py-2">
+                <div className="rounded-md border border-[var(--border-subtle)] bg-white/80 px-2.5 py-2">
                   <div className="font-bold text-[var(--ink-primary)]">
-                    현역 AI·구독 특화 카드 (2차 절감)
+                    현역 AI·구독 특화 카드
                   </div>
-                  <ul className="mt-1 space-y-1 text-[var(--ink-secondary)]">
+                  <ul className="mt-1 space-y-1 text-[var(--ink-secondary)] break-keep">
                     {result.advisoryCards.slice(0, 3).map((card) => (
                       <li key={card.id}>
                         <strong className="text-[var(--ink-primary)]">
@@ -300,67 +302,71 @@ export function ReceiptSidebar({
           </>
         )}
 
-        <hr className="receipt-divider my-4" />
+          <hr className="receipt-divider my-2.5" />
 
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={onSaveCombo}
-            className="tap-target cursor-pointer rounded-md border border-[var(--ink-primary)] bg-[var(--ink-primary)] px-3 py-2 text-xs font-bold text-[#F7F3EC] hover:opacity-90"
-          >
-            조합 저장
-          </button>
-          <button
-            type="button"
-            onClick={onCopyLink}
-            className="tap-target cursor-pointer rounded-md border border-[var(--ink-primary)] bg-[var(--bg-card)] px-3 py-2 text-xs font-bold text-[var(--ink-primary)] hover:bg-[#EAE2D3]"
-          >
-            링크 복사
-          </button>
-          <button
-            type="button"
-            onClick={handleDownloadPng}
-            disabled={exporting}
-            className="tap-target cursor-pointer rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-xs font-bold text-[var(--ink-primary)] hover:border-[var(--ink-primary)] disabled:opacity-60"
-          >
-            {exporting ? '생성 중...' : 'PNG 저장'}
-          </button>
-          <button
-            type="button"
-            onClick={handleDownloadSvg}
-            className="tap-target cursor-pointer rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-xs font-bold text-[var(--ink-primary)] hover:border-[var(--ink-primary)]"
-          >
-            SVG 저장
-          </button>
-          <button
-            type="button"
-            onClick={handleDownloadIcs}
-            className="tap-target cursor-pointer rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-xs font-bold text-[var(--ink-primary)] hover:border-[var(--ink-primary)]"
-          >
-            .ics 알림 저장
-          </button>
-          <a
-            href={reportUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="tap-target inline-flex items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-xs font-bold text-[var(--stamp-red)] hover:border-[var(--stamp-red)]"
-          >
-            가격 10초 제보 ↗
-          </a>
-        </div>
+          {/* Primary Actions + Compact Export Strip */}
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={onSaveCombo}
+              className="tap-target cursor-pointer rounded-lg bg-[var(--ink-primary)] px-3 py-2 text-xs font-bold text-[#F7F3EC] transition-opacity hover:opacity-90"
+            >
+              조합 저장
+            </button>
+            <button
+              type="button"
+              onClick={onCopyLink}
+              className="tap-target cursor-pointer rounded-lg border border-[var(--ink-primary)] bg-white px-3 py-2 text-xs font-bold text-[var(--ink-primary)] transition-colors hover:bg-[#EAE2D3]"
+            >
+              링크 복사
+            </button>
+          </div>
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={handleDownloadPng}
+              disabled={exporting}
+              className="cursor-pointer rounded-lg border border-[#C9BEAC] bg-white/80 px-2 py-1.5 text-[11px] font-bold text-[var(--ink-primary)] transition-colors hover:border-[var(--ink-primary)] disabled:opacity-60"
+            >
+              {exporting ? '생성 중...' : 'PNG 저장'}
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadSvg}
+              className="cursor-pointer rounded-lg border border-[#C9BEAC] bg-white/80 px-2 py-1.5 text-[11px] font-bold text-[var(--ink-primary)] transition-colors hover:border-[var(--ink-primary)]"
+            >
+              SVG 저장
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadIcs}
+              className="cursor-pointer rounded-lg border border-[#C9BEAC] bg-white/80 px-2 py-1.5 text-[11px] font-bold text-[var(--ink-primary)] transition-colors hover:border-[var(--ink-primary)]"
+            >
+              .ics 알림 저장
+            </button>
+            <a
+              href={reportUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center rounded-lg border border-[#E5B0A8] bg-[var(--stamp-red-soft)]/60 px-2 py-1.5 text-[11px] font-bold text-[var(--stamp-red)] transition-colors hover:border-[var(--stamp-red)]"
+            >
+              가격 10초 제보 ↗
+            </a>
+          </div>
 
-        {actionMessage && (
-          <p
-            role="status"
-            className="mt-2.5 text-center text-xs font-bold text-[var(--save-emerald)]"
-          >
-            {actionMessage}
+          {actionMessage && (
+            <p
+              role="status"
+              className="mt-2 text-center text-xs font-bold text-[var(--save-emerald)]"
+            >
+              {actionMessage}
+            </p>
+          )}
+
+          <p className="mt-2.5 border-t border-[#D7CEC0] pt-2 text-[10px] leading-relaxed text-[var(--ink-secondary)] break-keep">
+            {GENRANK_DISCLAIMER}
           </p>
-        )}
-
-        <p className="mt-4 border-t border-[var(--border-subtle)] pt-3 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
-          {GENRANK_DISCLAIMER}
-        </p>
+        </div>
       </div>
     </aside>
   );
