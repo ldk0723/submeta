@@ -249,7 +249,9 @@ async function main() {
         })),
       },
       matrix: {
-        surfaces: matrixJson.surfaces || [],
+        surfaces: (matrixJson.surfaces || []).map((s) =>
+          typeof s === 'string' ? s : s?.model_id ?? String(s?.name ?? ''),
+        ),
         rows: (matrixJson.rows || []).map((row) => ({
           id: row.id,
           slug: row.slug,
@@ -264,7 +266,12 @@ async function main() {
         })),
       },
       citations: {
-        answers: citationsJson.answers ?? 0,
+        answers: Array.isArray(citationsJson.answers)
+          ? citationsJson.answers.reduce(
+              (sum, entry) => sum + (Number(entry?.answers) || 0),
+              0,
+            )
+          : Number(citationsJson.answers) || 0,
         domains: normalizedCitations,
       },
     };

@@ -1228,42 +1228,12 @@
       },
       "matrix": {
         "surfaces": [
-          {
-            "model_id": "openai/gpt-6-luna",
-            "name": "GPT-6 Luna",
-            "role": "scored",
-            "weight": 25
-          },
-          {
-            "model_id": "serpapi/naver-ai-overview",
-            "name": "Naver AI Briefing",
-            "role": "scored",
-            "weight": 23
-          },
-          {
-            "model_id": "anthropic/claude-haiku-5.5",
-            "name": "Claude Haiku 5.5",
-            "role": "scored",
-            "weight": 19
-          },
-          {
-            "model_id": "google/gemini-3.5-flash-lite",
-            "name": "Gemini 3.5 Flash-Lite",
-            "role": "scored",
-            "weight": 16
-          },
-          {
-            "model_id": "serpapi/google-ai-overview",
-            "name": "Google AI Overviews",
-            "role": "scored",
-            "weight": 9
-          },
-          {
-            "model_id": "serpapi/naver-ai-mode",
-            "name": "Naver AI Tab",
-            "role": "scored",
-            "weight": 8
-          }
+          "openai/gpt-6-luna",
+          "serpapi/naver-ai-overview",
+          "anthropic/claude-haiku-5.5",
+          "google/gemini-3.5-flash-lite",
+          "serpapi/google-ai-overview",
+          "serpapi/naver-ai-mode"
         ],
         "rows": [
           {
@@ -1899,44 +1869,7 @@
         ]
       },
       "citations": {
-        "answers": [
-          {
-            "model_id": "openai/gpt-6-luna",
-            "asked": 7,
-            "answers": 7,
-            "cited_answers": 7
-          },
-          {
-            "model_id": "serpapi/naver-ai-overview",
-            "asked": 7,
-            "answers": 7,
-            "cited_answers": 7
-          },
-          {
-            "model_id": "anthropic/claude-haiku-5.5",
-            "asked": 7,
-            "answers": 7,
-            "cited_answers": 7
-          },
-          {
-            "model_id": "google/gemini-3.5-flash-lite",
-            "asked": 7,
-            "answers": 7,
-            "cited_answers": 7
-          },
-          {
-            "model_id": "serpapi/google-ai-overview",
-            "asked": 7,
-            "answers": 7,
-            "cited_answers": 7
-          },
-          {
-            "model_id": "serpapi/naver-ai-mode",
-            "asked": 7,
-            "answers": 7,
-            "cited_answers": 7
-          }
-        ],
+        "answers": 42,
         "domains": [
           {
             "domain": "blog.naver.com",
@@ -3430,42 +3363,12 @@
       },
       "matrix": {
         "surfaces": [
-          {
-            "model_id": "openai/gpt-6-luna",
-            "name": "GPT-6 Luna",
-            "role": "scored",
-            "weight": 25
-          },
-          {
-            "model_id": "serpapi/naver-ai-overview",
-            "name": "Naver AI Briefing",
-            "role": "scored",
-            "weight": 23
-          },
-          {
-            "model_id": "anthropic/claude-haiku-5.5",
-            "name": "Claude Haiku 5.5",
-            "role": "scored",
-            "weight": 19
-          },
-          {
-            "model_id": "google/gemini-3.5-flash-lite",
-            "name": "Gemini 3.5 Flash-Lite",
-            "role": "scored",
-            "weight": 16
-          },
-          {
-            "model_id": "serpapi/google-ai-overview",
-            "name": "Google AI Overviews",
-            "role": "scored",
-            "weight": 9
-          },
-          {
-            "model_id": "serpapi/naver-ai-mode",
-            "name": "Naver AI Tab",
-            "role": "scored",
-            "weight": 8
-          }
+          "openai/gpt-6-luna",
+          "serpapi/naver-ai-overview",
+          "anthropic/claude-haiku-5.5",
+          "google/gemini-3.5-flash-lite",
+          "serpapi/google-ai-overview",
+          "serpapi/naver-ai-mode"
         ],
         "rows": [
           {
@@ -4101,44 +4004,7 @@
         ]
       },
       "citations": {
-        "answers": [
-          {
-            "model_id": "openai/gpt-6-luna",
-            "asked": 6,
-            "answers": 6,
-            "cited_answers": 6
-          },
-          {
-            "model_id": "serpapi/naver-ai-overview",
-            "asked": 6,
-            "answers": 6,
-            "cited_answers": 6
-          },
-          {
-            "model_id": "anthropic/claude-haiku-5.5",
-            "asked": 6,
-            "answers": 6,
-            "cited_answers": 6
-          },
-          {
-            "model_id": "google/gemini-3.5-flash-lite",
-            "asked": 6,
-            "answers": 6,
-            "cited_answers": 6
-          },
-          {
-            "model_id": "serpapi/google-ai-overview",
-            "asked": 6,
-            "answers": 6,
-            "cited_answers": 5
-          },
-          {
-            "model_id": "serpapi/naver-ai-mode",
-            "asked": 6,
-            "answers": 6,
-            "cited_answers": 6
-          }
-        ],
+        "answers": 36,
         "domains": [
           {
             "domain": "blog.naver.com",
@@ -5188,42 +5054,12 @@
       },
       "matrix": {
         "surfaces": [
-          {
-            "model_id": "openai/gpt-6-luna",
-            "name": "GPT-6 Luna",
-            "role": "scored",
-            "weight": 25
-          },
-          {
-            "model_id": "serpapi/naver-ai-overview",
-            "name": "Naver AI Briefing",
-            "role": "scored",
-            "weight": 23
-          },
-          {
-            "model_id": "anthropic/claude-haiku-5.5",
-            "name": "Claude Haiku 5.5",
-            "role": "scored",
-            "weight": 19
-          },
-          {
-            "model_id": "google/gemini-3.5-flash-lite",
-            "name": "Gemini 3.5 Flash-Lite",
-            "role": "scored",
-            "weight": 16
-          },
-          {
-            "model_id": "serpapi/google-ai-overview",
-            "name": "Google AI Overviews",
-            "role": "scored",
-            "weight": 9
-          },
-          {
-            "model_id": "serpapi/naver-ai-mode",
-            "name": "Naver AI Tab",
-            "role": "scored",
-            "weight": 8
-          }
+          "openai/gpt-6-luna",
+          "serpapi/naver-ai-overview",
+          "anthropic/claude-haiku-5.5",
+          "google/gemini-3.5-flash-lite",
+          "serpapi/google-ai-overview",
+          "serpapi/naver-ai-mode"
         ],
         "rows": [
           {
@@ -5859,44 +5695,7 @@
         ]
       },
       "citations": {
-        "answers": [
-          {
-            "model_id": "openai/gpt-6-luna",
-            "asked": 4,
-            "answers": 4,
-            "cited_answers": 4
-          },
-          {
-            "model_id": "serpapi/naver-ai-overview",
-            "asked": 4,
-            "answers": 4,
-            "cited_answers": 4
-          },
-          {
-            "model_id": "anthropic/claude-haiku-5.5",
-            "asked": 4,
-            "answers": 4,
-            "cited_answers": 4
-          },
-          {
-            "model_id": "google/gemini-3.5-flash-lite",
-            "asked": 4,
-            "answers": 4,
-            "cited_answers": 3
-          },
-          {
-            "model_id": "serpapi/google-ai-overview",
-            "asked": 4,
-            "answers": 4,
-            "cited_answers": 4
-          },
-          {
-            "model_id": "serpapi/naver-ai-mode",
-            "asked": 4,
-            "answers": 4,
-            "cited_answers": 3
-          }
-        ],
+        "answers": 24,
         "domains": [
           {
             "domain": "blog.naver.com",
@@ -6949,42 +6748,12 @@
       },
       "matrix": {
         "surfaces": [
-          {
-            "model_id": "openai/gpt-6-luna",
-            "name": "GPT-6 Luna",
-            "role": "scored",
-            "weight": 25
-          },
-          {
-            "model_id": "serpapi/naver-ai-overview",
-            "name": "Naver AI Briefing",
-            "role": "scored",
-            "weight": 23
-          },
-          {
-            "model_id": "anthropic/claude-haiku-5.5",
-            "name": "Claude Haiku 5.5",
-            "role": "scored",
-            "weight": 19
-          },
-          {
-            "model_id": "google/gemini-3.5-flash-lite",
-            "name": "Gemini 3.5 Flash-Lite",
-            "role": "scored",
-            "weight": 16
-          },
-          {
-            "model_id": "serpapi/google-ai-overview",
-            "name": "Google AI Overviews",
-            "role": "scored",
-            "weight": 9
-          },
-          {
-            "model_id": "serpapi/naver-ai-mode",
-            "name": "Naver AI Tab",
-            "role": "scored",
-            "weight": 8
-          }
+          "openai/gpt-6-luna",
+          "serpapi/naver-ai-overview",
+          "anthropic/claude-haiku-5.5",
+          "google/gemini-3.5-flash-lite",
+          "serpapi/google-ai-overview",
+          "serpapi/naver-ai-mode"
         ],
         "rows": [
           {
@@ -7620,44 +7389,7 @@
         ]
       },
       "citations": {
-        "answers": [
-          {
-            "model_id": "openai/gpt-6-luna",
-            "asked": 7,
-            "answers": 7,
-            "cited_answers": 7
-          },
-          {
-            "model_id": "serpapi/naver-ai-overview",
-            "asked": 7,
-            "answers": 7,
-            "cited_answers": 7
-          },
-          {
-            "model_id": "anthropic/claude-haiku-5.5",
-            "asked": 7,
-            "answers": 7,
-            "cited_answers": 7
-          },
-          {
-            "model_id": "google/gemini-3.5-flash-lite",
-            "asked": 7,
-            "answers": 7,
-            "cited_answers": 7
-          },
-          {
-            "model_id": "serpapi/google-ai-overview",
-            "asked": 7,
-            "answers": 7,
-            "cited_answers": 5
-          },
-          {
-            "model_id": "serpapi/naver-ai-mode",
-            "asked": 7,
-            "answers": 7,
-            "cited_answers": 7
-          }
-        ],
+        "answers": 42,
         "domains": [
           {
             "domain": "blog.naver.com",
@@ -8514,42 +8246,12 @@
       },
       "matrix": {
         "surfaces": [
-          {
-            "model_id": "openai/gpt-6-luna",
-            "name": "GPT-6 Luna",
-            "role": "scored",
-            "weight": 25
-          },
-          {
-            "model_id": "serpapi/naver-ai-overview",
-            "name": "Naver AI Briefing",
-            "role": "scored",
-            "weight": 23
-          },
-          {
-            "model_id": "anthropic/claude-haiku-5.5",
-            "name": "Claude Haiku 5.5",
-            "role": "scored",
-            "weight": 19
-          },
-          {
-            "model_id": "google/gemini-3.5-flash-lite",
-            "name": "Gemini 3.5 Flash-Lite",
-            "role": "scored",
-            "weight": 16
-          },
-          {
-            "model_id": "serpapi/google-ai-overview",
-            "name": "Google AI Overviews",
-            "role": "scored",
-            "weight": 9
-          },
-          {
-            "model_id": "serpapi/naver-ai-mode",
-            "name": "Naver AI Tab",
-            "role": "scored",
-            "weight": 8
-          }
+          "openai/gpt-6-luna",
+          "serpapi/naver-ai-overview",
+          "anthropic/claude-haiku-5.5",
+          "google/gemini-3.5-flash-lite",
+          "serpapi/google-ai-overview",
+          "serpapi/naver-ai-mode"
         ],
         "rows": [
           {
@@ -9185,44 +8887,7 @@
         ]
       },
       "citations": {
-        "answers": [
-          {
-            "model_id": "openai/gpt-6-luna",
-            "asked": 5,
-            "answers": 5,
-            "cited_answers": 5
-          },
-          {
-            "model_id": "serpapi/naver-ai-overview",
-            "asked": 5,
-            "answers": 5,
-            "cited_answers": 5
-          },
-          {
-            "model_id": "anthropic/claude-haiku-5.5",
-            "asked": 5,
-            "answers": 5,
-            "cited_answers": 5
-          },
-          {
-            "model_id": "google/gemini-3.5-flash-lite",
-            "asked": 5,
-            "answers": 5,
-            "cited_answers": 5
-          },
-          {
-            "model_id": "serpapi/google-ai-overview",
-            "asked": 5,
-            "answers": 5,
-            "cited_answers": 4
-          },
-          {
-            "model_id": "serpapi/naver-ai-mode",
-            "asked": 5,
-            "answers": 5,
-            "cited_answers": 5
-          }
-        ],
+        "answers": 30,
         "domains": [
           {
             "domain": "blog.naver.com",

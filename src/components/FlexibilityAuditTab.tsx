@@ -259,7 +259,15 @@ export function FlexibilityAuditTab({
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
           <span>
-            인용 출처 분석 대상 답변: {catData?.citations.answers ?? 0}건 · 상위 도메인:{' '}
+            인용 출처 분석 대상 답변:{' '}
+            {typeof catData?.citations.answers === 'number'
+              ? catData.citations.answers
+              : Array.isArray(catData?.citations.answers)
+                ? (
+                    catData.citations.answers as Array<{ answers?: number }>
+                  ).reduce((sum, item) => sum + (Number(item?.answers) || 0), 0)
+                : 0}
+            건 · 상위 도메인:{' '}
             {(catData?.citations.domains ?? [])
               .slice(0, 3)
               .map((d) => d.domain)

@@ -276,7 +276,11 @@ export function createGenRankEditionStore(options: GenRankStoreOptions = {}) {
           })),
         },
         matrix: {
-          surfaces: matrixJson.surfaces ?? [],
+          surfaces: (matrixJson.surfaces ?? []).map((s: unknown) =>
+            typeof s === 'string'
+              ? s
+              : String((s as { model_id?: string; name?: string })?.model_id ?? (s as { name?: string })?.name ?? ''),
+          ),
           rows: (matrixJson.rows ?? []).map((row) => ({
             id: row.id,
             slug: row.slug,
@@ -291,7 +295,13 @@ export function createGenRankEditionStore(options: GenRankStoreOptions = {}) {
           })),
         },
         citations: {
-          answers: citationsJson.answers ?? 0,
+          answers: Array.isArray(citationsJson.answers)
+            ? citationsJson.answers.reduce(
+                (sum: number, entry: unknown) =>
+                  sum + (Number((entry as { answers?: number })?.answers) || 0),
+                0,
+              )
+            : Number(citationsJson.answers) || 0,
           domains: normalizedCitations,
         },
       };

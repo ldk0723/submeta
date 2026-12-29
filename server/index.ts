@@ -171,6 +171,11 @@ export function createApp(deps: AppDependencies = {}) {
     res.send(ics);
   });
 
+  // Avoid noisy browser errors if /favicon.ico is requested directly
+  app.get('/favicon.ico', (_req, res) => {
+    res.status(204).end();
+  });
+
   // Static SPA serving (built frontend in dist/)
   const distDir = path.resolve(process.cwd(), 'dist');
   app.use(express.static(distDir));
