@@ -61,7 +61,7 @@ export interface OfferDef {
   /** 프로모션/요금유지 종료일 (YYYY-MM-DD) */
   expiresAt?: string;
   sourceUrl: string;
-  checkedAt: '2026-12-28';
+  checkedAt: string;
   note?: string;
   steps: string[];
 }
@@ -96,7 +96,7 @@ export interface AdvisoryCardDef {
   minSpendKrw: number;
   note: string;
   sourceUrl: string;
-  checkedAt: '2026-12-28';
+  checkedAt: string;
 }
 
 export interface ResolvedOffer {
@@ -342,3 +342,20 @@ export interface ReceiptPayload {
   annualSavingsKrw: number;
   disclaimer?: string;
 }
+
+export interface MvnoGuideEntry {
+  title: string;
+  summary: string;
+  sourceUrl: string;
+}
+
+export interface CatalogLedger {
+  schemaVersion: 1;
+  catalogCheckedAt: string;
+  brands: BrandDef[];
+  offers: OfferDef[];
+  presets: PresetDef[];
+  advisoryCards: AdvisoryCardDef[];
+  mvnoGuides: Record<string, MvnoGuideEntry>;
+}
+

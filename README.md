@@ -63,10 +63,14 @@ npm run check-catalog -- --offline-audit
 npm run refresh-snapshot
 ```
 
-### 4계층 최신화 파이프라인
+### 4계층 최신화 파이프라인 (GitHub 네이티브 · 무배포 반영)
 
-1. **Tier 1 (일간 자동):** `server/fx.ts` USD→KRW 일간 환율 캐시(실패 시 1,450원 폴백) + GenRank SWR 백그라운드 갱신.
-2. **Tier 2 (주 2회 감시):** `.github/workflows/catalog-watchdog.yml`이 매주 월·목 오전 9시 KST에 `scripts/check-catalog-freshness.mjs`를 실행해 URL 생존·만료일·텍스트 해시 변동 시 GitHub Issue를 자동 생성합니다.
+1. **Tier 1 (실시간 SWR + 일간 환율):**
+   - `data/catalog.json`을 단일 원장(Single Source of Truth)으로 분리하고, `server/catalogStore.ts`가 `GET /api/catalog` 및 `POST /api/diagnose`에서 **SWR(6시간 TTL · Single-Flight Lock · 스키마 검증 · 로컬 폴백)** 방식으로 최신 원장을 불러옵니다. PR 머지 후 별도 재배포 없이 최신 가격·기준일이 자동 반영됩니다. (`CATALOG_REMOTE_URL` 환경 변수로 원격 URL 재정의/비활성화 가능)
+   - `server/fx.ts` USD→KRW 일간 환율 캐시(실패 시 1,450원 폴백) + GenRank SWR 백그라운드 갱신.
+2. **Tier 2 (주 2회 해시·가격토큰 비교 감시 & CI):**
+   - `.github/workflows/catalog-watchdog.yml`이 매주 월·목 오전 9시 KST에 `scripts/check-catalog-freshness.mjs --update-baseline`을 실행해 `data/catalog-hashes.json` 대비 **본문 해시 및 가격 표기 토큰(`₩`, `원`, `$`) 변동**을 탐지하고, 변동 시 **자동 Pull Request**(권한 제한 시 GitHub Issue 자동 폴백)를 생성합니다.
+   - `.github/workflows/ci.yml`이 `push`/`pull_request`마다 오프라인 원장 무결성 감사, 전체 테스트, 프로덕션 빌드를 검증합니다.
 3. **Tier 3 (런타임 가드):** `src/engine/optimizer.ts`의 `expiresAt` 자동 만료 제외 및 D-7 임박 경고 배지.
 4. **Tier 4 (사용자 제보):** 영수증 하단 `[가격 10초 제보 ↗]` 버튼으로 GitHub Issue 프리필 제보를 연결합니다.
 

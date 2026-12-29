@@ -17,6 +17,7 @@ interface ReceiptSidebarProps {
   constraints: UserConstraints;
   weekStart: string;
   methodologyVersion: string;
+  catalogCheckedAt?: string;
   fxRate: number;
   checkedSteps: Record<string, boolean>;
   onToggleStep: (stepKey: string) => void;
@@ -41,6 +42,7 @@ export function ReceiptSidebar({
   constraints,
   weekStart,
   methodologyVersion,
+  catalogCheckedAt = CATALOG_CHECKED_AT,
   fxRate,
   checkedSteps,
   onToggleStep,
@@ -77,7 +79,7 @@ export function ReceiptSidebar({
     generateReceiptSvg({
       weekStart,
       methodologyVersion,
-      catalogCheckedAt: CATALOG_CHECKED_AT,
+      catalogCheckedAt,
       fxRate,
       carrierLabel: CARRIER_LABELS[constraints.carrier],
       selectedBrandNames,
@@ -181,7 +183,7 @@ export function ReceiptSidebar({
               <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-[var(--ink-secondary)] tabular-nums">
                 <span>출처: GenRank.com ({weekStart} · v{methodologyVersion})</span>
                 <span>·</span>
-                <span>요금 {CATALOG_CHECKED_AT}</span>
+                <span>요금 {catalogCheckedAt}</span>
                 <span>·</span>
                 <span>1$≈{Math.round(fxRate).toLocaleString('ko-KR')}원</span>
               </div>

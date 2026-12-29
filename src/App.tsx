@@ -7,11 +7,12 @@ import { RouteAndSwapPanel } from './components/RouteAndSwapPanel';
 import { SubscriptionPicker } from './components/SubscriptionPicker';
 import {
   BRAND_BY_ID,
-  CATALOG_CHECKED_AT,
+  DEFAULT_CATALOG,
   DEFAULT_FX_RATE,
   GENRANK_DISCLAIMER,
   PRESETS,
 } from './engine/catalog';
+import { validateCatalogLedger } from './engine/catalogSchema';
 import { computeFlexibilityScores } from './engine/flexibility';
 import { optimizeBundle } from './engine/optimizer';
 import { parseShareQuery, serializeShareQuery } from './engine/shareState';
@@ -23,6 +24,7 @@ import {
   useScrollBottom,
 } from './hooks/useMotion';
 import type {
+  CatalogLedger,
   PresetDef,
   SnapshotData,
   SwapSuggestion,
@@ -157,6 +159,7 @@ export default function App() {
     initial.presetId,
   );
   const [snapshot, setSnapshot] = useState<SnapshotData | null>(null);
+  const [catalog, setCatalog] = useState<CatalogLedger>(DEFAULT_CATALOG);
   const [fxRate, setFxRate] = useState<number>(DEFAULT_FX_RATE);
   const [swapAppliedBanner, setSwapAppliedBanner] = useState<string | null>(
     null,
@@ -246,6 +249,26 @@ export default function App() {
     };
   }, []);
 
+  // Fetch /api/catalog once on mount (fast SWR, falls back cleanly to DEFAULT_CATALOG)
+  useEffect(() => {
+    let active = true;
+    fetch('/api/catalog')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('load'))))
+      .then((data: { ledger?: unknown }) => {
+        if (!active || !data?.ledger) return;
+        const checked = validateCatalogLedger(data.ledger);
+        if (checked.ok) {
+          setCatalog(checked.ledger);
+        }
+      })
+      .catch(() => {
+        // bundled DEFAULT_CATALOG stays active
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Auto-hide floating mini receipt dock when Section 04 is on screen
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
@@ -289,24 +312,29 @@ export default function App() {
   );
 
   const result = useMemo(
-    () => optimizeBundle(selectedBrandIds, effectiveConstraints),
-    [selectedBrandIds, effectiveConstraints],
+    () => optimizeBundle(selectedBrandIds, effectiveConstraints, catalog),
+    [selectedBrandIds, effectiveConstraints, catalog],
   );
 
   const swaps = useMemo(
     () =>
       snapshot
-        ? findSwapSuggestions(selectedBrandIds, effectiveConstraints, snapshot)
+        ? findSwapSuggestions(
+            selectedBrandIds,
+            effectiveConstraints,
+            snapshot,
+            catalog,
+          )
         : [],
-    [selectedBrandIds, effectiveConstraints, snapshot],
+    [selectedBrandIds, effectiveConstraints, snapshot, catalog],
   );
 
   const flexibilityScores = useMemo(
     () =>
       snapshot
-        ? computeFlexibilityScores(snapshot, effectiveConstraints)
+        ? computeFlexibilityScores(snapshot, effectiveConstraints, catalog)
         : [],
-    [snapshot, effectiveConstraints],
+    [snapshot, effectiveConstraints, catalog],
   );
 
   const flexMap = useMemo(
@@ -493,6 +521,8 @@ export default function App() {
           onReset={handleReset}
           filter={pickerFilter}
           onFilterChange={setPickerFilter}
+          brands={catalog.brands}
+          presets={catalog.presets}
         />
 
         <RouteAndSwapPanel
@@ -508,6 +538,7 @@ export default function App() {
           constraints={constraints}
           weekStart={weekStart}
           methodologyVersion={methodologyVersion}
+          catalogCheckedAt={catalog.catalogCheckedAt}
           fxRate={fxRate}
           checkedSteps={checkedSteps}
           onToggleStep={handleToggleStep}
@@ -606,7 +637,7 @@ export default function App() {
             </div>
             <div className="mt-1 tabular-nums">
               <strong className="text-[#1E1E1E]">출처: GenRank.com</strong> ({weekStart} · methodology v
-              {methodologyVersion}) · 공식 요금 확인 기준일: {CATALOG_CHECKED_AT}
+              {methodologyVersion}) · 공식 요금 확인 기준일: {catalog.catalogCheckedAt}
             </div>
           </div>
           <p className="max-w-lg text-[11px] leading-relaxed break-keep">

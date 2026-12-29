@@ -1,12 +1,13 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import express from 'express';
-import { BRAND_BY_ID } from '../src/engine/catalog';
+import { buildCatalogIndex } from '../src/engine/catalogSchema';
 import { computeFlexibilityScores } from '../src/engine/flexibility';
 import { generateBillingIcs } from '../src/engine/ics';
 import { optimizeBundle } from '../src/engine/optimizer';
 import { findSwapSuggestions } from '../src/engine/swap';
 import type { Carrier, UserConstraints } from '../src/engine/types';
+import { createCatalogStore } from './catalogStore';
 import { getUsdKrwRate } from './fx';
 import { createGenRankEditionStore } from './genrank';
 
@@ -14,6 +15,7 @@ const VALID_CARRIERS = new Set<Carrier>(['MVNO', 'SKT', 'KT', 'LGU']);
 
 export interface AppDependencies {
   editionStore?: ReturnType<typeof createGenRankEditionStore>;
+  catalogStore?: ReturnType<typeof createCatalogStore>;
   fxRateProvider?: () => Promise<number>;
 }
 
@@ -23,12 +25,14 @@ export function createApp(deps: AppDependencies = {}) {
   app.use(express.json({ limit: '128kb' }));
 
   const editionStore = deps.editionStore ?? createGenRankEditionStore();
+  const catalogStore = deps.catalogStore ?? createCatalogStore();
   const fxRateProvider = deps.fxRateProvider ?? (() => getUsdKrwRate());
 
   app.get('/api/health', async (_req, res) => {
     try {
-      const [edition, fxRate] = await Promise.all([
+      const [edition, catalog, fxRate] = await Promise.all([
         editionStore.getEdition(),
+        catalogStore.getCatalog(),
         fxRateProvider(),
       ]);
       res.json({
@@ -36,11 +40,29 @@ export function createApp(deps: AppDependencies = {}) {
         weekStart: edition.snapshot.weekStart,
         methodologyVersion: edition.snapshot.methodologyVersion,
         source: edition.source,
+        catalogCheckedAt: catalog.ledger.catalogCheckedAt,
+        catalogSource: catalog.source,
         fxRate,
         totalQuestions: edition.snapshot.totalQuestions,
       });
     } catch {
       res.status(503).json({ ok: false, error: 'Snapshot unavailable' });
+    }
+  });
+
+  app.get('/api/catalog', async (_req, res) => {
+    try {
+      const catalog = await catalogStore.getCatalog();
+      res.setHeader('Cache-Control', 'public, max-age=60');
+      res.json({
+        ledger: catalog.ledger,
+        source: catalog.source,
+        stale: catalog.stale,
+        lastRefreshedAt: catalog.lastRefreshedAt,
+        remoteConfigured: catalog.remoteConfigured,
+      });
+    } catch {
+      res.status(503).json({ error: 'Failed to load catalog data' });
     }
   });
 
@@ -75,23 +97,26 @@ export function createApp(deps: AppDependencies = {}) {
       return;
     }
 
-    const brandIds = Array.from(
-      new Set(
-        body.brandIds
-          .filter((id): id is string => typeof id === 'string')
-          .filter((id) => Boolean(BRAND_BY_ID[id])),
-      ),
-    );
-    if (brandIds.length === 0) {
-      res.status(400).json({ error: 'At least one valid brandId is required' });
-      return;
-    }
-
     try {
-      const [edition, fxRate] = await Promise.all([
+      const [edition, catalog, fxRate] = await Promise.all([
         editionStore.getEdition(),
+        catalogStore.getCatalog(),
         fxRateProvider(),
       ]);
+      const { brandById } = buildCatalogIndex(catalog.ledger);
+
+      const brandIds = Array.from(
+        new Set(
+          body.brandIds
+            .filter((id): id is string => typeof id === 'string')
+            .filter((id) => Boolean(brandById[id])),
+        ),
+      );
+      if (brandIds.length === 0) {
+        res.status(400).json({ error: 'At least one valid brandId is required' });
+        return;
+      }
+
       const rawConstraints = body.constraints ?? {};
       const rawCarrier = rawConstraints.carrier ?? 'MVNO';
       const carrier: Carrier = VALID_CARRIERS.has(rawCarrier)
@@ -165,19 +190,30 @@ export function createApp(deps: AppDependencies = {}) {
         uplusVip: rawConstraints.uplusVip ?? false,
       };
 
-      let swaps = findSwapSuggestions(brandIds, constraints, edition.snapshot);
+      let swaps = findSwapSuggestions(
+        brandIds,
+        constraints,
+        edition.snapshot,
+        catalog.ledger,
+      );
       let activeBrands = brandIds;
       if (body.applySwap && swaps.length > 0) {
         activeBrands = swaps[0].nextBrandIds;
       }
 
-      const result = optimizeBundle(activeBrands, constraints);
+      const result = optimizeBundle(activeBrands, constraints, catalog.ledger);
       if (body.applySwap) {
-        swaps = findSwapSuggestions(activeBrands, constraints, edition.snapshot);
+        swaps = findSwapSuggestions(
+          activeBrands,
+          constraints,
+          edition.snapshot,
+          catalog.ledger,
+        );
       }
       const flexibility = computeFlexibilityScores(
         edition.snapshot,
         constraints,
+        catalog.ledger,
       );
 
       res.json({
@@ -186,6 +222,7 @@ export function createApp(deps: AppDependencies = {}) {
         flexibility,
         audit: edition.snapshot.globalAudit,
         fxRate: constraints.fxRate,
+        catalogCheckedAt: catalog.ledger.catalogCheckedAt,
       });
     } catch {
       res.status(500).json({ error: 'Diagnosis failed' });

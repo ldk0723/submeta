@@ -1,6 +1,7 @@
-import { BRANDS, DEFAULT_FX_RATE } from './catalog';
+import { DEFAULT_CATALOG, DEFAULT_FX_RATE } from './catalog';
 import { getBrandDirectPriceKrw, optimizeBundle } from './optimizer';
 import type {
+  CatalogLedger,
   FlexibilityGrade,
   FlexibilityScore,
   SnapshotData,
@@ -23,7 +24,9 @@ function toGrade(score: number): FlexibilityGrade {
 export function computeFlexibilityScores(
   snapshot: SnapshotData,
   partialConstraints?: Partial<UserConstraints>,
+  catalog: CatalogLedger = DEFAULT_CATALOG,
 ): FlexibilityScore[] {
+  const brands = catalog.brands;
   const constraints: UserConstraints = {
     carrier: partialConstraints?.carrier ?? 'MVNO',
     allowAds: partialConstraints?.allowAds ?? true,
@@ -40,11 +43,11 @@ export function computeFlexibilityScores(
 
   // Precompute each category's AI #1 direct price
   const rank1DirectPriceByCategory = new Map<string, number>();
-  for (const brand of BRANDS) {
+  for (const brand of brands) {
     const cat = snapshot.categories[brand.genrankCategoryKey];
     const ranking = cat?.rankings.find((r) => r.rank === 1);
     if (ranking) {
-      const rank1Brand = BRANDS.find(
+      const rank1Brand = brands.find(
         (b) =>
           b.genrankCategoryKey === brand.genrankCategoryKey &&
           b.genrankSlug === ranking.slug,
@@ -52,13 +55,13 @@ export function computeFlexibilityScores(
       if (rank1Brand) {
         rank1DirectPriceByCategory.set(
           brand.genrankCategoryKey,
-          getBrandDirectPriceKrw(rank1Brand.id, constraints.fxRate),
+          getBrandDirectPriceKrw(rank1Brand.id, constraints.fxRate, catalog),
         );
       }
     }
   }
 
-  const scores: FlexibilityScore[] = BRANDS.map((brand) => {
+  const scores: FlexibilityScore[] = brands.map((brand) => {
     const cat = snapshot.categories[brand.genrankCategoryKey];
     const ranking = cat?.rankings.find((r) => r.slug === brand.genrankSlug);
     const rank = ranking?.rank ?? null;
@@ -81,8 +84,16 @@ export function computeFlexibilityScores(
     const consensusPts = Math.round((supportedModels / totalModels) * 14);
     const aiConsensusStability = Math.min(20, consensusPts + stabilityPts);
 
-    const directPriceKrw = getBrandDirectPriceKrw(brand.id, constraints.fxRate);
-    const bestPriceKrw = optimizeBundle([brand.id], constraints).optimalTotalKrw;
+    const directPriceKrw = getBrandDirectPriceKrw(
+      brand.id,
+      constraints.fxRate,
+      catalog,
+    );
+    const bestPriceKrw = optimizeBundle(
+      [brand.id],
+      constraints,
+      catalog,
+    ).optimalTotalKrw;
     const categoryRank1Ref =
       rank1DirectPriceByCategory.get(brand.genrankCategoryKey) ??
       directPriceKrw;

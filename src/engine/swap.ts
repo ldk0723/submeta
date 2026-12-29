@@ -1,16 +1,20 @@
-import { BRANDS, BRAND_BY_ID } from './catalog';
+import { DEFAULT_CATALOG } from './catalog';
+import { buildCatalogIndex } from './catalogSchema';
 import { optimizeBundle } from './optimizer';
 import type {
+  BrandDef,
+  CatalogLedger,
   SnapshotData,
   SwapSuggestion,
   UserConstraints,
 } from './types';
 
 function getBrandIdBySlug(
+  brands: BrandDef[],
   categoryKey: string,
   slug: string,
 ): string | undefined {
-  return BRANDS.find(
+  return brands.find(
     (b) => b.genrankCategoryKey === categoryKey && b.genrankSlug === slug,
   )?.id;
 }
@@ -44,18 +48,20 @@ export function findSwapSuggestions(
   brandIds: string[],
   constraints: UserConstraints,
   snapshot: SnapshotData,
+  catalog: CatalogLedger = DEFAULT_CATALOG,
 ): SwapSuggestion[] {
+  const { brandById } = buildCatalogIndex(catalog);
   const selected = Array.from(
-    new Set(brandIds.filter((id) => Boolean(BRAND_BY_ID[id]))),
+    new Set(brandIds.filter((id) => Boolean(brandById[id]))),
   );
   if (selected.length === 0) return [];
 
-  const baseline = optimizeBundle(selected, constraints);
+  const baseline = optimizeBundle(selected, constraints, catalog);
   const suggestions: SwapSuggestion[] = [];
   const seenPairs = new Set<string>();
 
   for (const fromId of selected) {
-    const fromBrand = BRAND_BY_ID[fromId];
+    const fromBrand = brandById[fromId];
     if (!fromBrand) continue;
 
     const cat = snapshot.categories[fromBrand.genrankCategoryKey];
@@ -91,6 +97,7 @@ export function findSwapSuggestions(
       if (toRank > 5) continue;
 
       const toBrandId = getBrandIdBySlug(
+        catalog.brands,
         fromBrand.genrankCategoryKey,
         toNode.slug,
       );
@@ -105,12 +112,12 @@ export function findSwapSuggestions(
       const nextBrandIds = selected.map((id) =>
         id === fromId ? toBrandId : id,
       );
-      const after = optimizeBundle(nextBrandIds, constraints);
+      const after = optimizeBundle(nextBrandIds, constraints, catalog);
       const extraSavingsKrw =
         baseline.optimalTotalKrw - after.optimalTotalKrw;
       if (extraSavingsKrw <= 0) continue;
 
-      const toBrand = BRAND_BY_ID[toBrandId];
+      const toBrand = brandById[toBrandId];
       const toMatrix = getModelSupport(
         snapshot,
         fromBrand.genrankCategoryKey,

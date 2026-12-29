@@ -8,6 +8,7 @@ import {
 import { useSlidingIndicator } from '../hooks/useMotion';
 import { ScrollRevealSection } from './ScrollRevealSection';
 import type {
+  BrandDef,
   Carrier,
   FlexibilityScore,
   PresetDef,
@@ -26,6 +27,8 @@ interface SubscriptionPickerProps {
   onReset: () => void;
   filter?: 'all' | UiCategory;
   onFilterChange?: (next: 'all' | UiCategory) => void;
+  brands?: BrandDef[];
+  presets?: PresetDef[];
 }
 
 const FILTER_TABS: Array<{ key: 'all' | UiCategory; label: string }> = [
@@ -58,6 +61,8 @@ export function SubscriptionPicker({
   onReset,
   filter: controlledFilter,
   onFilterChange,
+  brands = BRANDS,
+  presets = PRESETS,
 }: SubscriptionPickerProps) {
   const [internalFilter, setInternalFilter] = useState<'all' | UiCategory>('all');
   const activeFilter = controlledFilter ?? internalFilter;
@@ -76,8 +81,8 @@ export function SubscriptionPicker({
 
   const visibleBrands =
     activeFilter === 'all'
-      ? BRANDS
-      : BRANDS.filter((b) => b.uiCategory === activeFilter);
+      ? brands
+      : brands.filter((b) => b.uiCategory === activeFilter);
 
   const toggleOwned = (id: string) => {
     const exists = constraints.ownedMemberships.includes(id);
@@ -99,7 +104,7 @@ export function SubscriptionPicker({
         <span className="font-mono-label mr-1 shrink-0 text-[10px] font-bold text-[var(--ink-secondary)]">
           PRESET
         </span>
-        {PRESETS.map((preset) => {
+        {presets.map((preset) => {
           const active = activePresetId === preset.id;
           return (
             <button

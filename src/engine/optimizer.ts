@@ -1,13 +1,12 @@
 import {
-  ADVISORY_CARDS,
-  BRANDS,
-  BRAND_BY_ID,
+  DEFAULT_CATALOG,
   DEFAULT_FX_RATE,
-  MVNO_GUIDE_MAP,
-  OFFERS,
   calcDynamicKrw,
 } from './catalog';
+import { buildCatalogIndex } from './catalogSchema';
 import type {
+  BrandDef,
+  CatalogLedger,
   IosWarning,
   MvnoTip,
   OfferDef,
@@ -135,6 +134,8 @@ function solveSubsetExact(
   constraints: UserConstraints,
   allOffers: OfferDef[],
   referenceDate: string,
+  brandById: Record<string, BrandDef>,
+  catalogCheckedAt: string,
 ): ResolvedOffer[] {
   const n = brandIds.length;
   if (n === 0) return [];
@@ -290,7 +291,7 @@ function solveSubsetExact(
   if (!best) {
     // Graceful fallback: map uncovered brands to direct baseline prices
     return brandIds.map((id) => {
-      const b = BRAND_BY_ID[id];
+      const b = brandById[id];
       const fxRate = constraints.fxRate ?? DEFAULT_FX_RATE;
       const priceKrw =
         b?.usdPrice !== undefined
@@ -309,7 +310,7 @@ function solveSubsetExact(
           requiresAnnual: false,
           requiresStudent: false,
           sourceUrl: b?.officialUrl ?? 'https://www.genrank.com/',
-          checkedAt: '2026-12-28',
+          checkedAt: catalogCheckedAt,
           steps: [`${b?.name ?? id} 공식 웹에서 가입`],
         },
         effectivePriceKrw: priceKrw,
@@ -334,8 +335,10 @@ function solveSubsetExact(
 export function getBrandDirectPriceKrw(
   brandId: string,
   fxRate = DEFAULT_FX_RATE,
+  catalog: CatalogLedger = DEFAULT_CATALOG,
 ): number {
-  const b = BRAND_BY_ID[brandId];
+  const { brandById } = buildCatalogIndex(catalog);
+  const b = brandById[brandId];
   if (!b) return 0;
   if (b.usdPrice !== undefined) {
     return calcDynamicKrw(b.usdPrice, fxRate);
@@ -346,16 +349,24 @@ export function getBrandDirectPriceKrw(
 export function optimizeBundle(
   rawBrandIds: string[],
   constraints: UserConstraints,
-  offers: OfferDef[] = OFFERS,
+  catalogOrOffers: CatalogLedger | OfferDef[] = DEFAULT_CATALOG,
 ): OptimizeResult {
+  const catalog = Array.isArray(catalogOrOffers)
+    ? DEFAULT_CATALOG
+    : catalogOrOffers;
+  const offers = Array.isArray(catalogOrOffers)
+    ? catalogOrOffers
+    : catalog.offers;
+  const { brandById } = buildCatalogIndex(catalog);
+
   const brandIds = Array.from(
-    new Set(rawBrandIds.filter((id) => Boolean(BRAND_BY_ID[id]))),
+    new Set(rawBrandIds.filter((id) => Boolean(brandById[id]))),
   );
   const referenceDate = constraints.referenceDate ?? getTodayIso();
   const fxRate = constraints.fxRate ?? DEFAULT_FX_RATE;
 
   const directTotalKrw = brandIds.reduce(
-    (sum, id) => sum + getBrandDirectPriceKrw(id, fxRate),
+    (sum, id) => sum + getBrandDirectPriceKrw(id, fxRate, catalog),
     0,
   );
 
@@ -363,7 +374,14 @@ export function optimizeBundle(
   // so the exact bitmask DP stays fast and never OOMs.
   let chosenOffers: ResolvedOffer[];
   if (brandIds.length <= 14) {
-    chosenOffers = solveSubsetExact(brandIds, constraints, offers, referenceDate);
+    chosenOffers = solveSubsetExact(
+      brandIds,
+      constraints,
+      offers,
+      referenceDate,
+      brandById,
+      catalog.catalogCheckedAt,
+    );
   } else {
     const clusterA = new Set([
       'netflix',
@@ -382,8 +400,22 @@ export function optimizeBundle(
     const group1 = brandIds.filter((id) => clusterA.has(id));
     const group2 = brandIds.filter((id) => !clusterA.has(id));
     chosenOffers = [
-      ...solveSubsetExact(group1, constraints, offers, referenceDate),
-      ...solveSubsetExact(group2, constraints, offers, referenceDate),
+      ...solveSubsetExact(
+        group1,
+        constraints,
+        offers,
+        referenceDate,
+        brandById,
+        catalog.catalogCheckedAt,
+      ),
+      ...solveSubsetExact(
+        group2,
+        constraints,
+        offers,
+        referenceDate,
+        brandById,
+        catalog.catalogCheckedAt,
+      ),
     ];
   }
 
@@ -394,11 +426,11 @@ export function optimizeBundle(
 
   // AI #1 baseline: compare selected items against the top-ranked brand price in each selected category
   const aiRank1TotalKrw = brandIds.reduce((sum, id) => {
-    const brand = BRAND_BY_ID[id];
+    const brand = brandById[id];
     if (!brand) return sum;
     const rank1Id = AI_RANK1_BY_CATEGORY[brand.uiCategory];
-    const rank1Price = getBrandDirectPriceKrw(rank1Id, fxRate);
-    return sum + Math.max(getBrandDirectPriceKrw(id, fxRate), rank1Price);
+    const rank1Price = getBrandDirectPriceKrw(rank1Id, fxRate, catalog);
+    return sum + Math.max(getBrandDirectPriceKrw(id, fxRate, catalog), rank1Price);
   }, 0);
 
   const savingsVsDirectKrw = directTotalKrw - optimalTotalKrw;
@@ -413,7 +445,7 @@ export function optimizeBundle(
   const steps: OptimizeResult['steps'] = [];
   let order = 1;
   for (const id of brandIds) {
-    const b = BRAND_BY_ID[id];
+    const b = brandById[id];
     if (!b) continue;
     steps.push({
       order: order++,
@@ -444,7 +476,7 @@ export function optimizeBundle(
   const hasOtherMusic = brandIds.some((id) => OTHER_MUSIC_BRANDS.has(id));
   if (hasYtPremium && hasOtherMusic) {
     const suggestedPriceKrw = constraints.carrier === 'KT' ? 8000 : 8500;
-    const ytDirect = getBrandDirectPriceKrw('youtube-premium', fxRate);
+    const ytDirect = getBrandDirectPriceKrw('youtube-premium', fxRate, catalog);
     youtubeLiteTip = {
       suggestedPriceKrw,
       monthlySavingsKrw: ytDirect - suggestedPriceKrw,
@@ -476,9 +508,9 @@ export function optimizeBundle(
   // iOS in-app fee warnings
   const iosWarnings: IosWarning[] = [];
   for (const id of brandIds) {
-    const b = BRAND_BY_ID[id];
+    const b = brandById[id];
     if (!b || !b.iosPriceKrw) continue;
-    const webPriceKrw = getBrandDirectPriceKrw(id, fxRate);
+    const webPriceKrw = getBrandDirectPriceKrw(id, fxRate, catalog);
     if (b.iosPriceKrw > webPriceKrw) {
       iosWarnings.push({
         brandId: id,
@@ -494,7 +526,7 @@ export function optimizeBundle(
   const mvnoTips: MvnoTip[] = [];
   if (constraints.carrier === 'MVNO') {
     for (const id of brandIds) {
-      const guide = MVNO_GUIDE_MAP[id];
+      const guide = catalog.mvnoGuides[id];
       if (guide) {
         mvnoTips.push({ brandId: id, ...guide });
       }
@@ -502,20 +534,17 @@ export function optimizeBundle(
   }
 
   // Filter active 2026 secondary-discount cards matching selected categories
-  const selectedCats = new Set(brandIds.map((id) => BRAND_BY_ID[id]?.uiCategory));
+  const selectedCats = new Set(brandIds.map((id) => brandById[id]?.uiCategory));
   const needsAi = selectedCats.has('ai');
   const needsOttOrOther =
     selectedCats.has('ott') ||
     selectedCats.has('music') ||
     selectedCats.has('membership');
-  const advisoryCards = ADVISORY_CARDS.filter((card) => {
+  const advisoryCards = catalog.advisoryCards.filter((card) => {
     if (card.category === 'both') return needsAi || needsOttOrOther;
     if (card.category === 'ai') return needsAi;
     return needsOttOrOther;
   });
-
-  // Sort BRANDS import usage to prevent unused lint notice
-  void BRANDS;
 
   return {
     selectedBrandIds: brandIds,
