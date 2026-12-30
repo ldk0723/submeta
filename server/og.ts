@@ -1,0 +1,376 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { Resvg } from '@resvg/resvg-js';
+import {
+  computeAiModelProfiles,
+  extractGenRankDiscoveries,
+} from '../src/engine/aiTax';
+import { getBrandDirectPriceKrw, optimizeBundle } from '../src/engine/optimizer';
+import type {
+  CatalogLedger,
+  GenRankCategoryKey,
+  SnapshotCategoryData,
+  SnapshotData,
+  SnapshotQuestion,
+  UserConstraints,
+} from '../src/engine/types';
+import type { ToolKey } from '../src/router';
+
+export type OgKind = 'home' | 'brand' | 'category' | 'question' | 'tool';
+
+export interface OgPayload {
+  eyebrow: string;
+  title: string;
+  metric: string;
+  metricSub: string;
+  footerLine: string;
+}
+
+const VALID_TOOLS = new Set<ToolKey>(['budget', 'benefits', 'split']);
+
+const TOOL_TITLES: Record<ToolKey, { eyebrow: string; title: string }> = {
+  budget: {
+    eyebrow: '보조 도구 · 예산 탐색',
+    title: '월 예산별 공식 구독 조합 탐색기',
+  },
+  benefits: {
+    eyebrow: '보조 도구 · 혜택 대조',
+    title: '통신사·멤버십 숨은 혜택 대조표',
+  },
+  split: {
+    eyebrow: '보조 도구 · 정산 계산',
+    title: '가족·공식 추가회원 정산 계산기',
+  },
+};
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function formatKrw(amount: number): string {
+  return `${Math.round(amount).toLocaleString('ko-KR')}원`;
+}
+
+function buildDefaultConstraints(
+  fxRate: number,
+  referenceDate: string,
+): UserConstraints {
+  return {
+    carrier: 'MVNO',
+    allowAds: true,
+    allowContract: false,
+    allowAnnual: false,
+    isStudent: false,
+    ownedMemberships: [],
+    referenceDate,
+    fxRate,
+    uplusVip: false,
+  };
+}
+
+function estimateDisplayWidth(text: string): number {
+  let width = 0;
+  for (const ch of text) {
+    width += ch.charCodeAt(0) > 127 ? 1.8 : 1;
+  }
+  return width;
+}
+
+function wrapTitleLines(title: string, maxUnits = 34): string[] {
+  if (estimateDisplayWidth(title) <= maxUnits) {
+    return [title];
+  }
+
+  const words = title.split(/\s+/).filter(Boolean);
+  if (words.length <= 1) {
+    return [title];
+  }
+
+  const lines: string[] = [];
+  let current = '';
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (current && estimateDisplayWidth(candidate) > maxUnits) {
+      lines.push(current);
+      if (lines.length === 2) {
+        return lines;
+      }
+      current = word;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) {
+    lines.push(current);
+  }
+  return lines.slice(0, 2);
+}
+
+function findQuestion(
+  snapshot: SnapshotData,
+  slug: string,
+): { category: SnapshotCategoryData; question: SnapshotQuestion } | null {
+  for (const category of Object.values(snapshot.categories)) {
+    const question = category.questions.find((q) => q.slug === slug);
+    if (question) return { category, question };
+  }
+  return null;
+}
+
+function resolveFontFiles(explicitFiles?: string[]): string[] {
+  const candidates = explicitFiles ?? [
+    path.resolve(process.cwd(), 'server/assets/og-font.otf'),
+    path.resolve(process.cwd(), 'server/assets/og-font.ttf'),
+    '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
+    '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',
+  ];
+  return candidates.filter((filePath) => fs.existsSync(filePath));
+}
+
+function buildOgPayload(args: {
+  kind: OgKind;
+  slug?: string;
+  snapshot: SnapshotData;
+  catalog: CatalogLedger;
+  fxRate: number;
+  referenceDate: string;
+}): OgPayload | null {
+  const { kind, slug, snapshot, catalog, fxRate, referenceDate } = args;
+  const constraints = buildDefaultConstraints(fxRate, referenceDate);
+  const footerLine = `출처: GenRank.com · 측정 주 ${snapshot.weekStart} · 환율 ${Math.round(fxRate).toLocaleString('ko-KR')}원/$`;
+
+  if (kind === 'home') {
+    const consensus = computeAiModelProfiles(
+      snapshot,
+      constraints,
+      catalog,
+    )[0];
+    const discoveries = extractGenRankDiscoveries(
+      snapshot,
+      constraints,
+      catalog,
+    );
+    return {
+      eyebrow: `AI 추천세 주간 감사 · 질문 ${snapshot.totalQuestions}개`,
+      title: 'AI 1위 4분야 구독, 공식 경로로 얼마까지 줄까?',
+      metric: `월 -${formatKrw(consensus.monthlyAiTaxKrw)}`,
+      metricSub: `직구독 ${formatKrw(consensus.directTotalKrw)} → 공식 최저 ${formatKrw(consensus.optimalResult.optimalTotalKrw)} · 공식 언급 ${discoveries.nonMembershipAudit.officialRatePct}%`,
+      footerLine,
+    };
+  }
+
+  if (!slug) {
+    return null;
+  }
+
+  if (kind === 'brand') {
+    const brand = catalog.brands.find((b) => b.id === slug);
+    if (!brand) return null;
+    const category = snapshot.categories[brand.genrankCategoryKey];
+    const ranking = category?.rankings.find(
+      (r) => r.slug === brand.genrankSlug,
+    );
+    const directPriceKrw = getBrandDirectPriceKrw(brand.id, fxRate, catalog);
+    const optimized = optimizeBundle(
+      [brand.id],
+      constraints,
+      catalog,
+      snapshot,
+    );
+    const optimalPriceKrw = optimized.optimalTotalKrw;
+    const savingsKrw = Math.max(0, directPriceKrw - optimalPriceKrw);
+    const rankLabel = ranking ? `AI #${ranking.rank}` : 'AI 집계';
+
+    const iosSuffix =
+      brand.iosPriceKrw && brand.iosPriceKrw > directPriceKrw
+        ? ` · iOS 인앱 +${formatKrw(brand.iosPriceKrw - directPriceKrw)}`
+        : '';
+
+    return {
+      eyebrow: `${category?.nameKo ?? brand.uiCategory} · ${rankLabel}`,
+      title: `${brand.name} 공식 최저 결제 경로`,
+      metric:
+        savingsKrw > 0
+          ? `월 -${formatKrw(savingsKrw)}`
+          : formatKrw(optimalPriceKrw),
+      metricSub: `직구독 ${formatKrw(directPriceKrw)} → 공식 최저 ${formatKrw(optimalPriceKrw)}${iosSuffix}`,
+      footerLine,
+    };
+  }
+
+  if (kind === 'category') {
+    if (!Object.prototype.hasOwnProperty.call(snapshot.categories, slug)) {
+      return null;
+    }
+    const category = snapshot.categories[slug as GenRankCategoryKey];
+    let totalResponses = 0;
+    let officialMentions = 0;
+    for (const q of category.questions) {
+      if (!q.audit || q.audit.totalResponses <= 0) continue;
+      totalResponses += q.audit.totalResponses;
+      officialMentions += q.audit.officialRouteMentions;
+    }
+    const ratePct =
+      totalResponses > 0
+        ? Math.round((officialMentions / totalResponses) * 1000) / 10
+        : 0;
+    const top1Name = category.rankings[0]?.name ?? '상위 브랜드';
+
+    return {
+      eyebrow: `분야 감사 · 질문 ${category.questionsTotal}개`,
+      title: `${category.nameKo} AI 추천 순위`,
+      metric:
+        totalResponses > 0
+          ? `공식 언급 ${ratePct}%`
+          : `상위 ${category.rankings.length}개 순위`,
+      metricSub:
+        totalResponses > 0
+          ? `1위 ${top1Name} · 감사 응답 ${totalResponses}건 중 ${officialMentions}건`
+          : `1위 ${top1Name} · 주간 모델 지지 비교`,
+      footerLine,
+    };
+  }
+
+  if (kind === 'question') {
+    const found = findQuestion(snapshot, slug);
+    if (!found) return null;
+    const { category, question } = found;
+    const audit = question.audit;
+
+    return {
+      eyebrow: `${category.nameKo} · 질문 감사`,
+      title: question.text,
+      metric:
+        audit && audit.totalResponses > 0
+          ? `공식 언급 ${audit.officialRouteRatePct}%`
+          : `점수 ${question.score}`,
+      metricSub:
+        audit && audit.totalResponses > 0
+          ? `응답 ${audit.totalResponses}건 · 가격 언급 ${audit.priceMentionRatePct}% · 인앱 경고 ${audit.inAppWarningRatePct}%`
+          : `${question.weeks_measured}주차 측정 · 공식 할인 경로 대조`,
+      footerLine,
+    };
+  }
+
+  if (kind === 'tool') {
+    if (!VALID_TOOLS.has(slug as ToolKey)) return null;
+    const tool = slug as ToolKey;
+    const info = TOOL_TITLES[tool];
+    const consensus = computeAiModelProfiles(
+      snapshot,
+      constraints,
+      catalog,
+    )[0];
+
+    return {
+      eyebrow: info.eyebrow,
+      title: info.title,
+      metric: `공식 경로 ${catalog.offers.length}개`,
+      metricSub: `브랜드 ${catalog.brands.length}종 · AI 1위 조합 최저 ${formatKrw(consensus.optimalResult.optimalTotalKrw)}`,
+      footerLine,
+    };
+  }
+
+  return null;
+}
+
+export function buildOgSvg(payload: OgPayload): string {
+  const fontFamily = 'Noto Sans CJK KR, Noto Sans KR, sans-serif';
+  const titleLines = wrapTitleLines(payload.title);
+  const titleSize = titleLines.length > 1 ? 46 : 52;
+  const titleBlock = titleLines
+    .map(
+      (line, index) =>
+        `<tspan x="100" dy="${index === 0 ? 0 : 62}">${escapeXml(line)}</tspan>`,
+    )
+    .join('');
+
+  const metricBoxY = titleLines.length > 1 ? 336 : 316;
+  const metricTextY = metricBoxY + 72;
+  const metricSubY = metricBoxY + 114;
+
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">',
+    '  <rect width="1200" height="630" fill="#EFECE7" />',
+    '  <rect x="44" y="40" width="1112" height="550" fill="#F7F3EC" stroke="#DCD5C9" stroke-width="2" />',
+    '  <rect x="44" y="40" width="1112" height="8" fill="#191715" />',
+    '  <rect x="100" y="96" width="38" height="38" fill="#F4F0E8" stroke="#191715" stroke-width="2" />',
+    '  <rect x="128" y="124" width="7" height="7" fill="#C43A24" />',
+    `  <text x="119" y="124" text-anchor="middle" font-family="${fontFamily}" font-size="24" font-weight="700" fill="#191715">S</text>`,
+    `  <text x="152" y="125" font-family="${fontFamily}" font-size="26" font-weight="700" fill="#191715">구독메타</text>`,
+    `  <text x="1100" y="124" text-anchor="end" font-family="${fontFamily}" font-size="20" font-weight="500" fill="#59534B">${escapeXml(payload.eyebrow)}</text>`,
+    '  <line x1="100" y1="158" x2="1100" y2="158" stroke="#DCD5C9" stroke-width="2" />',
+    `  <text x="100" y="236" font-family="${fontFamily}" font-size="${titleSize}" font-weight="700" fill="#191715">${titleBlock}</text>`,
+    `  <rect x="100" y="${metricBoxY}" width="1000" height="142" fill="#FAEAE7" stroke="#C43A24" stroke-width="2" />`,
+    `  <text x="132" y="${metricTextY}" font-family="${fontFamily}" font-size="58" font-weight="700" fill="#C43A24">${escapeXml(payload.metric)}</text>`,
+    `  <text x="132" y="${metricSubY}" font-family="${fontFamily}" font-size="24" font-weight="500" fill="#146B4A">${escapeXml(payload.metricSub)}</text>`,
+    '  <line x1="100" y1="518" x2="1100" y2="518" stroke="#DCD5C9" stroke-width="1.5" />',
+    `  <text x="100" y="556" font-family="${fontFamily}" font-size="20" font-weight="500" fill="#59534B">${escapeXml(payload.footerLine)}</text>`,
+    '</svg>',
+  ].join('\n');
+}
+
+export function createOgRenderer(options?: {
+  fontFiles?: string[];
+  maxCacheEntries?: number;
+}): {
+  renderPng(args: {
+    kind: OgKind;
+    slug?: string;
+    snapshot: SnapshotData;
+    catalog: CatalogLedger;
+    fxRate: number;
+    referenceDate: string;
+  }): Buffer | null;
+} {
+  const maxCacheEntries = options?.maxCacheEntries ?? 100;
+  const fontFiles = resolveFontFiles(options?.fontFiles);
+  const hasNotoCjk = fontFiles.some((f) => f.includes('NotoSansCJK'));
+  const cache = new Map<string, Buffer>();
+
+  return {
+    renderPng(args) {
+      const { kind, slug, snapshot, fxRate } = args;
+      const cacheKey = `${kind}:${slug ?? 'home'}:${snapshot.weekStart}:${Math.round(fxRate / 10) * 10}`;
+      const cached = cache.get(cacheKey);
+      if (cached) {
+        cache.delete(cacheKey);
+        cache.set(cacheKey, cached);
+        return cached;
+      }
+
+      const payload = buildOgPayload(args);
+      if (!payload) {
+        return null;
+      }
+
+      const svg = buildOgSvg(payload);
+      const resvg = new Resvg(svg, {
+        fitTo: { mode: 'width', value: 1200 },
+        font: {
+          fontFiles,
+          loadSystemFonts: true,
+          ...(hasNotoCjk ? { defaultFontFamily: 'Noto Sans CJK KR' } : {}),
+        },
+      });
+      const pngBuffer = Buffer.from(resvg.render().asPng());
+
+      if (maxCacheEntries > 0) {
+        if (cache.size >= maxCacheEntries) {
+          const oldestKey = cache.keys().next().value;
+          if (oldestKey !== undefined) {
+            cache.delete(oldestKey);
+          }
+        }
+        cache.set(cacheKey, pngBuffer);
+      }
+
+      return pngBuffer;
+    },
+  };
+}
