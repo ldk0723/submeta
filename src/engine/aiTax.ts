@@ -299,20 +299,7 @@ export function computeAiModelProfiles(
     if (pick) consensusPicks.push(pick);
   }
 
-  const profiles: AiModelProfile[] = [
-    buildProfile(
-      {
-        id: 'consensus',
-        label: '6모델 통합 1위',
-        modelId: null,
-        picks: consensusPicks,
-      },
-      snapshot,
-      constraints,
-      catalog,
-    ),
-  ];
-
+  const surfaceProfiles: AiModelProfile[] = [];
   const surfaceIds = collectSurfaceIds(snapshot, catalog);
   for (const modelId of surfaceIds) {
     const picks: AiModelPick[] = [];
@@ -372,7 +359,7 @@ export function computeAiModelProfiles(
     }
 
     if (picks.length === 0) continue;
-    profiles.push(
+    surfaceProfiles.push(
       buildProfile(
         {
           id: modelId,
@@ -387,7 +374,23 @@ export function computeAiModelProfiles(
     );
   }
 
-  return profiles;
+  const activeSurfaceCount = surfaceProfiles.length;
+  const consensusLabel =
+    activeSurfaceCount > 0 ? `${activeSurfaceCount}모델 통합 1위` : '통합 1위';
+
+  const consensusProfile = buildProfile(
+    {
+      id: 'consensus',
+      label: consensusLabel,
+      modelId: null,
+      picks: consensusPicks,
+    },
+    snapshot,
+    constraints,
+    catalog,
+  );
+
+  return [consensusProfile, ...surfaceProfiles];
 }
 
 export function extractGenRankDiscoveries(
