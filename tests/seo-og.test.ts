@@ -481,4 +481,23 @@ describe('SEO meta, sitemap, robots.txt, and dynamic OG PNG renderer', () => {
       }),
     ).toBeNull();
   });
+
+  it('renders Korean home OG PNG using only bundled server/assets/og-font.otf without system fonts', () => {
+    const renderer = createOgRenderer({
+      fontFiles: [path.resolve(process.cwd(), 'server/assets/og-font.otf')],
+      loadSystemFonts: false,
+    });
+    const png = renderer.renderPng({
+      kind: 'home',
+      snapshot,
+      catalog,
+      fxRate,
+      referenceDate,
+    });
+    expect(png).not.toBeNull();
+    expect(png!.subarray(0, 8).equals(PNG_MAGIC)).toBe(true);
+    expect(png!.readUInt32BE(16)).toBe(1200);
+    expect(png!.readUInt32BE(20)).toBe(630);
+    expect(png!.length).toBeGreaterThan(15000);
+  });
 });

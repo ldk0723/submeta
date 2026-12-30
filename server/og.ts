@@ -305,7 +305,7 @@ function buildOgPayload(args: {
 }
 
 export function buildOgSvg(payload: OgPayload): string {
-  const fontFamily = 'Noto Sans CJK KR, Noto Sans KR, sans-serif';
+  const fontFamily = 'Pretendard, Noto Sans CJK KR, Noto Sans KR, sans-serif';
   const titleLines = wrapTitleLines(payload.title);
   const titleSize = titleLines.length > 1 ? 46 : 52;
   const titleBlock = titleLines
@@ -343,6 +343,7 @@ export function buildOgSvg(payload: OgPayload): string {
 export function createOgRenderer(options?: {
   fontFiles?: string[];
   maxCacheEntries?: number;
+  loadSystemFonts?: boolean;
 }): {
   renderPng(args: {
     kind: OgKind;
@@ -354,8 +355,17 @@ export function createOgRenderer(options?: {
   }): Buffer | null;
 } {
   const maxCacheEntries = options?.maxCacheEntries ?? 100;
+  const loadSystemFonts = options?.loadSystemFonts ?? true;
   const fontFiles = resolveFontFiles(options?.fontFiles);
+  const hasBundledFont = fontFiles.some(
+    (f) => f.endsWith('og-font.otf') || f.endsWith('og-font.ttf'),
+  );
   const hasNotoCjk = fontFiles.some((f) => f.includes('NotoSansCJK'));
+  const defaultFontFamily = hasBundledFont
+    ? 'Pretendard'
+    : hasNotoCjk
+      ? 'Noto Sans CJK KR'
+      : undefined;
   const cache = new Map<string, Buffer>();
 
   return {
@@ -379,8 +389,8 @@ export function createOgRenderer(options?: {
         fitTo: { mode: 'width', value: 1200 },
         font: {
           fontFiles,
-          loadSystemFonts: true,
-          ...(hasNotoCjk ? { defaultFontFamily: 'Noto Sans CJK KR' } : {}),
+          loadSystemFonts,
+          ...(defaultFontFamily ? { defaultFontFamily } : {}),
         },
       });
       const pngBuffer = Buffer.from(resvg.render().asPng());

@@ -95,7 +95,7 @@
 - `dist/server/entry-server.js` — Vite SSR 렌더러(`renderApp`)
 - `dist-server/index.mjs` — esbuild로 번들된 Express SSR 서버 진입점
 
-> 최소 컨테이너 이미지 배포 시 동적 OG PNG 한글 렌더링을 위해 시스템에 `fonts-noto-cjk` 패키지를 설치하세요 (`server/og.ts`가 시스템 Noto CJK 폰트로 폴백합니다).
+> 동적 OG PNG(`/og.png`, `/og/:kind/:slug.png`)는 번들된 SIL OFL 1.1 한글 폰트(`server/assets/og-font.otf`, Pretendard Bold)를 최우선으로 사용하므로 별도 시스템 폰트가 없는 최소 컨테이너에서도 한글이 깨지지 않습니다(누락 시 시스템 `NotoSansCJK` 폰트로 폴백).
 
 ```bash
 # 의존성 설치 (npm 또는 bun)
