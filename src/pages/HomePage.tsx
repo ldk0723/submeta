@@ -220,7 +220,7 @@ export function HomePage({
 
         <aside
           aria-label="절약 영수증 사이드바"
-          className="min-w-0 lg:sticky lg:top-20"
+          className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100svh-5.5rem)] lg:overflow-y-auto lg:pr-1"
         >
           <ReceiptSidebar
             layout="sidebar"

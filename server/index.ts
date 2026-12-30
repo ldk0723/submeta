@@ -319,7 +319,11 @@ export function createApp(deps: AppDependencies = {}) {
       res.setHeader('Content-Type', 'application/xml; charset=utf-8');
       res.setHeader('Cache-Control', 'public, max-age=300');
       res.send(buildSitemapXml(origin, edition.snapshot, catalog.ledger));
-    } catch {
+    } catch (err) {
+      console.error(
+        '[submeta] sitemap generation failed:',
+        err instanceof Error ? err.message : 'unknown error',
+      );
       res.status(503).send('Sitemap unavailable');
     }
   });
@@ -346,7 +350,11 @@ export function createApp(deps: AppDependencies = {}) {
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('Cache-Control', 'public, max-age=3600');
       res.send(png);
-    } catch {
+    } catch (err) {
+      console.error(
+        '[submeta] og.png generation failed:',
+        err instanceof Error ? err.message : 'unknown error',
+      );
       res.status(500).send('OG image generation failed');
     }
   });
@@ -394,7 +402,11 @@ export function createApp(deps: AppDependencies = {}) {
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('Cache-Control', 'public, max-age=3600');
       res.send(png);
-    } catch {
+    } catch (err) {
+      console.error(
+        '[submeta] dynamic og image generation failed:',
+        err instanceof Error ? err.message : 'unknown error',
+      );
       res.status(500).send('OG image generation failed');
     }
   });
@@ -421,6 +433,13 @@ export function createApp(deps: AppDependencies = {}) {
     cachedRenderer = mod.renderApp;
     return cachedRenderer;
   }
+
+  // Redirect direct /index.html requests to / so raw SSR template is never served
+  app.get('/index.html', (req, res) => {
+    const queryIndex = req.originalUrl.indexOf('?');
+    const search = queryIndex >= 0 ? req.originalUrl.slice(queryIndex) : '';
+    res.redirect(301, `/${search}`);
+  });
 
   // Never let express.static serve raw index.html for GET /
   app.use(express.static(clientDistDir, { index: false }));
@@ -512,7 +531,11 @@ export function createApp(deps: AppDependencies = {}) {
         status === 200 ? 'public, max-age=60, s-maxage=300' : 'no-store',
       );
       res.send(html);
-    } catch {
+    } catch (err) {
+      console.error(
+        '[submeta] SSR rendering failed:',
+        err instanceof Error ? err.message : 'unknown error',
+      );
       res.status(500).send('Server rendering failed');
     }
   });

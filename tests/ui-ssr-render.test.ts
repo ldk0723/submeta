@@ -171,6 +171,8 @@ describe('Task 4 SSR-safe core UI components', () => {
     expect(html).toContain(`측정 주: ${snapshot.weekStart} (GenRank v${snapshot.methodologyVersion})`);
     expect(html).toContain('role="tablist"');
     expect(html).toContain('tap-target');
+    expect(html).toContain('class="text-[#A9311D]"');
+    expect(html).not.toContain('class="text-[#C43A24]"');
     expect(html).toContain('/brands/chatgpt');
     expect(html).toContain('https://www.genrank.com/ko-kr/e/');
 
@@ -376,6 +378,7 @@ describe('Task 4 SSR-safe core UI components', () => {
     );
     expect(sidebarHtml).not.toContain('lg:grid-cols-[410px_minmax(0,1fr)]');
     expect(sidebarHtml).toContain('space-y-5');
+    expect(sidebarHtml).toContain('id="receipt-panel" class="scroll-mt-20 space-y-4"');
   });
 
   it('SubscriptionPicker renders /brands/:id links and RouteAndSwapPanel supports empty-state AI rank-1 action', () => {
@@ -401,6 +404,8 @@ describe('Task 4 SSR-safe core UI components', () => {
       }),
     );
     expect(pickerHtml).toContain('/brands/chatgpt');
+    expect(pickerHtml).toContain('hover:text-[#A9311D]');
+    expect(pickerHtml).not.toContain('hover:text-[var(--stamp-red)]');
     expect(pickerHtml).not.toMatch(EMOJI_PATTERN);
 
     const emptyResult = optimizeBundle(

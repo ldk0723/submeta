@@ -178,7 +178,7 @@ export function ReceiptSidebar({
 
   return (
     <ScrollRevealSection id="sec-receipt" ariaLabel="04 절약 영수증">
-      <div id="receipt-panel" className="space-y-4">
+      <div id="receipt-panel" className="scroll-mt-20 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
           <div>
             <p className="font-mono-label text-[10px] font-bold text-[#A9311D]">

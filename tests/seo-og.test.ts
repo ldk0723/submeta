@@ -123,6 +123,41 @@ describe('SEO meta, sitemap, robots.txt, and dynamic OG PNG renderer', () => {
         header.toLowerCase() === 'host' ? 'example.com' : undefined,
     };
     expect(resolveOrigin(reqInvalidFallbackProto)).toBe('https://example.com');
+
+    const reqCommaHost = {
+      protocol: 'https',
+      get: (header: string) =>
+        header.toLowerCase() === 'host' ? 'example.com, evil.com' : undefined,
+    };
+    expect(resolveOrigin(reqCommaHost)).toBe('https://localhost');
+
+    const reqPortZero = {
+      protocol: 'https',
+      get: (header: string) =>
+        header.toLowerCase() === 'host' ? 'example.com:0' : undefined,
+    };
+    expect(resolveOrigin(reqPortZero)).toBe('https://localhost');
+
+    const reqLeadingZeroPort = {
+      protocol: 'https',
+      get: (header: string) =>
+        header.toLowerCase() === 'host' ? 'example.com:080' : undefined,
+    };
+    expect(resolveOrigin(reqLeadingZeroPort)).toBe('https://localhost');
+
+    const reqMalformedIpv6 = {
+      protocol: 'https',
+      get: (header: string) =>
+        header.toLowerCase() === 'host' ? '[:::]' : undefined,
+    };
+    expect(resolveOrigin(reqMalformedIpv6)).toBe('https://localhost');
+
+    const reqValidIpv6 = {
+      protocol: 'http',
+      get: (header: string) =>
+        header.toLowerCase() === 'host' ? '[::1]:8080' : undefined,
+    };
+    expect(resolveOrigin(reqValidIpv6)).toBe('http://[::1]:8080');
   });
 
   it('escapes JSON safely for inline HTML script tags', () => {
@@ -300,6 +335,20 @@ describe('SEO meta, sitemap, robots.txt, and dynamic OG PNG renderer', () => {
     expect(svg).not.toContain('<metric');
     expect(svg).not.toContain('<sub &');
     expect(svg).not.toContain('<footer');
+  });
+
+  it('truncates long Korean question titles with ellipsis instead of silently dropping words', () => {
+    const svg = buildOgSvg({
+      eyebrow: '질문 감사',
+      title:
+        '한국에서 대학생이나 직장인이 ChatGPT와 Claude와 Gemini와 넷플릭스와 유튜브 프리미엄을 동시에 구독할 때 가장 저렴한 공식 결합 경로는 무엇인가요?',
+      metric: '월 14,600원 절약',
+      metricSub: '공식 결합 기준',
+      footerLine: '출처: GenRank.com',
+    });
+
+    expect(svg).toContain('…');
+    expect(svg).not.toContain('무엇인가요?');
   });
 
   it('renders cached 1200x630 PNG buffers and returns null for unknown slugs', () => {

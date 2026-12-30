@@ -287,7 +287,7 @@ export function SubscriptionPicker({
                   href={brandHref}
                   onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
                   aria-label={`${brand.name} 상세 보기`}
-                  className="tap-target inline-flex shrink-0 items-center px-1 font-bold text-[var(--ink-secondary)] hover:text-[var(--stamp-red)] hover:underline hover:underline-offset-2"
+                  className="tap-target inline-flex shrink-0 items-center px-1 font-bold text-[var(--ink-secondary)] hover:text-[#A9311D] hover:underline hover:underline-offset-2"
                 >
                   상세 ↗
                 </a>

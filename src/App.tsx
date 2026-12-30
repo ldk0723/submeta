@@ -443,41 +443,47 @@ export default function App({ initialState }: AppProps) {
       const nextRawSearch = window.location.search || '';
       const redirect = resolveRedirect(nextRawPath, nextRawSearch, catalog);
 
-      const resolved = redirect ? splitHref(redirect.location) : {
-        pathname: nextRawPath,
-        search: nextRawSearch,
-        hash: window.location.hash || '',
-      };
+      const currentHash = window.location.hash || '';
+      const resolved = redirect
+        ? { ...splitHref(redirect.location), hash: currentHash }
+        : {
+            pathname: nextRawPath,
+            search: nextRawSearch,
+            hash: currentHash,
+          };
 
       if (redirect) {
-        window.history.replaceState(null, '', redirect.location);
+        window.history.replaceState(null, '', `${redirect.location}${currentHash}`);
       }
 
       setPathname(resolved.pathname);
       setSearch(resolved.search);
       const nextRoute = parseRoute(resolved.pathname, snapshot, catalog);
-      if (nextRoute.kind === 'home' && !resolved.search) {
-        hasUserInteractedRef.current = false;
-      }
       setRoute(nextRoute);
 
       if (nextRoute.kind === 'home') {
         const parsed = parseShareQuery(resolved.search);
-        if (parsed) {
-          const validIds = sanitizeBrandIds(parsed.brandIds, catalog);
-          if (validIds.length > 0) {
-            setSelectedBrandIds(validIds);
-            setConstraints({
-              carrier: parsed.carrier,
-              allowAds: parsed.allowAds,
-              allowContract: parsed.allowContract,
-              allowAnnual: parsed.allowAnnual,
-              isStudent: parsed.isStudent,
-              ownedMemberships: parsed.ownedMemberships,
-              uplusVip: parsed.uplusVip,
-            });
-            setActiveModelId(parsed.modelId ?? 'consensus');
-          }
+        const validIds = parsed ? sanitizeBrandIds(parsed.brandIds, catalog) : [];
+        if (parsed && validIds.length > 0) {
+          setSelectedBrandIds(validIds);
+          setConstraints({
+            carrier: parsed.carrier,
+            allowAds: parsed.allowAds,
+            allowContract: parsed.allowContract,
+            allowAnnual: parsed.allowAnnual,
+            isStudent: parsed.isStudent,
+            ownedMemberships: parsed.ownedMemberships,
+            uplusVip: parsed.uplusVip,
+          });
+          setActiveModelId(parsed.modelId ?? 'consensus');
+        } else {
+          hasUserInteractedRef.current = false;
+          setSelectedBrandIds(getDefaultConsensusBrandIds(snapshot, catalog));
+          setConstraints({ ...DEFAULT_BASE_CONSTRAINTS });
+          setActiveModelId('consensus');
+          setActivePresetId(null);
+          setSwapAppliedBanner(null);
+          setPreSwapBrands(null);
         }
       }
     };

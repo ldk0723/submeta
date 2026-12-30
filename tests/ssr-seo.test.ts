@@ -171,6 +171,16 @@ describe('Express SSR pipeline, SEO endpoints, OG PNG routes, and security', () 
     });
     expect(r2.status).toBe(301);
     expect(r2.headers.get('location')).toBe('/brands/netflix');
+
+    const r3 = await fetch(`${baseUrl}/index.html`, { redirect: 'manual' });
+    expect(r3.status).toBe(301);
+    expect(r3.headers.get('location')).toBe('/');
+
+    const r4 = await fetch(`${baseUrl}/index.html?b=chatgpt`, {
+      redirect: 'manual',
+    });
+    expect(r4.status).toBe(301);
+    expect(r4.headers.get('location')).toBe('/?b=chatgpt');
   });
 
   it('returns 404 HTML with noindex and recovery links for missing and malformed URLs', async () => {

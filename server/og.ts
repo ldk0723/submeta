@@ -81,6 +81,24 @@ function estimateDisplayWidth(text: string): number {
   return width;
 }
 
+function truncateWithEllipsis(text: string, maxUnits: number): string {
+  const ellipsis = '…';
+  const ellipsisWidth = estimateDisplayWidth(ellipsis);
+  const trimmed = text.trimEnd();
+  if (estimateDisplayWidth(trimmed) + ellipsisWidth <= maxUnits) {
+    return `${trimmed}${ellipsis}`;
+  }
+  const chars = Array.from(trimmed);
+  while (chars.length > 0) {
+    chars.pop();
+    const candidate = chars.join('').trimEnd();
+    if (estimateDisplayWidth(candidate) + ellipsisWidth <= maxUnits) {
+      return `${candidate}${ellipsis}`;
+    }
+  }
+  return ellipsis;
+}
+
 function wrapTitleLines(title: string, maxUnits = 34): string[] {
   if (estimateDisplayWidth(title) <= maxUnits) {
     return [title];
@@ -88,7 +106,7 @@ function wrapTitleLines(title: string, maxUnits = 34): string[] {
 
   const words = title.split(/\s+/).filter(Boolean);
   if (words.length <= 1) {
-    return [title];
+    return [truncateWithEllipsis(title, maxUnits)];
   }
 
   const lines: string[] = [];
@@ -98,6 +116,7 @@ function wrapTitleLines(title: string, maxUnits = 34): string[] {
     if (current && estimateDisplayWidth(candidate) > maxUnits) {
       lines.push(current);
       if (lines.length === 2) {
+        lines[1] = truncateWithEllipsis(lines[1], maxUnits);
         return lines;
       }
       current = word;
@@ -106,7 +125,13 @@ function wrapTitleLines(title: string, maxUnits = 34): string[] {
     }
   }
   if (current) {
-    lines.push(current);
+    if (lines.length === 1 && estimateDisplayWidth(current) > maxUnits) {
+      lines.push(truncateWithEllipsis(current, maxUnits));
+    } else if (lines.length >= 2) {
+      lines[1] = truncateWithEllipsis(lines[1], maxUnits);
+    } else {
+      lines.push(current);
+    }
   }
   return lines.slice(0, 2);
 }

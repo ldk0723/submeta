@@ -34,7 +34,7 @@
 
 | 경로 | HTTP | 설명 |
 | --- | --- | --- |
-| `/` | 200 | 홈 — AI 추천세 비교, 6모델 전환(7탭), 4대 실측 발견, 즉시 진단 워크스페이스, 3단 영수증 |
+| `/` | 200 | 홈 — 히어로 → 2단 진단 워크스페이스·Sticky 영수증 → GenRank 4대 실측 발견 → 도감 색인·보조 도구 |
 | `/categories` | 200 | 구독 분야 5개 · 질문 36개 AI 추천 감사 색인 |
 | `/categories/:key` | 200 | 분야별 브랜드 순위, 모델 언급 매트릭스, 인용 도메인, 질문 목록 |
 | `/brands` | 200 | 구독 브랜드 21종 직구독 정가·공식 최저가·AI 순위 비교 도감 |
@@ -94,6 +94,8 @@
 - `dist/client/` — Vite 클라이언트 정적 번들 및 SSR HTML 템플릿(`index.html`)
 - `dist/server/entry-server.js` — Vite SSR 렌더러(`renderApp`)
 - `dist-server/index.mjs` — esbuild로 번들된 Express SSR 서버 진입점
+
+> 최소 컨테이너 이미지 배포 시 동적 OG PNG 한글 렌더링을 위해 시스템에 `fonts-noto-cjk` 패키지를 설치하세요 (`server/og.ts`가 시스템 Noto CJK 폰트로 폴백합니다).
 
 ```bash
 # 의존성 설치 (npm 또는 bun)

@@ -227,7 +227,7 @@ export function AiTaxHero({
                   {activeProfile.monthlyAiTaxKrw.toLocaleString('ko-KR')}원
                 </strong>
                 , 대안 교체 포함 연{' '}
-                <strong className="text-[#C43A24]">
+                <strong className="text-[#A9311D]">
                   {activeProfile.annualAiTaxWithSwapKrw.toLocaleString('ko-KR')}
                   원
                 </strong>

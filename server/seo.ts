@@ -166,19 +166,30 @@ function normalizeProtocol(raw: string | undefined): 'http' | 'https' | null {
   return null;
 }
 
+function isValidPort(port: string | undefined): boolean {
+  if (!port) return true;
+  if (!/^[1-9]\d{0,4}$/.test(port)) return false;
+  const num = Number(port);
+  return num >= 1 && num <= 65535;
+}
+
 function isValidHost(host: string): boolean {
-  if (!host || host.includes('..')) return false;
+  if (!host || host.includes('..') || host.includes(',')) return false;
   const ipv6Match = host.match(/^\[([0-9a-fA-F:]+)\](?::(\d{1,5}))?$/);
   if (ipv6Match) {
-    const port = ipv6Match[2];
-    return !port || Number(port) <= 65535;
+    if (!isValidPort(ipv6Match[2])) return false;
+    try {
+      new URL(`http://${host}`);
+      return true;
+    } catch {
+      return false;
+    }
   }
   const hostMatch = host.match(
     /^([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)(?::(\d{1,5}))?$/,
   );
   if (!hostMatch) return false;
-  const port = hostMatch[2];
-  return !port || Number(port) <= 65535;
+  return isValidPort(hostMatch[2]);
 }
 
 export function resolveOrigin(
@@ -198,7 +209,7 @@ export function resolveOrigin(
     'https';
 
   const rawHost = req.get('host') || req.get('Host') || '';
-  const candidateHost = rawHost.split(',')[0]?.trim() ?? '';
+  const candidateHost = rawHost.trim();
   const host = isValidHost(candidateHost) ? candidateHost : 'localhost';
 
   return `${proto}://${host}`;
