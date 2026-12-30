@@ -155,6 +155,32 @@ function buildNotFoundMeta(
   };
 }
 
+const ALLOWED_PROTOCOLS = new Set(['http', 'https']);
+
+function normalizeProtocol(raw: string | undefined): 'http' | 'https' | null {
+  if (!raw) return null;
+  const candidate = raw.split(',')[0]?.trim().replace(/:$/, '').toLowerCase();
+  if (candidate && ALLOWED_PROTOCOLS.has(candidate)) {
+    return candidate as 'http' | 'https';
+  }
+  return null;
+}
+
+function isValidHost(host: string): boolean {
+  if (!host || host.includes('..')) return false;
+  const ipv6Match = host.match(/^\[([0-9a-fA-F:]+)\](?::(\d{1,5}))?$/);
+  if (ipv6Match) {
+    const port = ipv6Match[2];
+    return !port || Number(port) <= 65535;
+  }
+  const hostMatch = host.match(
+    /^([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)(?::(\d{1,5}))?$/,
+  );
+  if (!hostMatch) return false;
+  const port = hostMatch[2];
+  return !port || Number(port) <= 65535;
+}
+
 export function resolveOrigin(
   req: { protocol: string; get: (h: string) => string | undefined },
   envOrigin?: string,
@@ -165,14 +191,15 @@ export function resolveOrigin(
   }
 
   const forwardedProto =
-    req.get('x-forwarded-proto') ?? req.get('X-Forwarded-Proto');
-  const rawProto = forwardedProto ?? req.protocol;
-  const proto = (
-    rawProto.split(',')[0]?.trim().replace(/:$/, '') || 'https'
-  ).toLowerCase();
+    req.get('x-forwarded-proto') || req.get('X-Forwarded-Proto');
+  const proto =
+    normalizeProtocol(forwardedProto) ??
+    normalizeProtocol(req.protocol) ??
+    'https';
 
-  const rawHost = req.get('host') ?? req.get('Host') ?? '';
-  const host = rawHost.split(',')[0]?.trim().replace(/\/+$/, '') || 'localhost';
+  const rawHost = req.get('host') || req.get('Host') || '';
+  const candidateHost = rawHost.split(',')[0]?.trim() ?? '';
+  const host = isValidHost(candidateHost) ? candidateHost : 'localhost';
 
   return `${proto}://${host}`;
 }
@@ -274,8 +301,12 @@ export function buildPageMeta(args: {
     }
 
     case 'category': {
-      const category = snapshot.categories[route.categoryKey];
-      if (!category) {
+      if (
+        !Object.prototype.hasOwnProperty.call(
+          snapshot.categories,
+          route.categoryKey,
+        )
+      ) {
         return buildNotFoundMeta(
           cleanOrigin,
           buildCategoryPath(route.categoryKey),
@@ -283,6 +314,7 @@ export function buildPageMeta(args: {
           catalog,
         );
       }
+      const category = snapshot.categories[route.categoryKey];
       const audit = summarizeCategoryAudit(category);
       const top1Name = category.rankings[0]?.name ?? '상위 브랜드';
       const auditPhrase =

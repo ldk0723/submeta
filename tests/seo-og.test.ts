@@ -76,6 +76,53 @@ describe('SEO meta, sitemap, robots.txt, and dynamic OG PNG renderer', () => {
         header.toLowerCase() === 'host' ? 'localhost:8080' : undefined,
     };
     expect(resolveOrigin(reqFallback)).toBe('http://localhost:8080');
+
+    const reqEmptyForwardedProto = {
+      protocol: 'http',
+      get: (header: string) => {
+        const key = header.toLowerCase();
+        if (key === 'x-forwarded-proto') return '';
+        if (key === 'host') return 'example.com';
+        return undefined;
+      },
+    };
+    expect(resolveOrigin(reqEmptyForwardedProto)).toBe('http://example.com');
+
+    const reqInvalidProto = {
+      protocol: 'http',
+      get: (header: string) => {
+        const key = header.toLowerCase();
+        if (key === 'x-forwarded-proto') return 'javascript';
+        if (key === 'host') return 'example.com';
+        return undefined;
+      },
+    };
+    expect(resolveOrigin(reqInvalidProto)).toBe('http://example.com');
+
+    const reqSpoofedHost = {
+      protocol: 'https',
+      get: (header: string) => {
+        const key = header.toLowerCase();
+        if (key === 'x-forwarded-proto') return 'https';
+        if (key === 'host') return 'evil.com/x@y';
+        return undefined;
+      },
+    };
+    expect(resolveOrigin(reqSpoofedHost)).toBe('https://localhost');
+
+    const reqBackslashHost = {
+      protocol: 'https',
+      get: (header: string) =>
+        header.toLowerCase() === 'host' ? 'evil.com\\path' : undefined,
+    };
+    expect(resolveOrigin(reqBackslashHost)).toBe('https://localhost');
+
+    const reqInvalidFallbackProto = {
+      protocol: 'ftp',
+      get: (header: string) =>
+        header.toLowerCase() === 'host' ? 'example.com' : undefined,
+    };
+    expect(resolveOrigin(reqInvalidFallbackProto)).toBe('https://example.com');
   });
 
   it('escapes JSON safely for inline HTML script tags', () => {
@@ -200,6 +247,22 @@ describe('SEO meta, sitemap, robots.txt, and dynamic OG PNG renderer', () => {
     const notFoundHead = renderHeadTags(notFoundMeta);
     expect(notFoundHead).toContain('<meta name="robots" content="noindex" />');
     expect(notFoundMeta.robots).toBe('noindex');
+
+    const protoCategoryMeta = buildPageMeta({
+      route: {
+        kind: 'category',
+        categoryKey: 'toString' as unknown as import('../src/engine/types').GenRankCategoryKey,
+      },
+      origin,
+      snapshot,
+      catalog,
+      fxRate,
+      referenceDate,
+    });
+    expect(protoCategoryMeta.robots).toBe('noindex');
+    expect(renderHeadTags(protoCategoryMeta)).toContain(
+      '<meta name="robots" content="noindex" />',
+    );
   });
 
   it('escapes HTML special characters in renderHeadTags', () => {
