@@ -25,6 +25,10 @@ export function serializeShareQuery(state: ShareState): string {
   if (state.swapApplied) {
     params.set('swap', '1');
   }
+  const modelId = state.modelId?.trim();
+  if (modelId && modelId !== 'consensus') {
+    params.set('m', modelId);
+  }
   return `?${params.toString()}`;
 }
 
@@ -61,7 +65,7 @@ export function parseShareQuery(search: string): ShareState | null {
     return defaultVal;
   };
 
-  return {
+  const state: ShareState = {
     brandIds,
     carrier,
     allowAds: parseBool('ads', true),
@@ -72,6 +76,11 @@ export function parseShareQuery(search: string): ShareState | null {
     uplusVip: parseBool('vip', false),
     swapApplied: parseBool('swap', false),
   };
+  const rawModelId = params.get('m')?.trim();
+  if (rawModelId) {
+    state.modelId = rawModelId;
+  }
+  return state;
 }
 
 export function buildPriceReportUrl(payload: {

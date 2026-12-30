@@ -324,6 +324,7 @@ export interface ShareState {
   ownedMemberships: string[];
   uplusVip: boolean;
   swapApplied?: boolean;
+  modelId?: string;
 }
 
 export interface ReceiptPayload {
