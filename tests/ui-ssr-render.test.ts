@@ -77,6 +77,7 @@ describe('Task 4 SSR-safe core UI components', () => {
           status: readyStatus,
           errorMessage: null,
           weekStart: snapshot.weekStart,
+          methodologyVersion: snapshot.methodologyVersion,
           editionSource,
           onRetry: () => {},
           movers,
@@ -84,7 +85,10 @@ describe('Task 4 SSR-safe core UI components', () => {
         }),
       );
       expect(html).not.toContain('role="alert"');
-      expect(html).toContain(snapshot.weekStart);
+      expect(html).toContain(
+        `측정 주: ${snapshot.weekStart} (GenRank v${snapshot.methodologyVersion})`,
+      );
+      expect(html).toContain('https://www.genrank.com/ko-kr/');
       expect(html).toContain('/brands/coupang-wow');
     }
   });
@@ -342,6 +346,9 @@ describe('Task 4 SSR-safe core UI components', () => {
     expect(html).toContain(
       `측정 주: ${snapshot.weekStart} (GenRank v${snapshot.methodologyVersion})`,
     );
+    expect(html).toMatch(/text-\[#A9311D\][^>]*>04 \/ SAVINGS RECEIPT<\/p>/);
+    expect(html).not.toMatch(/text-\[var\(--stamp-red\)\][^>]*>04 \/ SAVINGS RECEIPT<\/p>/);
+    expect(html).toMatch(/<a[^>]+href="https:\/\/www\.genrank\.com\/ko-kr\/[^"]*"[^>]*>/);
   });
 
   it('SubscriptionPicker renders /brands/:id links and RouteAndSwapPanel supports empty-state AI rank-1 action', () => {

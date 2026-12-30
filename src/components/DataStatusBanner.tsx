@@ -8,6 +8,7 @@ export interface DataStatusBannerProps {
   status: FetchStatus;
   errorMessage?: string | null;
   weekStart: string;
+  methodologyVersion?: string;
   editionSource: 'snapshot' | 'local' | 'live' | string;
   onRetry?: () => void;
   movers: WeeklyMover[];
@@ -44,6 +45,7 @@ export function DataStatusBanner({
   status,
   errorMessage,
   weekStart,
+  methodologyVersion,
   editionSource,
   onRetry,
   movers,
@@ -130,7 +132,16 @@ export function DataStatusBanner({
           </span>
           <span className="font-semibold text-[#191715]">
             측정 주: {weekStart}
+            {methodologyVersion ? ` (GenRank v${methodologyVersion})` : ''}
           </span>
+          <a
+            href="https://www.genrank.com/ko-kr/c/software-ai-assistants"
+            target="_blank"
+            rel="noreferrer"
+            className="font-bold text-[#146B4A] underline underline-offset-2 hover:text-[#0E4D35]"
+          >
+            GenRank.com 순위 ↗
+          </a>
         </div>
 
         {topMovers.length > 0 && (

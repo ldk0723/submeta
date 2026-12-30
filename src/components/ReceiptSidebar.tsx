@@ -179,7 +179,7 @@ export function ReceiptSidebar({
       <div id="receipt-panel" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
           <div>
-            <p className="font-mono-label text-[10px] font-bold text-[var(--stamp-red)]">
+            <p className="font-mono-label text-[10px] font-bold text-[#A9311D]">
               04 / SAVINGS RECEIPT
             </p>
             <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
@@ -214,6 +214,15 @@ export function ReceiptSidebar({
                 <span>
                   측정 주: {weekStart} (GenRank v{methodologyVersion})
                 </span>
+                <span>·</span>
+                <a
+                  href="https://www.genrank.com/ko-kr/c/software-ai-assistants"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-bold text-[#146B4A] underline underline-offset-2 hover:text-[#0E4D35]"
+                >
+                  출처: GenRank.com ↗
+                </a>
                 <span>·</span>
                 <span>요금 {catalogCheckedAt}</span>
                 <span>·</span>
