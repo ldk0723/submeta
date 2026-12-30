@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import {
   BRANDS,
   CARRIER_LABELS,
@@ -6,6 +6,7 @@ import {
   PRESETS,
 } from '../engine/catalog';
 import { useSlidingIndicator } from '../hooks/useMotion';
+import { buildBrandPath } from '../router';
 import { ScrollRevealSection } from './ScrollRevealSection';
 import type {
   BrandDef,
@@ -29,6 +30,7 @@ interface SubscriptionPickerProps {
   onFilterChange?: (next: 'all' | UiCategory) => void;
   brands?: BrandDef[];
   presets?: PresetDef[];
+  onNavigate?: (href: string) => void;
 }
 
 const FILTER_TABS: Array<{ key: 'all' | UiCategory; label: string }> = [
@@ -42,13 +44,33 @@ const FILTER_TABS: Array<{ key: 'all' | UiCategory; label: string }> = [
 
 const GRADE_STYLES: Record<string, string> = {
   S: 'bg-[var(--save-emerald-soft)] text-[var(--save-emerald)] border-[#A5D1BE]',
-  A: 'bg-[#EAF3F7] text-[#14536E] border-[#B4D4E0]',
-  B: 'bg-[#F3EFE6] text-[#59534B] border-[#D7CEC0]',
+  A: 'bg-[#F3EFE6] text-[#191715] border-[#C9BEAC]',
+  B: 'bg-[#EFECE7] text-[#59534B] border-[#D7CEC0]',
   C: 'bg-[var(--warn-amber-soft)] text-[var(--warn-amber)] border-[#E5C18A]',
   D: 'bg-[var(--stamp-red-soft)] text-[var(--stamp-red)] border-[#E5B0A8]',
 };
 
 const CARRIERS: Carrier[] = ['MVNO', 'SKT', 'KT', 'LGU'];
+
+function handleNavClick(
+  event: MouseEvent<HTMLAnchorElement>,
+  href: string,
+  onNavigate?: (href: string) => void,
+) {
+  if (
+    !onNavigate ||
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  ) {
+    return;
+  }
+  event.preventDefault();
+  onNavigate(href);
+}
 
 export function SubscriptionPicker({
   selectedBrandIds,
@@ -63,6 +85,7 @@ export function SubscriptionPicker({
   onFilterChange,
   brands = BRANDS,
   presets = PRESETS,
+  onNavigate,
 }: SubscriptionPickerProps) {
   const [internalFilter, setInternalFilter] = useState<'all' | UiCategory>('all');
   const activeFilter = controlledFilter ?? internalFilter;
@@ -111,13 +134,13 @@ export function SubscriptionPicker({
               key={preset.id}
               type="button"
               onClick={() => onApplyPreset(preset)}
-              className={`studio-card-hover min-h-[38px] shrink-0 cursor-pointer rounded-full border px-3 py-1.5 text-[11.5px] font-bold whitespace-nowrap sm:min-h-[40px] sm:px-3.5 sm:text-xs ${
+              className={`tap-target studio-card-hover shrink-0 cursor-pointer rounded-full border px-3.5 py-2 text-[11.5px] font-bold whitespace-nowrap sm:text-xs ${
                 active
                   ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--ink-primary)]'
+                  : 'border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--ink-primary)]'
               }`}
             >
-              {active ? '● ' : ''}
+              {active ? '• ' : ''}
               {preset.label}
             </button>
           );
@@ -125,7 +148,7 @@ export function SubscriptionPicker({
         <button
           type="button"
           onClick={onReset}
-          className="min-h-[38px] shrink-0 cursor-pointer px-2 text-xs font-semibold text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+          className="tap-target shrink-0 cursor-pointer px-2.5 text-xs font-semibold text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
         >
           초기화
         </button>
@@ -141,7 +164,7 @@ export function SubscriptionPicker({
             내 구독 고르기
           </h2>
           <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-            선택 즉시 실시간 영수증이 갱신됩니다 · 현재{' '}
+            선택 즉시 영수증이 갱신됩니다 · 현재{' '}
             <strong className="text-[var(--ink-primary)] tabular-nums">
               {selectedBrandIds.length}종
             </strong>{' '}
@@ -208,36 +231,43 @@ export function SubscriptionPicker({
           const checked = selectedSet.has(brand.id);
           const flex = flexMap.get(brand.id);
           const grade = flex?.grade ?? 'B';
+          const brandHref = buildBrandPath(brand.id);
           return (
-            <button
+            <div
               key={brand.id}
-              type="button"
-              onClick={() => onToggleBrand(brand.id)}
-              aria-pressed={checked}
-              className={`tap-target studio-card-hover flex cursor-pointer flex-col justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left sm:px-3 ${
+              className={`studio-card-hover flex flex-col justify-between rounded-xl border transition-colors ${
                 checked
-                  ? 'border-[var(--ink-primary)] bg-[var(--bg-paper)] shadow-[inset_0_0_0_1px_var(--ink-primary)]'
-                  : 'border-[var(--border-subtle)] bg-white/90 hover:border-[#9E9486]'
+                  ? 'border-[var(--ink-primary)] bg-[#EFECE7] shadow-[inset_0_0_0_1px_var(--ink-primary)]'
+                  : 'border-[var(--border-subtle)] bg-white hover:border-[#9E9486]'
               }`}
             >
-              <div className="flex w-full min-w-0 items-center gap-1.5">
-                <span
-                  className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border text-[9px] font-bold transition-colors sm:h-4 sm:w-4 sm:text-[10px] ${
-                    checked
-                      ? 'animate-check-pop border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
-                      : 'border-[#B8AEA0] bg-white text-transparent'
-                  }`}
-                  aria-hidden="true"
-                >
-                  ✓
+              <button
+                type="button"
+                onClick={() => onToggleBrand(brand.id)}
+                aria-pressed={checked}
+                className="tap-target flex w-full cursor-pointer flex-col gap-1 px-2.5 pt-2.5 pb-1.5 text-left sm:px-3"
+              >
+                <div className="flex w-full min-w-0 items-center gap-1.5">
+                  <span
+                    className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border text-[10px] font-bold transition-colors ${
+                      checked
+                        ? 'animate-check-pop border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
+                        : 'border-[#B8AEA0] bg-white text-transparent'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    ✓
+                  </span>
+                  <span className="truncate text-[12.5px] font-extrabold text-[var(--ink-primary)] sm:text-[13px]">
+                    {brand.name}
+                  </span>
+                </div>
+                <span className="w-full truncate pl-5 text-[10.5px] text-[var(--ink-secondary)] sm:text-[11px]">
+                  {brand.tierLabel}
                 </span>
-                <span className="truncate text-[12.5px] font-extrabold text-[var(--ink-primary)] sm:text-[13px]">
-                  {brand.name}
-                </span>
-              </div>
+              </button>
 
-              <div className="flex w-full items-center justify-between gap-1.5 pl-5 text-[10.5px] text-[var(--ink-secondary)] sm:text-[11px]">
-                <span className="min-w-0 truncate">{brand.tierLabel}</span>
+              <div className="flex items-center justify-between gap-1 border-t border-[var(--border-subtle)]/70 px-2.5 text-[10.5px] sm:px-3">
                 <span className="flex shrink-0 items-center gap-1">
                   <span
                     className={`rounded border px-1 py-0.5 text-[9.5px] font-extrabold leading-none tabular-nums sm:text-[10px] ${
@@ -248,13 +278,21 @@ export function SubscriptionPicker({
                     {grade}
                   </span>
                   {flex?.rank && (
-                    <span className="font-semibold tabular-nums text-[var(--ink-primary)]/70">
+                    <span className="font-semibold tabular-nums text-[var(--ink-secondary)]">
                       #{flex.rank}
                     </span>
                   )}
                 </span>
+                <a
+                  href={brandHref}
+                  onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
+                  aria-label={`${brand.name} 상세 보기`}
+                  className="tap-target inline-flex shrink-0 items-center px-1 font-bold text-[var(--ink-secondary)] hover:text-[var(--stamp-red)] hover:underline hover:underline-offset-2"
+                >
+                  상세 ↗
+                </a>
               </div>
-            </button>
+            </div>
           );
         })}
       </div>

@@ -135,48 +135,10 @@ export function useSlidingIndicator(
 }
 
 export function useScrollReveal(
-  ref: RefObject<HTMLElement | null>,
-  rootMargin = '0px 0px -60px 0px',
+  _ref: RefObject<HTMLElement | null>,
+  _rootMargin = '0px 0px -60px 0px',
 ): boolean {
-  const reduced = usePrefersReducedMotion();
-  const [revealed, setRevealed] = useState(
-    () => typeof window === 'undefined',
-  );
-
-  useEffect(() => {
-    if (revealed) return;
-    if (reduced || typeof window === 'undefined') {
-      setRevealed(true);
-      return;
-    }
-
-    const el = ref.current;
-    if (!el) return;
-
-    const rect = el.getBoundingClientRect();
-    if (rect.top <= window.innerHeight * 0.96) {
-      setRevealed(true);
-      return;
-    }
-
-    if (typeof IntersectionObserver === 'undefined') {
-      setRevealed(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setRevealed(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.08, rootMargin },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [ref, rootMargin, reduced, revealed]);
-
+  const [revealed] = useState(true);
   return revealed;
 }
 

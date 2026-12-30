@@ -1,14 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  /* Gogung Online Museum Paper & Glass Palette */
+  /* Hanji Editorial Paper Palette */
   --museum-paper: #efece7;
   --museum-paper-deep: #e5dfd6;
-  --museum-glass: rgba(255, 255, 255, 0.48);
-  --museum-glass-hover: rgba(255, 255, 255, 0.86);
-  --museum-ink: #1e1e1e;
-  --museum-sub: #6e6e6e;
-  --museum-divider: #cecece;
+  --museum-ink: #191715;
+  --museum-sub: #59534b;
+  --museum-divider: #dcd5c9;
   --ease-gogung: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Obsidian Accents */
@@ -19,7 +17,7 @@
 
   /* Editorial Workspace Light */
   --bg-canvas: #efece7;
-  --bg-card: rgba(255, 255, 255, 0.74);
+  --bg-card: #f7f3ec;
   --bg-subtle: #f5f1ea;
   --border-subtle: #dcd5c9;
   --border-strong: #191715;
@@ -28,7 +26,7 @@
   --bg-paper: #f7f3ec;
   --ink-primary: #191715;
   --ink-secondary: #59534b;
-  --ink-muted: #6e6e6e;
+  --ink-muted: #59534b;
 
   --brand-primary: #191715;
   --brand-primary-hover: #2c2925;
@@ -63,7 +61,7 @@ body {
   word-break: keep-all;
 }
 
-/* Fixed hanji/mineral paper texture backdrop */
+/* Subtle hanji paper fiber texture */
 body::before {
   content: "";
   position: fixed;
@@ -71,12 +69,8 @@ body::before {
   z-index: -2;
   pointer-events: none;
   background-color: var(--museum-paper);
-  background-image:
-    radial-gradient(680px 440px at 8% 12%, rgba(255, 255, 255, 0.72), transparent 70%),
-    radial-gradient(620px 480px at 94% 88%, rgba(208, 191, 184, 0.34), transparent 72%),
-    radial-gradient(540px 360px at 84% 14%, rgba(226, 218, 206, 0.45), transparent 68%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
-  background-size: auto, auto, auto, 180px 180px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
 }
 
 .font-serif-kr {
@@ -110,74 +104,21 @@ body::before {
   overflow-wrap: break-word;
 }
 
-/* Frosted gallery panels for room sections */
+/* Solid paper panels for editorial sections */
 .gogung-panel {
-  background: rgba(255, 255, 255, 0.74);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(30, 30, 30, 0.1);
-  box-shadow: 0 6px 24px -12px rgba(30, 30, 30, 0.12);
-}
-
-/* Gogung frosted-glass exhibition card with diagonal metallic border-image */
-.gogung-glass-card {
-  position: relative;
-  background: var(--museum-glass);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid transparent;
-  border-image: linear-gradient(
-      135deg,
-      rgba(255, 254, 248, 0.92) 0%,
-      rgba(155, 155, 155, 0.38) 22%,
-      rgba(255, 255, 255, 0.9) 52%,
-      rgba(155, 155, 155, 0.36) 100%
-    )
-    1;
-  box-shadow: 0 6px 20px -12px rgba(30, 30, 30, 0.2);
-  transition:
-    background-color 300ms var(--ease-gogung),
-    opacity 300ms var(--ease-gogung),
-    transform 300ms var(--ease-gogung),
-    box-shadow 300ms var(--ease-gogung);
-}
-
-.gogung-glass-card:hover,
-.gogung-glass-card:focus-visible,
-.gogung-glass-card.is-active {
-  background: var(--museum-glass-hover);
-  transform: translateY(-6px);
-  box-shadow: 0 18px 34px -16px rgba(30, 30, 30, 0.28);
-}
-
-/* Desktop hover explanation overlay */
-.gallery-hover-overlay {
-  opacity: 0;
-  transform: translateY(10px);
-  pointer-events: none;
-  transition:
-    opacity 260ms var(--ease-gogung),
-    transform 260ms var(--ease-gogung);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .gogung-glass-card:hover .gallery-hover-overlay,
-  .gogung-glass-card:focus-visible .gallery-hover-overlay {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 12px -8px rgba(25, 23, 21, 0.14);
 }
 
 .gogung-arrow {
   opacity: 0;
   transform: translateX(-6px);
   transition:
-    opacity 280ms var(--ease-gogung),
-    transform 280ms var(--ease-gogung);
+    opacity 240ms var(--ease-gogung),
+    transform 240ms var(--ease-gogung);
 }
 
-.gogung-glass-card:hover .gogung-arrow,
-.gogung-glass-card:focus-visible .gogung-arrow,
 .gogung-row:hover .gogung-arrow,
 .gogung-row:focus-within .gogung-arrow,
 .sitemap-link:hover .gogung-arrow,
@@ -187,22 +128,17 @@ body::before {
 }
 
 .gogung-visual-inner {
-  transition: transform 380ms var(--ease-gogung);
+  transition: transform 320ms var(--ease-gogung);
 }
 
-.gogung-glass-card:hover .gogung-visual-inner,
-.gogung-glass-card:focus-visible .gogung-visual-inner {
-  transform: scale(1.035);
-}
-
-/* 2-stage Gogung hamburger-to-X morph button */
+/* 2-stage hamburger-to-X morph button (44px touch target) */
 .nav-morph-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -213,42 +149,42 @@ body::before {
 .nav-morph-btn::after {
   content: "";
   position: absolute;
-  left: 7px;
+  left: 10px;
   width: 24px;
   height: 1.75px;
-  background-color: #0e0e0e;
+  background-color: var(--ink-primary);
   border-radius: 1px;
   transform-origin: center;
 }
 
 .nav-morph-btn::before {
-  top: 11px;
+  top: 14px;
   transform: translateY(0) rotate(0deg);
   transition:
-    transform 0.36s ease,
-    width 0s 0.36s,
-    top 0.36s 0.36s ease;
+    transform 0.32s ease,
+    width 0s 0.32s,
+    top 0.32s 0.32s ease;
 }
 
 .nav-morph-btn::after {
-  top: 25px;
+  top: 28px;
   transform: translateY(0) rotate(0deg);
   transition:
-    transform 0.36s ease,
-    width 0s 0.36s,
-    top 0.36s 0.36s ease;
+    transform 0.32s ease,
+    width 0s 0.32s,
+    top 0.32s 0.32s ease;
 }
 
 .nav-morph-mid {
   position: absolute;
-  left: 7px;
-  top: 18px;
+  left: 10px;
+  top: 21px;
   display: flex;
   width: 24px;
   height: 1.75px;
   gap: 4px;
   opacity: 1;
-  transition: opacity 0s 0.36s;
+  transition: opacity 0s 0.32s;
 }
 
 .nav-morph-mid::before {
@@ -256,7 +192,7 @@ body::before {
   display: block;
   width: 9px;
   height: 100%;
-  background-color: #0e0e0e;
+  background-color: var(--ink-primary);
   border-radius: 1px;
 }
 
@@ -265,31 +201,31 @@ body::before {
   display: block;
   flex: 1;
   height: 100%;
-  background-color: #0e0e0e;
+  background-color: var(--ink-primary);
   border-radius: 1px;
 }
 
 .nav-morph-btn.is-open::before {
-  top: 18px;
+  top: 21px;
   transform: rotate(45deg);
   transition:
-    top 0.36s ease,
-    width 0s 0.36s,
-    transform 0.36s 0.36s ease;
+    top 0.32s ease,
+    width 0s 0.32s,
+    transform 0.32s 0.32s ease;
 }
 
 .nav-morph-btn.is-open::after {
-  top: 18px;
+  top: 21px;
   transform: rotate(-45deg);
   transition:
-    top 0.36s ease,
-    width 0s 0.36s,
-    transform 0.36s 0.36s ease;
+    top 0.32s ease,
+    width 0s 0.32s,
+    transform 0.32s 0.32s ease;
 }
 
 .nav-morph-btn.is-open .nav-morph-mid {
   opacity: 0;
-  transition: opacity 0s 0.36s;
+  transition: opacity 0s 0.32s;
 }
 
 /* Right-hand Sitemap Drawer overlay */
@@ -300,13 +236,13 @@ body::before {
   bottom: 0;
   left: 0;
   z-index: 60;
-  background-color: rgba(0, 0, 0, 0.45);
+  background-color: rgba(25, 23, 21, 0.45);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition:
-    opacity 360ms var(--ease-gogung),
-    visibility 0s 360ms;
+    opacity 320ms var(--ease-gogung),
+    visibility 0s 320ms;
 }
 
 @media (min-width: 640px) {
@@ -315,18 +251,12 @@ body::before {
   }
 }
 
-@media (min-width: 1536px) {
-  .sitemap-backdrop {
-    top: 76px;
-  }
-}
-
 .sitemap-backdrop.is-open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transition:
-    opacity 360ms var(--ease-gogung),
+    opacity 320ms var(--ease-gogung),
     visibility 0s 0s;
 }
 
@@ -338,12 +268,12 @@ body::before {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  width: min(500px, 88vw);
-  background-color: #ffffff;
-  border-top: 1px solid rgba(30, 30, 30, 0.08);
-  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.16);
+  width: min(440px, 88vw);
+  background-color: var(--bg-paper);
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: -12px 0 32px rgba(25, 23, 21, 0.16);
   transform: translateX(100%);
-  transition: transform 360ms var(--ease-gogung);
+  transition: transform 320ms var(--ease-gogung);
 }
 
 .sitemap-backdrop.is-open .sitemap-panel {
@@ -597,8 +527,8 @@ body::before {
 .stamp-badge {
   border: 2px solid var(--stamp-red);
   color: var(--stamp-red);
-  background: rgba(250, 234, 231, 0.74);
-  box-shadow: inset 0 0 0 2px rgba(196, 58, 36, 0.15);
+  background: var(--stamp-red-soft);
+  box-shadow: inset 0 0 0 2px rgba(196, 58, 36, 0.14);
   transform: rotate(-1.4deg);
 }
 
