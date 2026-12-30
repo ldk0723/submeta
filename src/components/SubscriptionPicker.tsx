@@ -222,10 +222,10 @@ export function SubscriptionPicker({
         />
       </div>
 
-      {/* Compact Responsive Grid (2-col mobile, 3-col tablet, 4-col desktop, 5-col 1920px) */}
+      {/* Compact Responsive Grid (2-col mobile, 3-col tablet/desktop left col, 4-col 1536px+) */}
       <div
         key={activeFilter}
-        className="animate-gallery-fade mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-4 2xl:grid-cols-5 2xl:gap-3"
+        className="animate-gallery-fade mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-3 2xl:grid-cols-4 2xl:gap-3"
       >
         {visibleBrands.map((brand) => {
           const checked = selectedSet.has(brand.id);

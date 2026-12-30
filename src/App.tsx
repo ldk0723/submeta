@@ -663,7 +663,9 @@ export default function App({ initialState }: AppProps) {
     setPreSwapBrands(null);
     showToast(`${profile.label} 조합을 계산기에 적용했습니다.`);
     if (typeof document !== 'undefined') {
-      const el = document.getElementById('calculator-workspace');
+      const el =
+        document.getElementById('diagnostic-workspace') ??
+        document.getElementById('calculator-workspace');
       el?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
     }
   };

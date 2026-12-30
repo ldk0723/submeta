@@ -5,6 +5,11 @@ import { GenRankDiscoveries } from '../components/GenRankDiscoveries';
 import { ReceiptSidebar } from '../components/ReceiptSidebar';
 import { RouteAndSwapPanel } from '../components/RouteAndSwapPanel';
 import { SubscriptionPicker } from '../components/SubscriptionPicker';
+import {
+  buildBrandPath,
+  buildCategoryPath,
+  buildQuestionPath,
+} from '../router';
 import type {
   AiModelProfile,
   GenRankDiscoverySet,
@@ -140,6 +145,19 @@ export function HomePage({
   onNavigate,
 }: HomePageProps) {
   const bannerSource = editionSource === 'fallback' ? 'snapshot' : editionSource;
+  const categoryList = Object.values(snapshot.categories);
+  const auditedQuestions = categoryList.flatMap((cat) =>
+    cat.questions
+      .filter((q) => q.audit && q.audit.totalResponses > 0)
+      .map((q) => ({
+        slug: q.slug,
+        text: q.text,
+        categoryNameKo: cat.nameKo,
+        officialMentions: q.audit!.officialRouteMentions,
+        totalResponses: q.audit!.totalResponses,
+        officialRatePct: q.audit!.officialRouteRatePct,
+      })),
+  );
 
   return (
     <div className="space-y-6 pb-20 lg:space-y-8 lg:pb-0">
@@ -166,58 +184,205 @@ export function HomePage({
         onNavigate={onNavigate}
       />
 
-      <GenRankDiscoveries
-        discoveries={discoveries}
-        weekStart={snapshot.weekStart}
-        methodologyVersion={snapshot.methodologyVersion}
-        onNavigate={onNavigate}
-      />
+      {/* 2-Column Diagnostic Workspace with Desktop Sticky Receipt Sidebar */}
+      <div
+        id="diagnostic-workspace"
+        className="scroll-mt-20 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-start lg:gap-7"
+      >
+        <div className="min-w-0 space-y-6 lg:space-y-8">
+          <SubscriptionPicker
+            selectedBrandIds={selectedBrandIds}
+            onToggleBrand={onToggleBrand}
+            constraints={constraints}
+            onUpdateConstraints={onUpdateConstraints}
+            flexMap={flexMap}
+            activePresetId={activePresetId}
+            onApplyPreset={onApplyPreset}
+            onReset={onReset}
+            filter={pickerFilter}
+            onFilterChange={onPickerFilterChange}
+            brands={catalog.brands}
+            presets={catalog.presets}
+            onNavigate={onNavigate}
+          />
 
-      <div id="calculator-workspace" className="scroll-mt-20 space-y-6 lg:space-y-8">
-        <SubscriptionPicker
-          selectedBrandIds={selectedBrandIds}
-          onToggleBrand={onToggleBrand}
-          constraints={constraints}
-          onUpdateConstraints={onUpdateConstraints}
-          flexMap={flexMap}
-          activePresetId={activePresetId}
-          onApplyPreset={onApplyPreset}
-          onReset={onReset}
-          filter={pickerFilter}
-          onFilterChange={onPickerFilterChange}
-          brands={catalog.brands}
-          presets={catalog.presets}
-          onNavigate={onNavigate}
-        />
+          <RouteAndSwapPanel
+            mode="both"
+            result={result}
+            swaps={swaps}
+            onApplySwap={onApplySwap}
+            swapAppliedBanner={swapAppliedBanner}
+            onUndoSwap={onUndoSwap}
+            onFillAiRank1={onFillAiRank1}
+            onNavigate={onNavigate}
+          />
+        </div>
 
-        <RouteAndSwapPanel
-          mode="both"
-          result={result}
-          swaps={swaps}
-          onApplySwap={onApplySwap}
-          swapAppliedBanner={swapAppliedBanner}
-          onUndoSwap={onUndoSwap}
-          onFillAiRank1={onFillAiRank1}
-          onNavigate={onNavigate}
-        />
+        <aside
+          aria-label="절약 영수증 사이드바"
+          className="min-w-0 lg:sticky lg:top-20"
+        >
+          <ReceiptSidebar
+            layout="sidebar"
+            result={result}
+            constraints={constraints}
+            weekStart={snapshot.weekStart}
+            methodologyVersion={snapshot.methodologyVersion}
+            catalogCheckedAt={catalog.catalogCheckedAt}
+            fxRate={fxRate}
+            checkedSteps={checkedSteps}
+            onToggleStep={onToggleStep}
+            onSaveCombo={onSaveCombo}
+            onCopyLink={onCopyLink}
+            actionMessage={actionMessage}
+            onFillAiRank1={onFillAiRank1}
+            onApplyPreset={onApplyDefaultPreset}
+            onNavigate={onNavigate}
+          />
+        </aside>
+      </div>
 
-        <ReceiptSidebar
-          result={result}
-          constraints={constraints}
+      {/* GenRank 4 Discoveries */}
+      <div id="genrank-discoveries" data-proof="true" className="scroll-mt-20">
+        <GenRankDiscoveries
+          discoveries={discoveries}
           weekStart={snapshot.weekStart}
           methodologyVersion={snapshot.methodologyVersion}
-          catalogCheckedAt={catalog.catalogCheckedAt}
-          fxRate={fxRate}
-          checkedSteps={checkedSteps}
-          onToggleStep={onToggleStep}
-          onSaveCombo={onSaveCombo}
-          onCopyLink={onCopyLink}
-          actionMessage={actionMessage}
-          onFillAiRank1={onFillAiRank1}
-          onApplyPreset={onApplyDefaultPreset}
           onNavigate={onNavigate}
         />
       </div>
+
+      {/* Directory Index (Categories, Brands, Audited Questions) */}
+      <section
+        aria-labelledby="directory-index-heading"
+        className="space-y-5 rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 text-[#191715] sm:p-7"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#DCD5C9] pb-4">
+          <div>
+            <p className="font-mono-label text-[10px] font-bold text-[#A9311D]">
+              DIRECTORY INDEX
+            </p>
+            <h2
+              id="directory-index-heading"
+              className="font-serif-kr mt-1 text-xl font-bold tracking-tight text-[#191715] sm:text-2xl"
+            >
+              분야·브랜드·질문 도감 색인
+            </h2>
+          </div>
+          <span className="text-xs font-semibold text-[#59534B] tabular-nums">
+            측정 주: {snapshot.weekStart} (GenRank v{snapshot.methodologyVersion})
+          </span>
+        </div>
+
+        {/* 5 Categories */}
+        <div>
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <h3 className="text-xs font-extrabold text-[#191715]">
+              구독 분야 ({categoryList.length}개)
+            </h3>
+            <a
+              href="/categories"
+              onClick={(e) => handleNavClick(e, '/categories', onNavigate)}
+              className="text-xs font-bold text-[#146B4A] hover:underline hover:underline-offset-2"
+            >
+              분야 전체 →
+            </a>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {categoryList.map((cat) => {
+              const href = buildCategoryPath(cat.key);
+              return (
+                <a
+                  key={cat.key}
+                  href={href}
+                  onClick={(e) => handleNavClick(e, href, onNavigate)}
+                  className="tap-target inline-flex items-center gap-1.5 rounded-xl border border-[#DCD5C9] bg-white px-3.5 py-2 text-xs font-bold text-[#191715] transition-colors hover:border-[#191715]"
+                >
+                  <span>{cat.nameKo}</span>
+                  <span className="font-semibold text-[#59534B] tabular-nums">
+                    {cat.questionsTotal}문항
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Brands */}
+        <div className="border-t border-[#DCD5C9] pt-4">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <h3 className="text-xs font-extrabold text-[#191715]">
+              주요 구독 브랜드 ({catalog.brands.length}종)
+            </h3>
+            <a
+              href="/brands"
+              onClick={(e) => handleNavClick(e, '/brands', onNavigate)}
+              className="text-xs font-bold text-[#146B4A] hover:underline hover:underline-offset-2"
+            >
+              브랜드 전체 →
+            </a>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {catalog.brands.map((brand) => {
+              const href = buildBrandPath(brand.id);
+              return (
+                <a
+                  key={brand.id}
+                  href={href}
+                  onClick={(e) => handleNavClick(e, href, onNavigate)}
+                  className="tap-target inline-flex items-center rounded-full border border-[#DCD5C9] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#191715] transition-colors hover:border-[#191715]"
+                >
+                  {brand.name}
+                </a>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Audited Questions */}
+        {auditedQuestions.length > 0 && (
+          <div className="border-t border-[#DCD5C9] pt-4">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <h3 className="text-xs font-extrabold text-[#191715]">
+                실측 감사 완료 질문 ({auditedQuestions.length}건)
+              </h3>
+              <a
+                href="/questions"
+                onClick={(e) => handleNavClick(e, '/questions', onNavigate)}
+                className="text-xs font-bold text-[#146B4A] hover:underline hover:underline-offset-2"
+              >
+                질문 전체 ({snapshot.totalQuestions}개) →
+              </a>
+            </div>
+            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              {auditedQuestions.map((q) => {
+                const href = buildQuestionPath(q.slug);
+                return (
+                  <li key={q.slug}>
+                    <a
+                      href={href}
+                      onClick={(e) => handleNavClick(e, href, onNavigate)}
+                      className="tap-target flex items-center justify-between gap-3 rounded-xl border border-[#DCD5C9] bg-white px-3.5 py-2.5 text-xs transition-colors hover:border-[#191715]"
+                    >
+                      <span className="min-w-0 flex-1 break-keep">
+                        <span className="block font-bold text-[#191715]">
+                          {q.text}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] text-[#59534B]">
+                          {q.categoryNameKo}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-bold text-[#A9311D] tabular-nums whitespace-nowrap">
+                        공식 {q.officialMentions}/{q.totalResponses} ({q.officialRatePct}%)
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </section>
 
       {/* Auxiliary Tools Index */}
       <section aria-label="추가 계산 도구" className="grid grid-cols-1 gap-3 md:grid-cols-3">

@@ -98,8 +98,8 @@ export function AiTaxHero({
       className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 text-[#191715] sm:p-7 lg:p-9"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <p className="font-semibold text-[#C43A24]">
-          AI에게 &lsquo;요즘 다들 뭐 구독해?&rsquo;라고 물었을 때
+        <p className="font-semibold text-[#A9311D]">
+          월말 카드 명세서 보고 AI에게 구독료 줄이는 법을 물어본 직후 · 결제 바꾸기 전 3분 검증
         </p>
         <p className="font-semibold text-[#59534B] tabular-nums">
           측정 주: {weekStart} (GenRank v{methodologyVersion})
@@ -110,15 +110,18 @@ export function AiTaxHero({
         id="ai-tax-hero-heading"
         className="font-serif-kr mt-2.5 text-[28px] font-bold leading-[1.2] tracking-tight text-[#191715] break-keep sm:text-[36px] lg:text-[42px]"
       >
-        AI 1위대로 결제하면 매달 더 냅니다
+        AI 추천 구독 그대로 결제하면 매달 ‘AI 추천세’를 더 냅니다
       </h1>
 
-      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#59534B] break-keep sm:text-[15px]">
+      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#59534B] break-keep sm:text-[15px]">
+        AI가 추천한 구독을 그대로 결제할 때 매달 더 내는 &apos;AI 추천세&apos;를
+        GenRank 주간 데이터로 실측하고, 10초 만에 한국 공식 최저 결합 경로와
+        해지·가입 일정을 뽑아주는 도구입니다.{' '}
         <strong className="font-bold text-[#191715]">
           {activeProfile.label}
         </strong>{' '}
-        추천 {activeProfile.picks.length}종을 정가 직구독할 때와 한국 공식
-        결합·동급 대안 경로로 바꿀 때의 실제 청구 차액입니다.
+        기준 추천 {activeProfile.picks.length}종의 직구독 정가와 공식 결합·동급
+        대안 경로 청구 차액을 즉시 비교합니다.
       </p>
 
       {/* Keyboard-accessible model switcher */}

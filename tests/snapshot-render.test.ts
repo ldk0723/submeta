@@ -80,10 +80,30 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
     expect(html).toContain('pickle.plus');
     expect(html).toContain('2026-12-27');
     expect(html).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
+    expect(html).toContain('월말 카드 명세서');
+    expect(html).toContain('3분 검증');
+    expect(html).toContain('AI 추천세');
+    expect(html).toContain('lg:grid-cols-[minmax(0,1fr)_390px]');
+    expect(html).toContain('lg:sticky');
+    expect(html).toContain('id="diagnostic-workspace"');
+    expect(html).toContain('id="genrank-discoveries"');
+    expect(html).toContain('/categories/software-ai-assistants');
+    expect(html).toContain('/brands/chatgpt');
+    expect(html).toContain('/questions/ai-assistants-best-general');
+    expect(html).toContain('/tools/budget');
+    expect(html).toContain('/tools/benefits');
+    expect(html).toContain('/tools/split');
+    expect(html.indexOf('id="diagnostic-workspace"')).toBeLessThan(
+      html.indexOf('id="genrank-discoveries"'),
+    );
+    expect(html.indexOf('id="genrank-discoveries"')).toBeLessThan(
+      html.indexOf('id="directory-index-heading"'),
+    );
     expect(html).toContain('lg:hidden');
     expect(html).toContain('#receipt-panel');
     expect(html).toContain('pb-20');
     expect(html).not.toContain('role="alert"');
+    expect(html).not.toContain('lg:grid-cols-[410px_minmax(0,1fr)]');
     assertCleanMarkup(html);
   });
 

@@ -160,6 +160,10 @@ describe('Task 4 SSR-safe core UI components', () => {
     );
 
     expect(html).toMatch(/<h1[^>]*>[^<]+<\/h1>/);
+    expect(html).toContain('월말 카드 명세서');
+    expect(html).toContain('3분 검증');
+    expect(html).toContain('AI 추천세');
+    expect(html).toContain('한국 공식 최저 결합 경로와 해지·가입 일정을 뽑아주는 도구입니다.');
     expect(html).toContain('69,200');
     expect(html).toContain('54,600');
     expect(html).toContain('42,500');
@@ -349,6 +353,29 @@ describe('Task 4 SSR-safe core UI components', () => {
     expect(html).toMatch(/text-\[#A9311D\][^>]*>04 \/ SAVINGS RECEIPT<\/p>/);
     expect(html).not.toMatch(/text-\[var\(--stamp-red\)\][^>]*>04 \/ SAVINGS RECEIPT<\/p>/);
     expect(html).toMatch(/<a[^>]+href="https:\/\/www\.genrank\.com\/ko-kr\/[^"]*"[^>]*>/);
+    expect(html).toContain('lg:grid-cols-[410px_minmax(0,1fr)]');
+
+    const sidebarHtml = renderToStaticMarkup(
+      React.createElement(ReceiptSidebar, {
+        layout: 'sidebar',
+        result: emptyResult,
+        constraints: baseConstraints,
+        weekStart: snapshot.weekStart,
+        methodologyVersion: snapshot.methodologyVersion,
+        catalogCheckedAt: snapshot.catalogCheckedAt,
+        fxRate: 1450,
+        checkedSteps: {},
+        onToggleStep: () => {},
+        onSaveCombo: () => {},
+        onCopyLink: () => {},
+        actionMessage: null,
+        onFillAiRank1: () => {},
+        onApplyPreset: () => {},
+        onNavigate: () => {},
+      }),
+    );
+    expect(sidebarHtml).not.toContain('lg:grid-cols-[410px_minmax(0,1fr)]');
+    expect(sidebarHtml).toContain('space-y-5');
   });
 
   it('SubscriptionPicker renders /brands/:id links and RouteAndSwapPanel supports empty-state AI rank-1 action', () => {

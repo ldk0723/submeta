@@ -29,6 +29,7 @@ interface ReceiptSidebarProps {
   onFillAiRank1?: () => void;
   onApplyPreset?: () => void;
   onNavigate?: (href: string) => void;
+  layout?: 'spread' | 'sidebar';
 }
 
 function handleNavClick(
@@ -78,6 +79,7 @@ export function ReceiptSidebar({
   onFillAiRank1,
   onApplyPreset,
   onNavigate,
+  layout = 'spread',
 }: ReceiptSidebarProps) {
   const [exporting, setExporting] = useState(false);
   const [stampPulsing, setStampPulsing] = useState(false);
@@ -191,11 +193,23 @@ export function ReceiptSidebar({
           </span>
         </div>
 
-        {/* Desktop 2-Column Editorial Spread (NO inner scrollbars) */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[410px_minmax(0,1fr)] lg:items-start">
-          {/* Left: Full Physical Serrated Receipt */}
+        {/* Desktop 2-Column Editorial Spread or Narrow Sticky Sidebar Stack (NO inner scrollbars) */}
+        <div
+          className={
+            layout === 'sidebar'
+              ? 'space-y-5'
+              : 'grid grid-cols-1 gap-6 lg:grid-cols-[410px_minmax(0,1fr)] lg:items-start'
+          }
+        >
+          {/* Left/Top: Full Physical Serrated Receipt */}
           <div className="py-2">
-            <div className="receipt-surface rounded-sm p-5 sm:p-6">
+            <div
+              className={
+                layout === 'sidebar'
+                  ? 'receipt-surface rounded-sm p-4 sm:p-5'
+                  : 'receipt-surface rounded-sm p-5 sm:p-6'
+              }
+            >
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="font-mono-label text-[10px] font-bold text-[var(--stamp-red)]">
@@ -242,7 +256,13 @@ export function ReceiptSidebar({
                 </div>
                 <div className="flex items-baseline justify-between gap-2 pt-1 font-extrabold text-[var(--save-emerald)]">
                   <span className="text-sm">구독메타 공식 최적</span>
-                  <span className="font-display text-2xl font-bold sm:text-[26px]">
+                  <span
+                    className={
+                      layout === 'sidebar'
+                        ? 'font-display whitespace-nowrap text-xl font-bold sm:text-2xl'
+                        : 'font-display text-2xl font-bold sm:text-[26px]'
+                    }
+                  >
                     월 {animatedOptimal.toLocaleString('ko-KR')}원
                   </span>
                 </div>
@@ -377,8 +397,14 @@ export function ReceiptSidebar({
             </div>
           </div>
 
-          {/* Right: Interactive Checklist & Secondary Savings Advisories */}
-          <div className="gogung-panel space-y-5 rounded-2xl p-5 sm:p-6 2xl:p-8">
+          {/* Right/Bottom: Interactive Checklist & Secondary Savings Advisories */}
+          <div
+            className={
+              layout === 'sidebar'
+                ? 'gogung-panel space-y-5 rounded-2xl p-4 sm:p-5'
+                : 'gogung-panel space-y-5 rounded-2xl p-5 sm:p-6 2xl:p-8'
+            }
+          >
             {result.steps.length > 0 ? (
               <div>
                 <h3 className="font-mono-label text-[10px] font-bold text-[var(--ink-secondary)]">
