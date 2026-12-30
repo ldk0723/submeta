@@ -456,6 +456,9 @@ export default function App({ initialState }: AppProps) {
       setPathname(resolved.pathname);
       setSearch(resolved.search);
       const nextRoute = parseRoute(resolved.pathname, snapshot, catalog);
+      if (nextRoute.kind === 'home' && !resolved.search) {
+        hasUserInteractedRef.current = false;
+      }
       setRoute(nextRoute);
 
       if (nextRoute.kind === 'home') {
@@ -498,9 +501,11 @@ export default function App({ initialState }: AppProps) {
       swapApplied: Boolean(swapAppliedBanner),
       modelId: activeModelId !== 'consensus' ? activeModelId : undefined,
     });
-    const nextUrl = `/${query}`;
-    window.history.replaceState(null, '', nextUrl);
-    setSearch(query);
+    if (window.location.search !== query) {
+      const nextUrl = `/${query}${window.location.hash || ''}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+    setSearch((prev) => (prev === query ? prev : query));
   }, [route.kind, selectedBrandIds, constraints, swapAppliedBanner, activeModelId]);
 
   const navigate = useCallback(
@@ -527,6 +532,9 @@ export default function App({ initialState }: AppProps) {
       setPathname(target.pathname);
       setSearch(target.search);
       const nextRoute = parseRoute(target.pathname, snapshot, catalog);
+      if (nextRoute.kind === 'home' && !target.search) {
+        hasUserInteractedRef.current = false;
+      }
       setRoute(nextRoute);
 
       if (nextRoute.kind === 'home' && target.search) {
@@ -830,7 +838,7 @@ export default function App({ initialState }: AppProps) {
             <button
               type="button"
               onClick={() => setRankChangeNotice(null)}
-              className="cursor-pointer underline underline-offset-2"
+              className="tap-target inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg px-3 py-2 underline underline-offset-2"
             >
               닫기
             </button>

@@ -592,7 +592,7 @@ export function BrandDetailPage({
                         onClick={(e) =>
                           handleNavClick(e, buildBrandPath(item.brandId!), onNavigate)
                         }
-                        className="inline-flex items-center gap-1 rounded-full border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-bold text-[#191715] tabular-nums hover:border-[#A9311D] hover:text-[#A9311D]"
+                        className="tap-target inline-flex items-center gap-1 rounded-full border border-[#DCD5C9] bg-white px-3.5 py-2 text-xs font-bold text-[#191715] tabular-nums hover:border-[#A9311D] hover:text-[#A9311D]"
                       >
                         <span>{item.name}</span>
                         <span className="text-[#59534B]">({item.answers}건)</span>
@@ -602,13 +602,13 @@ export function BrandDetailPage({
                         href={genrankEntityUrl(item.slug)}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#191715] tabular-nums hover:border-[#146B4A]"
+                        className="tap-target inline-flex items-center gap-1 rounded-full border border-[#DCD5C9] bg-white px-3.5 py-2 text-xs font-semibold text-[#191715] tabular-nums hover:border-[#146B4A]"
                       >
                         <span>{item.name}</span>
                         <span className="text-[#59534B]">({item.answers}건) ↗</span>
                       </a>
                     ) : (
-                      <span className="inline-flex rounded-full border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs text-[#59534B]">
+                      <span className="inline-flex min-h-[44px] items-center rounded-full border border-[#DCD5C9] bg-white px-3.5 py-2 text-xs text-[#59534B]">
                         {item.name} ({item.answers}건)
                       </span>
                     )}

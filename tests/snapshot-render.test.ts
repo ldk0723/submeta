@@ -107,6 +107,11 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
     expect(detailHtml).toContain('/brands/chatgpt');
     expect(detailHtml).toContain('/questions/');
     expect(detailHtml).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
+    expect(detailHtml).toContain('요금 원장 외 GenRank 상위 순위');
+    const extraSection = detailHtml.split('요금 원장 외 GenRank 상위 순위')[1]?.split('</section>')[0] ?? '';
+    expect(extraSection).toContain('class="tap-target inline-flex items-center gap-1 rounded-full');
+    const graphSection = detailHtml.split('동반언급 연결')[1]?.split('상위 인용 도메인')[0] ?? '';
+    expect(graphSection).toContain('class="tap-target inline-flex items-center px-1 font-bold');
     assertCleanMarkup(detailHtml);
   });
 
@@ -131,6 +136,8 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
     expect(detailHtml).toContain('KT');
     expect(detailHtml).toContain('LG U+');
     expect(detailHtml).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
+    const coMentionSection = detailHtml.split('함께 언급된 대안 서비스')[1]?.split('관련 측정 질문')[0] ?? '';
+    expect(coMentionSection).toContain('class="tap-target inline-flex items-center gap-1 rounded-full');
     assertCleanMarkup(detailHtml);
   });
 
@@ -207,5 +214,17 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
     );
     expect(fallbackHtml).toContain('role="alert"');
     expect(fallbackHtml).toContain('다시 시도');
+  });
+
+  it('preserves hash during App.tsx URL sync, skips redundant replaceState, and enforces tap-target on notice dismiss button', () => {
+    const appSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/App.tsx'),
+      'utf8',
+    );
+    expect(appSource).toContain('if (window.location.search !== query)');
+    expect(appSource).toContain('`/${query}${window.location.hash || \'\'}`');
+    expect(appSource).toContain("if (nextRoute.kind === 'home' && !target.search)");
+    expect(appSource).toContain('hasUserInteractedRef.current = false;');
+    expect(appSource).toMatch(/onClick=\{\(\) => setRankChangeNotice\(null\)\}\s+className="tap-target /);
   });
 });

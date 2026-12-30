@@ -356,7 +356,7 @@ export function CategoryDetailPage({
                   href={genrankEntityUrl(r.slug)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full border border-[#DCD5C9] bg-white px-3 py-1 text-xs font-semibold text-[#191715] tabular-nums hover:border-[#146B4A] hover:text-[#146B4A]"
+                  className="tap-target inline-flex items-center gap-1 rounded-full border border-[#DCD5C9] bg-white px-3.5 py-2 text-xs font-semibold text-[#191715] tabular-nums hover:border-[#146B4A] hover:text-[#146B4A]"
                 >
                   <span className="text-[#59534B]">#{r.rank}</span>
                   <span>{r.name}</span>
@@ -547,7 +547,7 @@ export function CategoryDetailPage({
               return (
                 <li
                   key={`${edge.a}-${edge.b}-${idx}`}
-                  className="rounded-lg border border-[#DCD5C9] bg-white px-2.5 py-1.5 text-xs text-[#191715] tabular-nums"
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[#DCD5C9] bg-white px-2.5 text-xs text-[#191715] tabular-nums"
                 >
                   {aBrand ? (
                     <a
@@ -555,7 +555,7 @@ export function CategoryDetailPage({
                       onClick={(e) =>
                         handleNavClick(e, buildBrandPath(aBrand.id), onNavigate)
                       }
-                      className="font-bold hover:text-[#A9311D] hover:underline"
+                      className="tap-target inline-flex items-center px-1 font-bold hover:text-[#A9311D] hover:underline"
                     >
                       {aBrand.name}
                     </a>
@@ -569,7 +569,7 @@ export function CategoryDetailPage({
                       onClick={(e) =>
                         handleNavClick(e, buildBrandPath(bBrand.id), onNavigate)
                       }
-                      className="font-bold hover:text-[#A9311D] hover:underline"
+                      className="tap-target inline-flex items-center px-1 font-bold hover:text-[#A9311D] hover:underline"
                     >
                       {bBrand.name}
                     </a>
