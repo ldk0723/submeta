@@ -1,31 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BudgetRoom } from './components/BudgetRoom';
-import { GenRankProofDrawer } from './components/GenRankProofDrawer';
-import { HeroAuditHeader } from './components/HeroAuditHeader';
-import { HiddenBenefitsRoom } from './components/HiddenBenefitsRoom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { FetchStatus } from './components/DataStatusBanner';
+import { SiteFooter } from './components/SiteFooter';
+import { SiteHeader } from './components/SiteHeader';
 import {
-  HorizontalGallery,
-  ROOM_ORDER,
-  type RoomKey,
-} from './components/HorizontalGallery';
-import { ReceiptSidebar } from './components/ReceiptSidebar';
-import { RouteAndSwapPanel } from './components/RouteAndSwapPanel';
-import { SplitRoom } from './components/SplitRoom';
-import { SubscriptionPicker } from './components/SubscriptionPicker';
-import {
-  BRAND_BY_ID,
-  DEFAULT_CATALOG,
-  DEFAULT_FX_RATE,
-  GENRANK_DISCLAIMER,
-  PRESETS,
-} from './engine/catalog';
+  computeAiModelProfiles,
+  extractGenRankDiscoveries,
+  extractWeeklyMovers,
+  getDefaultConsensusBrandIds,
+  type AiModelProfile,
+} from './engine/aiTax';
 import { validateCatalogLedger } from './engine/catalogSchema';
 import { computeFlexibilityScores } from './engine/flexibility';
-import { findHiddenBenefits } from './engine/hiddenBenefits';
 import { optimizeBundle } from './engine/optimizer';
 import { parseShareQuery, serializeShareQuery } from './engine/shareState';
 import { findSwapSuggestions } from './engine/swap';
-import { usePrefersReducedMotion } from './hooks/useMotion';
 import type {
   CatalogLedger,
   PresetDef,
@@ -34,10 +22,35 @@ import type {
   UiCategory,
   UserConstraints,
 } from './engine/types';
+import { usePrefersReducedMotion } from './hooks/useMotion';
+import { BrandDetailPage } from './pages/BrandDetailPage';
+import { BrandsPage } from './pages/BrandsPage';
+import { CategoriesPage } from './pages/CategoriesPage';
+import { CategoryDetailPage } from './pages/CategoryDetailPage';
+import { HomePage } from './pages/HomePage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { QuestionDetailPage } from './pages/QuestionDetailPage';
+import { QuestionsPage } from './pages/QuestionsPage';
+import { ToolPage } from './pages/ToolPage';
+import { parseRoute, resolveRedirect, type RouteMatch } from './router';
+import type { InitialSsrState } from './types/ssr';
 
-interface EditionResponse extends SnapshotData {
+export interface AppProps {
+  initialState: InitialSsrState;
+}
+
+interface EditionApiResponse extends SnapshotData {
   fxRate?: number;
   source?: 'snapshot' | 'live' | 'fallback';
+  stale?: boolean;
+  lastRefreshedAt?: string | null;
+}
+
+interface CatalogApiResponse {
+  ledger?: unknown;
+  source?: 'local' | 'remote';
+  stale?: boolean;
+  lastRefreshedAt?: string | null;
 }
 
 const STORAGE_SAVED_KEY = 'submeta:saved-combo';
@@ -45,165 +58,331 @@ const STORAGE_STEPS_KEY = 'submeta:checked-steps';
 const STORAGE_RANKS_KEY = 'submeta:last-ranks';
 const STORAGE_CARDS_KEY = 'submeta:owned-cards';
 
-const VALID_ROOMS = new Set<RoomKey>(ROOM_ORDER.map((r) => r.key));
+const DEFAULT_BASE_CONSTRAINTS: UserConstraints = {
+  carrier: 'MVNO',
+  allowAds: true,
+  allowContract: false,
+  allowAnnual: false,
+  isStudent: false,
+  ownedMemberships: [],
+  uplusVip: false,
+};
 
-function readRoomFromUrl(): RoomKey | null {
-  const params = new URLSearchParams(window.location.search);
-  const v = params.get('view') as RoomKey | null;
-  return v && VALID_ROOMS.has(v) ? v : null;
+function sanitizeBrandIds(ids: unknown, catalog: CatalogLedger): string[] {
+  if (!Array.isArray(ids)) return [];
+  const validSet = new Set(catalog.brands.map((b) => b.id));
+  return Array.from(
+    new Set(
+      ids.filter((id): id is string => typeof id === 'string' && validSet.has(id)),
+    ),
+  );
 }
 
-function loadInitialState(): {
+function buildInitialSelection(
+  search: string,
+  snapshot: SnapshotData,
+  catalog: CatalogLedger,
+): {
   brandIds: string[];
   constraints: UserConstraints;
-  presetId: string | null;
+  modelId: string;
 } {
-  const fromUrl = parseShareQuery(window.location.search);
-  if (fromUrl) {
-    return {
-      brandIds: fromUrl.brandIds,
-      constraints: {
-        carrier: fromUrl.carrier,
-        allowAds: fromUrl.allowAds,
-        allowContract: fromUrl.allowContract,
-        allowAnnual: fromUrl.allowAnnual,
-        isStudent: fromUrl.isStudent,
-        ownedMemberships: fromUrl.ownedMemberships,
-        uplusVip: fromUrl.uplusVip,
-      },
-      presetId: null,
-    };
-  }
-
-  try {
-    const savedRaw = localStorage.getItem(STORAGE_SAVED_KEY);
-    if (savedRaw) {
-      const saved = JSON.parse(savedRaw) as {
-        brandIds?: unknown;
-        constraints?: Partial<UserConstraints>;
+  const fromQuery = parseShareQuery(search);
+  if (fromQuery) {
+    const validBrandIds = sanitizeBrandIds(fromQuery.brandIds, catalog);
+    if (validBrandIds.length > 0) {
+      return {
+        brandIds: validBrandIds,
+        constraints: {
+          carrier: fromQuery.carrier,
+          allowAds: fromQuery.allowAds,
+          allowContract: fromQuery.allowContract,
+          allowAnnual: fromQuery.allowAnnual,
+          isStudent: fromQuery.isStudent,
+          ownedMemberships: fromQuery.ownedMemberships,
+          uplusVip: fromQuery.uplusVip,
+        },
+        modelId: fromQuery.modelId ?? 'consensus',
       };
-      const validIds = Array.isArray(saved.brandIds)
-        ? saved.brandIds.filter(
-            (id): id is string => typeof id === 'string' && Boolean(BRAND_BY_ID[id]),
-          )
-        : [];
-      if (validIds.length > 0) {
-        const sc = saved.constraints ?? {};
-        return {
-          brandIds: Array.from(new Set(validIds)),
-          constraints: {
-            carrier:
-              sc.carrier === 'SKT' ||
-              sc.carrier === 'KT' ||
-              sc.carrier === 'LGU' ||
-              sc.carrier === 'MVNO'
-                ? sc.carrier
-                : 'MVNO',
-            allowAds: typeof sc.allowAds === 'boolean' ? sc.allowAds : true,
-            allowContract:
-              typeof sc.allowContract === 'boolean' ? sc.allowContract : false,
-            allowAnnual:
-              typeof sc.allowAnnual === 'boolean' ? sc.allowAnnual : false,
-            isStudent: typeof sc.isStudent === 'boolean' ? sc.isStudent : false,
-            ownedMemberships: Array.isArray(sc.ownedMemberships)
-              ? sc.ownedMemberships.filter((m): m is string => typeof m === 'string')
-              : [],
-            uplusVip: typeof sc.uplusVip === 'boolean' ? sc.uplusVip : false,
-          },
-          presetId: null,
-        };
-      }
     }
-  } catch {
-    // ignore storage read errors
   }
 
-  const def = PRESETS[0];
   return {
-    brandIds: [...def.brandIds],
-    constraints: {
-      carrier: def.constraints.carrier ?? 'MVNO',
-      allowAds: def.constraints.allowAds ?? true,
-      allowContract: def.constraints.allowContract ?? false,
-      allowAnnual: def.constraints.allowAnnual ?? false,
-      isStudent: def.constraints.isStudent ?? false,
-      ownedMemberships: def.constraints.ownedMemberships ?? [],
-      uplusVip: def.constraints.uplusVip ?? false,
-    },
-    presetId: def.id,
+    brandIds: getDefaultConsensusBrandIds(snapshot, catalog),
+    constraints: { ...DEFAULT_BASE_CONSTRAINTS },
+    modelId: 'consensus',
   };
 }
 
-export default function App() {
-  const initial = useMemo(() => loadInitialState(), []);
+function splitHref(href: string): {
+  pathname: string;
+  search: string;
+  hash: string;
+} {
+  const hashIdx = href.indexOf('#');
+  const hash = hashIdx >= 0 ? href.slice(hashIdx) : '';
+  const withoutHash = hashIdx >= 0 ? href.slice(0, hashIdx) : href;
+  const queryIdx = withoutHash.indexOf('?');
+  const pathname = (queryIdx >= 0 ? withoutHash.slice(0, queryIdx) : withoutHash) || '/';
+  const search = queryIdx >= 0 ? withoutHash.slice(queryIdx) : '';
+  return { pathname, search, hash };
+}
+
+function buildRankMap(data: SnapshotData): Record<string, number> {
+  const currentMap: Record<string, number> = {};
+  for (const cat of Object.values(data.categories)) {
+    for (const r of cat.rankings.slice(0, 5)) {
+      currentMap[`${cat.key}:${r.slug}`] = r.rank;
+    }
+  }
+  return currentMap;
+}
+
+export default function App({ initialState }: AppProps) {
   const reducedMotion = usePrefersReducedMotion();
-  const [veilReady, setVeilReady] = useState(false);
-  const [activeRoom, setActiveRoom] = useState<RoomKey | null>(() => readRoomFromUrl());
-  const [proofOpen, setProofOpen] = useState(false);
+
+  const initialSelection = useMemo(
+    () =>
+      buildInitialSelection(
+        initialState.search,
+        initialState.snapshot,
+        initialState.catalog,
+      ),
+    [initialState.search, initialState.snapshot, initialState.catalog],
+  );
+
+  const [pathname, setPathname] = useState<string>(initialState.pathname);
+  const [search, setSearch] = useState<string>(initialState.search);
+  const [route, setRoute] = useState<RouteMatch>(initialState.route);
+
+  const [snapshot, setSnapshot] = useState<SnapshotData>(initialState.snapshot);
+  const [catalog, setCatalog] = useState<CatalogLedger>(initialState.catalog);
+  const [fxRate, setFxRate] = useState<number>(initialState.fxRate);
+  const [referenceDate] = useState<string>(initialState.referenceDate);
+  const [editionSource, setEditionSource] = useState<'snapshot' | 'live' | 'fallback'>(
+    initialState.editionSource,
+  );
+  const [, setCatalogSource] = useState<'local' | 'remote'>(
+    initialState.catalogSource,
+  );
+  const [, setEditionStale] = useState<boolean>(initialState.editionStale);
+  const [, setCatalogStale] = useState<boolean>(initialState.catalogStale);
+  const [, setLastRefreshedAt] = useState<string | null>(
+    initialState.lastRefreshedAt,
+  );
+
+  const [fetchStatus, setFetchStatus] = useState<FetchStatus>(
+    initialState.editionSource === 'fallback' ? 'fallback' : 'ready',
+  );
+  const [fetchError, setFetchError] = useState<string | null>(
+    initialState.editionSource === 'fallback'
+      ? '실시간 응답을 받지 못해 서버 저장 측정본을 표시합니다.'
+      : null,
+  );
+
+  const [selectedBrandIds, setSelectedBrandIds] = useState<string[]>(
+    initialSelection.brandIds,
+  );
+  const [constraints, setConstraints] = useState<UserConstraints>(
+    initialSelection.constraints,
+  );
+  const [activeModelId, setActiveModelId] = useState<string>(
+    initialSelection.modelId,
+  );
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [pickerFilter, setPickerFilter] = useState<'all' | UiCategory>('all');
-  const [selectedBrandIds, setSelectedBrandIds] = useState<string[]>(initial.brandIds);
-  const [constraints, setConstraints] = useState<UserConstraints>(initial.constraints);
-  const [activePresetId, setActivePresetId] = useState<string | null>(initial.presetId);
-  const [snapshot, setSnapshot] = useState<SnapshotData | null>(null);
-  const [catalog, setCatalog] = useState<CatalogLedger>(DEFAULT_CATALOG);
-  const [fxRate, setFxRate] = useState<number>(DEFAULT_FX_RATE);
   const [swapAppliedBanner, setSwapAppliedBanner] = useState<string | null>(null);
   const [preSwapBrands, setPreSwapBrands] = useState<string[] | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [rankChangeNotice, setRankChangeNotice] = useState<string | null>(null);
-  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_STEPS_KEY);
-      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
-    } catch {
-      return {};
-    }
-  });
-  const [ownedCardIds, setOwnedCardIds] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_CARDS_KEY);
-      return raw ? (JSON.parse(raw) as string[]) : [];
-    } catch {
-      return [];
-    }
-  });
 
-  // Non-blocking mount veil fade-out
-  useEffect(() => {
-    if (reducedMotion) {
-      setVeilReady(true);
-      return;
-    }
-    const raf = window.requestAnimationFrame(() => setVeilReady(true));
-    return () => window.cancelAnimationFrame(raf);
-  }, [reducedMotion]);
+  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
+  const [ownedCardIds, setOwnedCardIds] = useState<string[]>([]);
 
-  // Browser back/forward sync for ?view=
-  useEffect(() => {
-    const onPopState = () => setActiveRoom(readRoomFromUrl());
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+  const hasUserInteractedRef = useRef(false);
+  const toastTimerRef = useRef<number | null>(null);
+  const slowTimerRef = useRef<number | null>(null);
+  const reqIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setActionMessage(msg);
+    if (toastTimerRef.current !== null && typeof window !== 'undefined') {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    if (typeof window !== 'undefined') {
+      toastTimerRef.current = window.setTimeout(() => {
+        setActionMessage((cur) => (cur === msg ? null : cur));
+      }, 2800);
+    }
   }, []);
 
-  // Fetch /api/edition once on mount
+  // Client-only localStorage restoration after hydration
   useEffect(() => {
-    let active = true;
-    fetch('/api/edition')
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('load'))))
-      .then((data: EditionResponse) => {
-        if (!active) return;
-        setSnapshot(data);
-        if (typeof data.fxRate === 'number' && data.fxRate > 0) {
-          setFxRate(data.fxRate);
+    try {
+      const stepsRaw = window.localStorage.getItem(STORAGE_STEPS_KEY);
+      if (stepsRaw) {
+        const parsed = JSON.parse(stepsRaw) as unknown;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          setCheckedSteps(parsed as Record<string, boolean>);
         }
-        try {
-          const prevRaw = localStorage.getItem(STORAGE_RANKS_KEY);
-          const currentMap: Record<string, number> = {};
-          for (const cat of Object.values(data.categories)) {
-            for (const r of cat.rankings.slice(0, 5)) {
-              currentMap[`${cat.key}:${r.slug}`] = r.rank;
-            }
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    try {
+      const cardsRaw = window.localStorage.getItem(STORAGE_CARDS_KEY);
+      if (cardsRaw) {
+        const parsed = JSON.parse(cardsRaw) as unknown;
+        if (Array.isArray(parsed)) {
+          setOwnedCardIds(parsed.filter((id): id is string => typeof id === 'string'));
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    if (initialState.route.kind === 'home' && !parseShareQuery(initialState.search)) {
+      try {
+        const savedRaw = window.localStorage.getItem(STORAGE_SAVED_KEY);
+        if (savedRaw) {
+          const saved = JSON.parse(savedRaw) as {
+            brandIds?: unknown;
+            constraints?: Partial<UserConstraints>;
+          };
+          const validIds = sanitizeBrandIds(saved.brandIds, initialState.catalog);
+          if (validIds.length > 0) {
+            const sc = saved.constraints ?? {};
+            setSelectedBrandIds(validIds);
+            setConstraints({
+              carrier:
+                sc.carrier === 'SKT' ||
+                sc.carrier === 'KT' ||
+                sc.carrier === 'LGU' ||
+                sc.carrier === 'MVNO'
+                  ? sc.carrier
+                  : 'MVNO',
+              allowAds: typeof sc.allowAds === 'boolean' ? sc.allowAds : true,
+              allowContract:
+                typeof sc.allowContract === 'boolean' ? sc.allowContract : false,
+              allowAnnual:
+                typeof sc.allowAnnual === 'boolean' ? sc.allowAnnual : false,
+              isStudent: typeof sc.isStudent === 'boolean' ? sc.isStudent : false,
+              ownedMemberships: Array.isArray(sc.ownedMemberships)
+                ? sc.ownedMemberships.filter((m): m is string => typeof m === 'string')
+                : [],
+              uplusVip: typeof sc.uplusVip === 'boolean' ? sc.uplusVip : false,
+            });
           }
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    try {
+      const prevRaw = window.localStorage.getItem(STORAGE_RANKS_KEY);
+      const currentMap = buildRankMap(initialState.snapshot);
+      if (prevRaw) {
+        const prevMap = JSON.parse(prevRaw) as Record<string, number>;
+        const changedCount = Object.entries(currentMap).filter(
+          ([k, v]) => prevMap[k] !== undefined && prevMap[k] !== v,
+        ).length;
+        if (changedCount > 0) {
+          setRankChangeNotice(
+            `지난 방문 이후 주요 AI 추천 순위 ${changedCount}건이 변동되었습니다.`,
+          );
+        }
+      }
+      window.localStorage.setItem(STORAGE_RANKS_KEY, JSON.stringify(currentMap));
+    } catch {
+      // ignore storage errors
+    }
+
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      if (slowTimerRef.current !== null) {
+        window.clearTimeout(slowTimerRef.current);
+      }
+      abortRef.current?.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Client-side fetchData with 800ms slow timer and no-store caching
+  const fetchData = useCallback(
+    async (isRetry = false) => {
+      const reqId = reqIdRef.current + 1;
+      reqIdRef.current = reqId;
+
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      if (slowTimerRef.current !== null) {
+        window.clearTimeout(slowTimerRef.current);
+        slowTimerRef.current = null;
+      }
+
+      setFetchError(null);
+      setFetchStatus('loading');
+
+      if (typeof window !== 'undefined') {
+        slowTimerRef.current = window.setTimeout(() => {
+          if (reqIdRef.current === reqId) {
+            setFetchStatus('slow');
+          }
+        }, 800);
+      }
+
+      try {
+        const [editionRes, catalogRes] = await Promise.all([
+          fetch('/api/edition', { cache: 'no-store', signal: controller.signal }),
+          fetch('/api/catalog', { cache: 'no-store', signal: controller.signal }),
+        ]);
+
+        if (reqIdRef.current !== reqId) return;
+
+        if (!editionRes.ok) {
+          throw new Error(`측정 데이터 응답 오류 (HTTP ${editionRes.status})`);
+        }
+        if (!catalogRes.ok) {
+          throw new Error(`요금 원장 응답 오류 (HTTP ${catalogRes.status})`);
+        }
+
+        const editionData = (await editionRes.json()) as EditionApiResponse;
+        const catalogData = (await catalogRes.json()) as CatalogApiResponse;
+
+        if (reqIdRef.current !== reqId) return;
+
+        if (!editionData || !editionData.categories || !editionData.weekStart) {
+          throw new Error('측정 데이터 형식이 올바르지 않습니다.');
+        }
+
+        setSnapshot(editionData);
+        if (typeof editionData.fxRate === 'number' && editionData.fxRate > 0) {
+          setFxRate(editionData.fxRate);
+        }
+        const nextEditionSource = editionData.source ?? 'snapshot';
+        setEditionSource(nextEditionSource);
+        setEditionStale(Boolean(editionData.stale));
+        setLastRefreshedAt(editionData.lastRefreshedAt ?? null);
+
+        if (catalogData?.ledger) {
+          const validated = validateCatalogLedger(catalogData.ledger);
+          if (validated.ok) {
+            setCatalog(validated.ledger);
+            setCatalogSource(catalogData.source ?? 'local');
+            setCatalogStale(Boolean(catalogData.stale));
+          }
+        }
+
+        try {
+          const prevRaw = window.localStorage.getItem(STORAGE_RANKS_KEY);
+          const currentMap = buildRankMap(editionData);
           if (prevRaw) {
             const prevMap = JSON.parse(prevRaw) as Record<string, number>;
             const changedCount = Object.entries(currentMap).filter(
@@ -215,41 +394,98 @@ export default function App() {
               );
             }
           }
-          localStorage.setItem(STORAGE_RANKS_KEY, JSON.stringify(currentMap));
+          window.localStorage.setItem(STORAGE_RANKS_KEY, JSON.stringify(currentMap));
         } catch {
           // ignore storage errors
         }
-      })
-      .catch(() => {
-        // fallback snapshot stays active
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
-  // Fetch /api/catalog once on mount (fast SWR zero-redeploy sync)
-  useEffect(() => {
-    let active = true;
-    fetch('/api/catalog')
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('load'))))
-      .then((data: { ledger?: unknown }) => {
-        if (!active || !data?.ledger) return;
-        const checked = validateCatalogLedger(data.ledger);
-        if (checked.ok) {
-          setCatalog(checked.ledger);
+        if (slowTimerRef.current !== null) {
+          window.clearTimeout(slowTimerRef.current);
+          slowTimerRef.current = null;
         }
-      })
-      .catch(() => {
-        // bundled DEFAULT_CATALOG stays active
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
-  // Keep share query parameters synchronized while preserving ?view=
+        if (nextEditionSource === 'fallback') {
+          setFetchStatus('fallback');
+          setFetchError('실시간 응답을 받지 못해 서버 저장 측정본을 표시합니다.');
+        } else {
+          // Normal stale: true with source 'snapshot' | 'live' stays 'ready' (no error alert)
+          setFetchStatus('ready');
+          setFetchError(null);
+        }
+
+        if (isRetry) {
+          showToast('최신 측정 데이터를 다시 확인했습니다.');
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        if (reqIdRef.current !== reqId) return;
+
+        if (slowTimerRef.current !== null) {
+          window.clearTimeout(slowTimerRef.current);
+          slowTimerRef.current = null;
+        }
+
+        const detail =
+          err instanceof Error && err.message
+            ? err.message
+            : '네트워크 연결 상태를 확인한 뒤 다시 시도해 주세요.';
+        setFetchStatus('error');
+        setFetchError(detail);
+      }
+    },
+    [showToast],
+  );
+
+  // History popstate sync
   useEffect(() => {
+    const onPopState = () => {
+      const nextRawPath = window.location.pathname || '/';
+      const nextRawSearch = window.location.search || '';
+      const redirect = resolveRedirect(nextRawPath, nextRawSearch, catalog);
+
+      const resolved = redirect ? splitHref(redirect.location) : {
+        pathname: nextRawPath,
+        search: nextRawSearch,
+        hash: window.location.hash || '',
+      };
+
+      if (redirect) {
+        window.history.replaceState(null, '', redirect.location);
+      }
+
+      setPathname(resolved.pathname);
+      setSearch(resolved.search);
+      const nextRoute = parseRoute(resolved.pathname, snapshot, catalog);
+      setRoute(nextRoute);
+
+      if (nextRoute.kind === 'home') {
+        const parsed = parseShareQuery(resolved.search);
+        if (parsed) {
+          const validIds = sanitizeBrandIds(parsed.brandIds, catalog);
+          if (validIds.length > 0) {
+            setSelectedBrandIds(validIds);
+            setConstraints({
+              carrier: parsed.carrier,
+              allowAds: parsed.allowAds,
+              allowContract: parsed.allowContract,
+              allowAnnual: parsed.allowAnnual,
+              isStudent: parsed.isStudent,
+              ownedMemberships: parsed.ownedMemberships,
+              uplusVip: parsed.uplusVip,
+            });
+            setActiveModelId(parsed.modelId ?? 'consensus');
+          }
+        }
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [snapshot, catalog]);
+
+  // Synchronize share query params on Home route after user interaction
+  useEffect(() => {
+    if (route.kind !== 'home' || !hasUserInteractedRef.current) return;
     const query = serializeShareQuery({
       brandIds: selectedBrandIds,
       carrier: constraints.carrier,
@@ -260,65 +496,112 @@ export default function App() {
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
       swapApplied: Boolean(swapAppliedBanner),
+      modelId: activeModelId !== 'consensus' ? activeModelId : undefined,
     });
-    const params = new URLSearchParams(query.startsWith('?') ? query.slice(1) : query);
-    if (activeRoom) {
-      params.set('view', activeRoom);
-    }
-    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
-  }, [selectedBrandIds, constraints, swapAppliedBanner, activeRoom]);
+    const nextUrl = `/${query}`;
+    window.history.replaceState(null, '', nextUrl);
+    setSearch(query);
+  }, [route.kind, selectedBrandIds, constraints, swapAppliedBanner, activeModelId]);
 
-  const navigateRoom = (room: RoomKey | null) => {
-    const params = new URLSearchParams(window.location.search);
-    if (room) params.set('view', room);
-    else params.delete('view');
-    const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
-    window.history.pushState(null, '', nextUrl);
-    setActiveRoom(room);
-    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-  };
+  const navigate = useCallback(
+    (href: string) => {
+      if (typeof window === 'undefined') return;
+      const parts = splitHref(href);
+      const redirect = resolveRedirect(parts.pathname, parts.search, catalog);
+      const target = redirect
+        ? { ...splitHref(redirect.location), hash: parts.hash }
+        : parts;
+      const targetUrl = `${target.pathname}${target.search}${target.hash}`;
+
+      if (
+        target.pathname === pathname &&
+        target.search === search &&
+        target.hash
+      ) {
+        const el = document.querySelector(target.hash);
+        el?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+        return;
+      }
+
+      window.history.pushState(null, '', targetUrl);
+      setPathname(target.pathname);
+      setSearch(target.search);
+      const nextRoute = parseRoute(target.pathname, snapshot, catalog);
+      setRoute(nextRoute);
+
+      if (nextRoute.kind === 'home' && target.search) {
+        const parsed = parseShareQuery(target.search);
+        if (parsed) {
+          const validIds = sanitizeBrandIds(parsed.brandIds, catalog);
+          if (validIds.length > 0) {
+            setSelectedBrandIds(validIds);
+            setConstraints({
+              carrier: parsed.carrier,
+              allowAds: parsed.allowAds,
+              allowContract: parsed.allowContract,
+              allowAnnual: parsed.allowAnnual,
+              isStudent: parsed.isStudent,
+              ownedMemberships: parsed.ownedMemberships,
+              uplusVip: parsed.uplusVip,
+            });
+            setActiveModelId(parsed.modelId ?? 'consensus');
+          }
+        }
+      }
+
+      if (target.hash) {
+        window.requestAnimationFrame(() => {
+          const el = document.querySelector(target.hash);
+          if (el) {
+            el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+          } else {
+            window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+          }
+        });
+      } else {
+        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+      }
+    },
+    [catalog, snapshot, pathname, search, reducedMotion],
+  );
 
   const effectiveConstraints = useMemo<UserConstraints>(
     () => ({
       ...constraints,
       fxRate,
-      referenceDate: new Date(Date.now() + 9 * 60 * 60 * 1000)
-        .toISOString()
-        .slice(0, 10),
+      referenceDate,
     }),
-    [constraints, fxRate],
+    [constraints, fxRate, referenceDate],
+  );
+
+  const modelProfiles = useMemo(
+    () => computeAiModelProfiles(snapshot, effectiveConstraints, catalog),
+    [snapshot, effectiveConstraints, catalog],
+  );
+
+  const discoveries = useMemo(
+    () => extractGenRankDiscoveries(snapshot, effectiveConstraints, catalog),
+    [snapshot, effectiveConstraints, catalog],
+  );
+
+  const weeklyMovers = useMemo(
+    () => extractWeeklyMovers(snapshot, catalog),
+    [snapshot, catalog],
   );
 
   const result = useMemo(
-    () => optimizeBundle(selectedBrandIds, effectiveConstraints, catalog),
-    [selectedBrandIds, effectiveConstraints, catalog],
+    () => optimizeBundle(selectedBrandIds, effectiveConstraints, catalog, snapshot),
+    [selectedBrandIds, effectiveConstraints, catalog, snapshot],
   );
 
   const swaps = useMemo(
-    () =>
-      snapshot
-        ? findSwapSuggestions(selectedBrandIds, effectiveConstraints, snapshot, catalog)
-        : [],
+    () => findSwapSuggestions(selectedBrandIds, effectiveConstraints, snapshot, catalog),
     [selectedBrandIds, effectiveConstraints, snapshot, catalog],
   );
 
   const flexibilityScores = useMemo(
-    () =>
-      snapshot
-        ? computeFlexibilityScores(snapshot, effectiveConstraints, catalog)
-        : [],
+    () => computeFlexibilityScores(snapshot, effectiveConstraints, catalog),
     [snapshot, effectiveConstraints, catalog],
-  );
-
-  const hiddenBenefits = useMemo(
-    () =>
-      findHiddenBenefits({
-        selectedBrandIds,
-        constraints: effectiveConstraints,
-        ownedCardIds,
-        catalog,
-      }),
-    [selectedBrandIds, effectiveConstraints, ownedCardIds, catalog],
   );
 
   const flexMap = useMemo(
@@ -326,14 +609,8 @@ export default function App() {
     [flexibilityScores],
   );
 
-  const showToast = (msg: string) => {
-    setActionMessage(msg);
-    setTimeout(() => {
-      setActionMessage((cur) => (cur === msg ? null : cur));
-    }, 2800);
-  };
-
   const handleToggleBrand = (brandId: string) => {
+    hasUserInteractedRef.current = true;
     setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBrands(null);
@@ -345,6 +622,7 @@ export default function App() {
   };
 
   const handleUpdateConstraints = (patch: Partial<UserConstraints>) => {
+    hasUserInteractedRef.current = true;
     setActivePresetId(null);
     setConstraints((prev) => ({ ...prev, ...patch }));
   };
@@ -355,7 +633,7 @@ export default function App() {
         ? prev.filter((id) => id !== cardId)
         : [...prev, cardId];
       try {
-        localStorage.setItem(STORAGE_CARDS_KEY, JSON.stringify(next));
+        window.localStorage.setItem(STORAGE_CARDS_KEY, JSON.stringify(next));
       } catch {
         // ignore storage errors
       }
@@ -363,7 +641,38 @@ export default function App() {
     });
   };
 
+  const handleSelectProfile = (profileId: string) => {
+    hasUserInteractedRef.current = true;
+    setActiveModelId(profileId);
+  };
+
+  const handleApplyProfile = (profile: AiModelProfile) => {
+    hasUserInteractedRef.current = true;
+    setActiveModelId(profile.id);
+    setActivePresetId(null);
+    setSelectedBrandIds([...profile.brandIds]);
+    setSwapAppliedBanner(null);
+    setPreSwapBrands(null);
+    showToast(`${profile.label} 조합을 계산기에 적용했습니다.`);
+    if (typeof document !== 'undefined') {
+      const el = document.getElementById('calculator-workspace');
+      el?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
+  };
+
+  const handleFillAiRank1 = () => {
+    hasUserInteractedRef.current = true;
+    const consensusIds = getDefaultConsensusBrandIds(snapshot, catalog);
+    setSelectedBrandIds(consensusIds);
+    setActiveModelId('consensus');
+    setActivePresetId(null);
+    setSwapAppliedBanner(null);
+    setPreSwapBrands(null);
+    showToast('AI 통합 1위 조합을 채웠습니다.');
+  };
+
   const handleApplyPreset = (preset: PresetDef) => {
+    hasUserInteractedRef.current = true;
     setActivePresetId(preset.id);
     setSelectedBrandIds([...preset.brandIds]);
     setConstraints({
@@ -380,25 +689,24 @@ export default function App() {
     showToast(`'${preset.label}' 조합을 적용했습니다.`);
   };
 
+  const handleApplyDefaultPreset = () => {
+    const def = catalog.presets[0];
+    if (def) handleApplyPreset(def);
+  };
+
   const handleReset = () => {
-    const def = PRESETS[0];
-    setActivePresetId(def.id);
-    setSelectedBrandIds([...def.brandIds]);
-    setConstraints({
-      carrier: def.constraints.carrier ?? 'MVNO',
-      allowAds: def.constraints.allowAds ?? true,
-      allowContract: def.constraints.allowContract ?? false,
-      allowAnnual: def.constraints.allowAnnual ?? false,
-      isStudent: def.constraints.isStudent ?? false,
-      ownedMemberships: def.constraints.ownedMemberships ?? [],
-      uplusVip: def.constraints.uplusVip ?? false,
-    });
+    hasUserInteractedRef.current = true;
+    setSelectedBrandIds(getDefaultConsensusBrandIds(snapshot, catalog));
+    setConstraints({ ...DEFAULT_BASE_CONSTRAINTS });
+    setActiveModelId('consensus');
+    setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBrands(null);
-    showToast('기본 조합으로 초기화했습니다.');
+    showToast('AI 통합 1위 기본 조합으로 초기화했습니다.');
   };
 
   const handleApplySwap = (swap: SwapSuggestion) => {
+    hasUserInteractedRef.current = true;
     setPreSwapBrands([...selectedBrandIds]);
     setSelectedBrandIds([...swap.nextBrandIds]);
     setActivePresetId(null);
@@ -410,6 +718,7 @@ export default function App() {
 
   const handleUndoSwap = () => {
     if (!preSwapBrands) return;
+    hasUserInteractedRef.current = true;
     setSelectedBrandIds(preSwapBrands);
     setPreSwapBrands(null);
     setSwapAppliedBanner(null);
@@ -420,7 +729,7 @@ export default function App() {
     setCheckedSteps((prev) => {
       const next = { ...prev, [stepKey]: !prev[stepKey] };
       try {
-        localStorage.setItem(STORAGE_STEPS_KEY, JSON.stringify(next));
+        window.localStorage.setItem(STORAGE_STEPS_KEY, JSON.stringify(next));
       } catch {
         // ignore storage errors
       }
@@ -430,7 +739,7 @@ export default function App() {
 
   const handleSaveCombo = () => {
     try {
-      localStorage.setItem(
+      window.localStorage.setItem(
         STORAGE_SAVED_KEY,
         JSON.stringify({ brandIds: selectedBrandIds, constraints }),
       );
@@ -449,283 +758,221 @@ export default function App() {
     }
   };
 
-  const handleAddBrandAndOpenReceipt = (brandId: string) => {
-    if (!selectedBrandIds.includes(brandId)) {
-      setSelectedBrandIds((prev) => [...prev, brandId]);
-      setActivePresetId(null);
-    }
-    setProofOpen(false);
-    navigateRoom('receipt');
-    showToast(`${BRAND_BY_ID[brandId]?.name ?? brandId}을(를) 영수증에 담았습니다.`);
+  const handleAddBrandAndGoHome = (brandId: string) => {
+    hasUserInteractedRef.current = true;
+    const nextIds = selectedBrandIds.includes(brandId)
+      ? selectedBrandIds
+      : [...selectedBrandIds, brandId];
+    setSelectedBrandIds(nextIds);
+    setActivePresetId(null);
+    setSwapAppliedBanner(null);
+    setPreSwapBrands(null);
+    const query = serializeShareQuery({
+      brandIds: nextIds,
+      carrier: constraints.carrier,
+      allowAds: constraints.allowAds,
+      allowContract: constraints.allowContract,
+      allowAnnual: constraints.allowAnnual,
+      isStudent: constraints.isStudent,
+      ownedMemberships: constraints.ownedMemberships,
+      uplusVip: Boolean(constraints.uplusVip),
+      swapApplied: false,
+      modelId: activeModelId !== 'consensus' ? activeModelId : undefined,
+    });
+    const brandName = catalog.brands.find((b) => b.id === brandId)?.name ?? brandId;
+    showToast(`${brandName}을(를) 영수증에 담았습니다.`);
+    navigate(`/${query}#receipt-panel`);
   };
 
   const handleApplyBudgetCombo = (brandIds: string[]) => {
+    hasUserInteractedRef.current = true;
     setSelectedBrandIds(brandIds);
     setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBrands(null);
-    navigateRoom('receipt');
+    const query = serializeShareQuery({
+      brandIds,
+      carrier: constraints.carrier,
+      allowAds: constraints.allowAds,
+      allowContract: constraints.allowContract,
+      allowAnnual: constraints.allowAnnual,
+      isStudent: constraints.isStudent,
+      ownedMemberships: constraints.ownedMemberships,
+      uplusVip: Boolean(constraints.uplusVip),
+      swapApplied: false,
+      modelId: activeModelId !== 'consensus' ? activeModelId : undefined,
+    });
     showToast('예산 맞춤 추천 조합을 적용했습니다.');
+    navigate(`/${query}#receipt-panel`);
   };
 
-  const weekStart = snapshot?.weekStart ?? '2026-12-27';
-  const methodologyVersion = snapshot?.methodologyVersion ?? '7.3';
-  const carrierLabel =
-    constraints.carrier === 'LGU'
-      ? 'LG U+'
-      : constraints.carrier === 'MVNO'
-        ? '알뜰폰'
-        : constraints.carrier;
-
-  const currentRoomIdx = activeRoom
-    ? ROOM_ORDER.findIndex((r) => r.key === activeRoom)
-    : -1;
-  const currentRoomMeta = currentRoomIdx >= 0 ? ROOM_ORDER[currentRoomIdx] : null;
-  const prevRoom =
-    currentRoomIdx > 0 ? ROOM_ORDER[currentRoomIdx - 1] : null;
-  const nextRoom =
-    currentRoomIdx >= 0 && currentRoomIdx < ROOM_ORDER.length - 1
-      ? ROOM_ORDER[currentRoomIdx + 1]
-      : null;
+  const isRefreshing = fetchStatus === 'loading' || fetchStatus === 'slow';
 
   return (
-    <div className="min-h-screen text-[var(--ink-primary)]">
-      {/* Non-blocking mount veil */}
-      <div
-        aria-hidden="true"
-        className={`curatorial-veil ${veilReady ? 'is-ready' : ''}`}
-      >
-        <div className="curatorial-veil-ring" />
-      </div>
-
-      <HeroAuditHeader
-        snapshot={snapshot}
-        fxRate={fxRate}
-        activeRoom={activeRoom}
-        onSelectRoom={navigateRoom}
-        onOpenProof={() => setProofOpen(true)}
-        rankChangeNotice={rankChangeNotice}
-        onDismissNotice={() => setRankChangeNotice(null)}
-        activePresetId={activePresetId}
-        onApplyPreset={handleApplyPreset}
-        onReset={handleReset}
+    <div className="min-h-screen bg-[#EFECE7] text-[#191715]">
+      <SiteHeader
+        currentPath={pathname}
+        weekStart={snapshot.weekStart}
+        onNavigate={navigate}
+        onRefresh={() => {
+          void fetchData(true);
+        }}
+        refreshing={isRefreshing}
       />
 
-      {activeRoom === null ? (
-        <div className="flex h-[calc(100svh-56px)] flex-col overflow-hidden sm:h-[calc(100svh-64px)] 2xl:h-[calc(100svh-76px)]">
-          <HorizontalGallery
+      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+        {rankChangeNotice && (
+          <div
+            role="status"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#A5D1BE] bg-[#E6F3ED] px-4 py-2.5 text-xs font-bold text-[#0E4D35]"
+          >
+            <span>{rankChangeNotice}</span>
+            <button
+              type="button"
+              onClick={() => setRankChangeNotice(null)}
+              className="cursor-pointer underline underline-offset-2"
+            >
+              닫기
+            </button>
+          </div>
+        )}
+
+        {route.kind === 'home' && (
+          <HomePage
+            snapshot={snapshot}
+            catalog={catalog}
+            fxRate={fxRate}
+            fetchStatus={fetchStatus}
+            fetchError={fetchError}
+            editionSource={editionSource}
+            onRetry={() => {
+              void fetchData(true);
+            }}
+            movers={weeklyMovers}
+            profiles={modelProfiles}
+            activeProfileId={activeModelId}
+            onSelectProfile={handleSelectProfile}
+            onApplyProfile={handleApplyProfile}
+            discoveries={discoveries}
+            selectedBrandIds={selectedBrandIds}
+            onToggleBrand={handleToggleBrand}
+            constraints={constraints}
+            onUpdateConstraints={handleUpdateConstraints}
+            flexMap={flexMap}
+            activePresetId={activePresetId}
+            onApplyPreset={handleApplyPreset}
+            onApplyDefaultPreset={handleApplyDefaultPreset}
+            onFillAiRank1={handleFillAiRank1}
+            onReset={handleReset}
+            pickerFilter={pickerFilter}
+            onPickerFilterChange={setPickerFilter}
             result={result}
             swaps={swaps}
-            hiddenBenefitCount={hiddenBenefits.opportunities.length}
-            carrierLabel={carrierLabel}
-            unofficialCount={snapshot?.globalAudit.unofficialCitationCount ?? 0}
-            onSelectRoom={navigateRoom}
+            onApplySwap={handleApplySwap}
+            swapAppliedBanner={swapAppliedBanner}
+            onUndoSwap={preSwapBrands ? handleUndoSwap : null}
+            checkedSteps={checkedSteps}
+            onToggleStep={handleToggleStep}
+            onSaveCombo={handleSaveCombo}
+            onCopyLink={handleCopyLink}
+            actionMessage={actionMessage}
+            onNavigate={navigate}
           />
-          <footer className="shrink-0 border-t border-[#1E1E1E]/10 bg-[#E6E0D6]/75 px-5 py-2.5 text-[11px] text-[#59534B] sm:px-8">
-            <div className="mx-auto flex max-w-[1840px] flex-wrap items-center justify-between gap-2">
-              <span className="tabular-nums">
-                <strong className="text-[#1E1E1E]">출처: GenRank.com</strong> ({weekStart} · v{methodologyVersion}) · 요금 기준일: {catalog.catalogCheckedAt}
-              </span>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setProofOpen(true)}
-                  className="cursor-pointer font-bold text-[#C43A24] underline underline-offset-2"
-                >
-                  AI 검증 근거 보기
-                </button>
-              </div>
-            </div>
-          </footer>
-        </div>
-      ) : (
-        <>
-          <main
-            key={activeRoom}
-            className="animate-room-drop mx-auto max-w-[1240px] space-y-6 px-4 pt-6 pb-16 sm:px-6 lg:px-8 xl:max-w-[1360px] 2xl:max-w-[1520px]"
+        )}
+
+        {route.kind === 'categories' && (
+          <CategoriesPage
+            snapshot={snapshot}
+            catalog={catalog}
+            onNavigate={navigate}
+          />
+        )}
+
+        {route.kind === 'category' && (
+          <CategoryDetailPage
+            categoryKey={route.categoryKey}
+            snapshot={snapshot}
+            catalog={catalog}
+            flexibilityScores={flexibilityScores}
+            onNavigate={navigate}
+          />
+        )}
+
+        {route.kind === 'brands' && (
+          <BrandsPage
+            snapshot={snapshot}
+            catalog={catalog}
+            flexibilityScores={flexibilityScores}
+            onNavigate={navigate}
+          />
+        )}
+
+        {route.kind === 'brand' && (
+          <BrandDetailPage
+            brandId={route.brandId}
+            snapshot={snapshot}
+            catalog={catalog}
+            constraints={effectiveConstraints}
+            fxRate={fxRate}
+            flexibilityScore={flexMap.get(route.brandId)}
+            onAddBrandAndGoHome={handleAddBrandAndGoHome}
+            onNavigate={navigate}
+          />
+        )}
+
+        {route.kind === 'questions' && (
+          <QuestionsPage snapshot={snapshot} onNavigate={navigate} />
+        )}
+
+        {route.kind === 'question' && (
+          <QuestionDetailPage
+            slug={route.slug}
+            snapshot={snapshot}
+            catalog={catalog}
+            flexibilityScores={flexibilityScores}
+            onNavigate={navigate}
+          />
+        )}
+
+        {route.kind === 'tool' && (
+          <ToolPage
+            tool={route.tool}
+            snapshot={snapshot}
+            catalog={catalog}
+            selectedBrandIds={selectedBrandIds}
+            constraints={effectiveConstraints}
+            ownedCardIds={ownedCardIds}
+            onApplyBudgetCombo={handleApplyBudgetCombo}
+            onUpdateConstraints={handleUpdateConstraints}
+            onToggleOwnedCard={handleToggleOwnedCard}
+            onAddBrandAndGoHome={handleAddBrandAndGoHome}
+            onNotify={showToast}
+            onNavigate={navigate}
+          />
+        )}
+
+        {route.kind === 'not-found' && (
+          <NotFoundPage
+            pathname={route.pathname}
+            snapshot={snapshot}
+            onNavigate={navigate}
+          />
+        )}
+
+        {actionMessage && route.kind !== 'home' && (
+          <div
+            role="status"
+            className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#191715] px-5 py-2.5 text-xs font-bold text-[#F7F3EC] shadow-xl"
           >
-            {/* Room Navigation Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCD5C9] bg-white/80 px-4 py-3 backdrop-blur-md">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => navigateRoom(null)}
-                  className="tap-target inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] px-3.5 py-2 text-xs font-bold text-[#1C1B19] transition hover:border-[#C43A24] hover:text-[#C43A24]"
-                >
-                  ↑ 갤러리로
-                </button>
-                {currentRoomMeta && (
-                  <div className="text-xs sm:text-sm">
-                    <span className="font-mono-label mr-1.5 font-bold text-[#C43A24]">
-                      {currentRoomMeta.num}
-                    </span>
-                    <span className="font-serif-kr font-bold text-[#1C1B19]">
-                      {currentRoomMeta.title}
-                    </span>
-                  </div>
-                )}
-              </div>
+            {actionMessage}
+          </div>
+        )}
+      </main>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => navigateRoom('receipt')}
-                  className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-[#A5D1BE] bg-[#E6F3ED] px-3 py-1.5 text-xs font-bold text-[#146B4A] tabular-nums sm:inline-flex"
-                >
-                  최적 월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
-                </button>
-                {prevRoom && (
-                  <button
-                    type="button"
-                    onClick={() => navigateRoom(prevRoom.key)}
-                    className="tap-target cursor-pointer rounded-xl border border-[#DCD5C9] bg-white px-3 py-2 text-xs font-bold text-[#59534B] hover:border-[#C43A24] hover:text-[#C43A24]"
-                  >
-                    ← {prevRoom.num}
-                  </button>
-                )}
-                {nextRoom && (
-                  <button
-                    type="button"
-                    onClick={() => navigateRoom(nextRoom.key)}
-                    className="tap-target cursor-pointer rounded-xl border border-[#DCD5C9] bg-white px-3 py-2 text-xs font-bold text-[#59534B] hover:border-[#C43A24] hover:text-[#C43A24]"
-                  >
-                    {nextRoom.num} →
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {activeRoom === 'picker' && (
-              <SubscriptionPicker
-                selectedBrandIds={selectedBrandIds}
-                onToggleBrand={handleToggleBrand}
-                constraints={constraints}
-                onUpdateConstraints={handleUpdateConstraints}
-                flexMap={flexMap}
-                activePresetId={activePresetId}
-                onApplyPreset={handleApplyPreset}
-                onReset={handleReset}
-                filter={pickerFilter}
-                onFilterChange={setPickerFilter}
-                brands={catalog.brands}
-                presets={catalog.presets}
-              />
-            )}
-
-            {activeRoom === 'routes' && (
-              <RouteAndSwapPanel
-                mode="routes"
-                result={result}
-                swaps={swaps}
-                onApplySwap={handleApplySwap}
-                swapAppliedBanner={swapAppliedBanner}
-                onUndoSwap={preSwapBrands ? handleUndoSwap : null}
-              />
-            )}
-
-            {activeRoom === 'swap' && (
-              <RouteAndSwapPanel
-                mode="swap"
-                result={result}
-                swaps={swaps}
-                onApplySwap={handleApplySwap}
-                swapAppliedBanner={swapAppliedBanner}
-                onUndoSwap={preSwapBrands ? handleUndoSwap : null}
-              />
-            )}
-
-            {activeRoom === 'receipt' && (
-              <ReceiptSidebar
-                result={result}
-                constraints={constraints}
-                weekStart={weekStart}
-                methodologyVersion={methodologyVersion}
-                catalogCheckedAt={catalog.catalogCheckedAt}
-                fxRate={fxRate}
-                checkedSteps={checkedSteps}
-                onToggleStep={handleToggleStep}
-                onSaveCombo={handleSaveCombo}
-                onCopyLink={handleCopyLink}
-                actionMessage={actionMessage}
-                onOpenProof={() => setProofOpen(true)}
-              />
-            )}
-
-            {activeRoom === 'budget' && (
-              <BudgetRoom
-                constraints={effectiveConstraints}
-                snapshot={snapshot}
-                catalog={catalog}
-                onApplyCombo={handleApplyBudgetCombo}
-              />
-            )}
-
-            {activeRoom === 'benefits' && (
-              <HiddenBenefitsRoom
-                selectedBrandIds={selectedBrandIds}
-                constraints={effectiveConstraints}
-                ownedCardIds={ownedCardIds}
-                catalog={catalog}
-                onUpdateConstraints={handleUpdateConstraints}
-                onToggleOwnedCard={handleToggleOwnedCard}
-                onAddBrand={handleAddBrandAndOpenReceipt}
-              />
-            )}
-
-            {activeRoom === 'split' && (
-              <SplitRoom
-                selectedBrandIds={selectedBrandIds}
-                constraints={effectiveConstraints}
-                snapshot={snapshot}
-                catalog={catalog}
-                onNotify={showToast}
-              />
-            )}
-
-            {actionMessage && activeRoom !== 'receipt' && (
-              <div
-                role="status"
-                className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#1C1B19] px-5 py-2.5 text-xs font-bold text-[#F7F3EC] shadow-xl"
-              >
-                {actionMessage}
-              </div>
-            )}
-          </main>
-
-          {/* Museum-Paper Editorial Footer (room pages) */}
-          <footer className="border-t border-[#1E1E1E]/12 bg-[#E6E0D6]/85 text-[#59534B]">
-            <div className="mx-auto flex max-w-[1520px] flex-col gap-3 px-5 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-8">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <strong className="font-serif-kr text-[#1E1E1E]">구독메타 (SubMeta)</strong>
-                  <span>·</span>
-                  <span className="tabular-nums">
-                    <strong className="text-[#1E1E1E]">출처: GenRank.com</strong> ({weekStart} · v{methodologyVersion}) · 요금 기준일: {catalog.catalogCheckedAt}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setProofOpen(true)}
-                    className="cursor-pointer font-bold text-[#C43A24] underline underline-offset-2"
-                  >
-                    AI 검증 근거 보기
-                  </button>
-                </div>
-                <p className="text-[11px] text-[#6E6E6E] break-keep">
-                  {GENRANK_DISCLAIMER}
-                </p>
-              </div>
-            </div>
-          </footer>
-        </>
-      )}
-
-      <GenRankProofDrawer
-        open={proofOpen}
-        onClose={() => setProofOpen(false)}
-        snapshot={snapshot}
-        flexibilityScores={flexibilityScores}
-        selectedBrandIds={selectedBrandIds}
-        onAddBrandToReceipt={handleAddBrandAndOpenReceipt}
+      <SiteFooter
+        weekStart={snapshot.weekStart}
+        methodologyVersion={snapshot.methodologyVersion}
+        catalogCheckedAt={catalog.catalogCheckedAt}
       />
     </div>
   );

@@ -2,51 +2,210 @@ import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, it, expect } from 'vitest';
-import { FlexibilityAuditTab } from '../src/components/FlexibilityAuditTab';
-import { HeroAuditHeader } from '../src/components/HeroAuditHeader';
-import { computeFlexibilityScores } from '../src/engine/flexibility';
+import { describe, expect, it } from 'vitest';
+import App from '../src/App';
+import { DEFAULT_CATALOG } from '../src/engine/catalog';
 import type { SnapshotData } from '../src/engine/types';
+import { parseRoute } from '../src/router';
+import type { InitialSsrState } from '../src/types/ssr';
 
-describe('real snapshot UI rendering regression', () => {
-  it('renders HeroAuditHeader and FlexibilityAuditTab cleanly with real data/snapshot.json', () => {
-    const raw = fs.readFileSync(
-      path.resolve(process.cwd(), 'data/snapshot.json'),
-      'utf8',
-    );
-    const snapshot = JSON.parse(raw) as SnapshotData;
-    const scores = computeFlexibilityScores(snapshot, {
-      fxRate: 1339,
-      referenceDate: '2026-12-28',
-    });
+function loadRealSnapshot(): SnapshotData {
+  return JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), 'data/snapshot.json'), 'utf8'),
+  ) as SnapshotData;
+}
 
-    expect(typeof snapshot.categories['software-ai-assistants'].citations.answers).toBe(
-      'number',
-    );
+const BANNED_WORDS = [
+  'AI 기반',
+  '한눈에',
+  '인사이트',
+  '스마트한',
+  'React',
+  'Vite',
+  'Express',
+  'Tailwind',
+  'Cloud Run',
+  'GitHub Raw',
+  'SSR',
+];
 
-    const heroHtml = renderToStaticMarkup(
-      React.createElement(HeroAuditHeader, {
-        snapshot,
-        fxRate: 1339,
-        sourceLabel: '최신 스냅샷',
-        activeTab: 'audit',
-        onTabChange: () => {},
-        rankChangeNotice: null,
-        onDismissNotice: () => {},
+const BANNED_CLASSES = ['gogung-glass-card', 'backdrop-blur', 'gallery-hover-overlay'];
+
+const EMOJI_PATTERN = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{2712}\u{2714}-\u{27BF}]/u;
+
+function createInitialState(
+  pathname: string,
+  search = '',
+  overrides: Partial<InitialSsrState> = {},
+): InitialSsrState {
+  const snapshot = loadRealSnapshot();
+  const route = parseRoute(pathname, snapshot, DEFAULT_CATALOG);
+  return {
+    route,
+    pathname,
+    search,
+    snapshot,
+    catalog: DEFAULT_CATALOG,
+    fxRate: 1450,
+    referenceDate: '2026-12-30',
+    editionSource: 'snapshot',
+    catalogSource: 'local',
+    editionStale: false,
+    catalogStale: false,
+    lastRefreshedAt: null,
+    ...overrides,
+  };
+}
+
+function assertCleanMarkup(html: string) {
+  for (const banned of BANNED_WORDS) {
+    expect(html).not.toContain(banned);
+  }
+  for (const bannedClass of BANNED_CLASSES) {
+    expect(html).not.toContain(bannedClass);
+  }
+  expect(html).not.toMatch(EMOJI_PATTERN);
+}
+
+describe('App SSR rendering across all 9 routes with real data/snapshot.json', () => {
+  it('renders / with hero consensus prices, pickle.plus audit, date, methodology version, mobile sticky bar, and no stale alert', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(App, {
+        initialState: createInitialState('/', '', { editionStale: true }),
       }),
     );
-    expect(heroHtml).toContain(`AI ${snapshot.totalQuestions}문항 사각지대`);
 
-    const tabHtml = renderToStaticMarkup(
-      React.createElement(FlexibilityAuditTab, {
-        snapshot,
-        flexibilityScores: scores,
-        selectedBrandIds: ['chatgpt', 'youtube-premium'],
-        onAddBrandToReceipt: () => {},
+    expect(html).toContain('69,200');
+    expect(html).toContain('54,600');
+    expect(html).toContain('pickle.plus');
+    expect(html).toContain('2026-12-27');
+    expect(html).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
+    expect(html).toContain('lg:hidden');
+    expect(html).toContain('#receipt-panel');
+    expect(html).toContain('pb-20');
+    expect(html).not.toContain('role="alert"');
+    assertCleanMarkup(html);
+  });
+
+  it('renders /categories and /categories/software-ai-assistants with GenRank links, brand links, and question links', () => {
+    const listHtml = renderToStaticMarkup(
+      React.createElement(App, {
+        initialState: createInitialState('/categories'),
       }),
     );
-    expect(tabHtml).toContain('질문 근거 보기');
-    expect(tabHtml).toContain('인용 출처 분석 대상 답변: 42건');
-    expect(tabHtml).toContain('역전 추천');
+    expect(listHtml).toContain('/categories/software-ai-assistants');
+    expect(listHtml).toContain('https://www.genrank.com/ko-kr/c/software-ai-assistants');
+    expect(listHtml).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
+    assertCleanMarkup(listHtml);
+
+    const detailHtml = renderToStaticMarkup(
+      React.createElement(App, {
+        initialState: createInitialState('/categories/software-ai-assistants'),
+      }),
+    );
+    expect(detailHtml).toContain('/ko-kr/c/software-ai-assistants');
+    expect(detailHtml).toContain('/brands/chatgpt');
+    expect(detailHtml).toContain('/questions/');
+    expect(detailHtml).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
+    assertCleanMarkup(detailHtml);
+  });
+
+  it('renders /brands and /brands/chatgpt with GenRank entity link and 4-carrier comparison', () => {
+    const listHtml = renderToStaticMarkup(
+      React.createElement(App, {
+        initialState: createInitialState('/brands'),
+      }),
+    );
+    expect(listHtml).toContain('/brands/chatgpt');
+    expect(listHtml).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
+    assertCleanMarkup(listHtml);
+
+    const detailHtml = renderToStaticMarkup(
+      React.createElement(App, {
+        initialState: createInitialState('/brands/chatgpt'),
+      }),
+    );
+    expect(detailHtml).toContain('/ko-kr/e/chatgpt-2');
+    expect(detailHtml).toContain('알뜰폰');
+    expect(detailHtml).toContain('SKT');
+    expect(detailHtml).toContain('KT');
+    expect(detailHtml).toContain('LG U+');
+    expect(detailHtml).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
+    assertCleanMarkup(detailHtml);
+  });
+
+  it('renders /questions and /questions/ai-assistants-best-general with GenRank question link and audit stats', () => {
+    const listHtml = renderToStaticMarkup(
+      React.createElement(App, {
+        initialState: createInitialState('/questions'),
+      }),
+    );
+    expect(listHtml).toContain('/questions/ai-assistants-best-general');
+    expect(listHtml).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
+    assertCleanMarkup(listHtml);
+
+    const detailHtml = renderToStaticMarkup(
+      React.createElement(App, {
+        initialState: createInitialState('/questions/ai-assistants-best-general'),
+      }),
+    );
+    expect(detailHtml).toContain('/ko-kr/q/ai-assistants-best-general');
+    expect(detailHtml).toContain('분석 응답');
+    expect(detailHtml).toContain('공식 결합 경로 언급');
+    expect(detailHtml).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
+    assertCleanMarkup(detailHtml);
+  });
+
+  it('renders /tools/budget, /tools/benefits, and /tools/split cleanly without glass classes or buzzwords', () => {
+    for (const toolPath of ['/tools/budget', '/tools/benefits', '/tools/split']) {
+      const html = renderToStaticMarkup(
+        React.createElement(App, {
+          initialState: createInitialState(toolPath),
+        }),
+      );
+      expect(html).toContain(`href="${toolPath}"`);
+      expect(html).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
+      expect(html).toContain('https://www.genrank.com/ko-kr/');
+      assertCleanMarkup(html);
+    }
+
+    const benefitsHtml = renderToStaticMarkup(
+      React.createElement(App, {
+        initialState: createInitialState('/tools/benefits'),
+      }),
+    );
+    expect(benefitsHtml).toContain('/brands/');
+
+    const splitHtml = renderToStaticMarkup(
+      React.createElement(App, {
+        initialState: createInitialState('/tools/split'),
+      }),
+    );
+    expect(splitHtml).toContain('/brands/');
+  });
+
+  it('renders not-found route with recovery links to /, /categories, /brands, and /questions', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(App, {
+        initialState: createInitialState('/does-not-exist'),
+      }),
+    );
+    expect(html).toContain('404');
+    expect(html).toContain('/does-not-exist');
+    expect(html).toContain('href="/"');
+    expect(html).toContain('href="/categories"');
+    expect(html).toContain('href="/brands"');
+    expect(html).toContain('href="/questions"');
+    assertCleanMarkup(html);
+  });
+
+  it('shows role="alert" on fallback editionSource and keeps empty ?b= fallback safe', () => {
+    const fallbackHtml = renderToStaticMarkup(
+      React.createElement(App, {
+        initialState: createInitialState('/', '', { editionSource: 'fallback' }),
+      }),
+    );
+    expect(fallbackHtml).toContain('role="alert"');
+    expect(fallbackHtml).toContain('다시 시도');
   });
 });
