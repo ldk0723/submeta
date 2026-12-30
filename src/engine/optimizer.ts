@@ -12,6 +12,7 @@ import type {
   OfferDef,
   OptimizeResult,
   ResolvedOffer,
+  SnapshotData,
   UiCategory,
   UserConstraints,
   YoutubeLiteTip,
@@ -25,13 +26,25 @@ const OTHER_MUSIC_BRANDS = new Set([
   'flo',
 ]);
 
-const AI_RANK1_BY_CATEGORY: Record<UiCategory, string> = {
-  ott: 'netflix',
-  music: 'spotify',
-  reading: 'millie',
-  ai: 'chatgpt',
-  membership: 'naver-membership',
-};
+function resolveDynamicRank1BrandId(
+  snapshot: SnapshotData,
+  uiCategory: UiCategory,
+  brands: BrandDef[],
+): string | undefined {
+  let bestId: string | undefined;
+  let bestRank = Number.POSITIVE_INFINITY;
+  for (const brand of brands) {
+    if (brand.uiCategory !== uiCategory) continue;
+    const rankings = snapshot.categories?.[brand.genrankCategoryKey]?.rankings;
+    if (!rankings) continue;
+    const match = rankings.find((r) => r.slug === brand.genrankSlug);
+    if (match && Number.isFinite(match.rank) && match.rank < bestRank) {
+      bestRank = match.rank;
+      bestId = brand.id;
+    }
+  }
+  return bestId;
+}
 
 function parseIsoDateUtc(dateStr: string): number {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -350,6 +363,7 @@ export function optimizeBundle(
   rawBrandIds: string[],
   constraints: UserConstraints,
   catalogOrOffers: CatalogLedger | OfferDef[] = DEFAULT_CATALOG,
+  snapshot?: SnapshotData | null,
 ): OptimizeResult {
   const catalog = Array.isArray(catalogOrOffers)
     ? DEFAULT_CATALOG
@@ -424,14 +438,29 @@ export function optimizeBundle(
     0,
   );
 
-  // AI #1 baseline: compare selected items against the top-ranked brand price in each selected category
-  const aiRank1TotalKrw = brandIds.reduce((sum, id) => {
-    const brand = brandById[id];
-    if (!brand) return sum;
-    const rank1Id = AI_RANK1_BY_CATEGORY[brand.uiCategory];
-    const rank1Price = getBrandDirectPriceKrw(rank1Id, fxRate, catalog);
-    return sum + Math.max(getBrandDirectPriceKrw(id, fxRate, catalog), rank1Price);
-  }, 0);
+  // AI #1 baseline: compare selected items against the dynamic top-ranked brand price in each selected category
+  const dynamicRank1Cache = new Map<UiCategory, string | undefined>();
+  const aiRank1TotalKrw = snapshot
+    ? brandIds.reduce((sum, id) => {
+        const brand = brandById[id];
+        if (!brand) return sum;
+        const directPrice = getBrandDirectPriceKrw(id, fxRate, catalog);
+        if (!dynamicRank1Cache.has(brand.uiCategory)) {
+          dynamicRank1Cache.set(
+            brand.uiCategory,
+            resolveDynamicRank1BrandId(
+              snapshot,
+              brand.uiCategory,
+              catalog.brands,
+            ),
+          );
+        }
+        const rank1Id = dynamicRank1Cache.get(brand.uiCategory);
+        if (!rank1Id) return sum + directPrice;
+        const rank1Price = getBrandDirectPriceKrw(rank1Id, fxRate, catalog);
+        return sum + Math.max(directPrice, rank1Price);
+      }, 0)
+    : directTotalKrw;
 
   const savingsVsDirectKrw = directTotalKrw - optimalTotalKrw;
   const savingsVsAiRank1Krw = aiRank1TotalKrw - optimalTotalKrw;
