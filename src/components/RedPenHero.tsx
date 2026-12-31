@@ -42,7 +42,7 @@ export function RedPenHero({
         <p className="font-semibold text-[#A9311D]">
           월말 카드 명세서 보고 결제 바꾸기 전 3분 · 매월 말일 다음 달 슬롯 교체
         </p>
-        <p className="font-semibold text-[#59534B] tabular-nums">
+        <p className="shrink-0 whitespace-nowrap font-semibold text-[#59534B] tabular-nums">
           측정 주: {weekStart} (GenRank v{methodologyVersion})
         </p>
       </div>
@@ -56,26 +56,26 @@ export function RedPenHero({
       </h1>
 
       {/* Mobile Above-the-Fold Compact Red-Pen Summary */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCD5C9] bg-white px-3.5 py-2.5 lg:hidden">
-        <div className="min-w-0 tabular-nums">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <span className="redpen-strike text-xs font-bold">
+      <div className="mt-3 flex flex-nowrap items-center justify-between gap-2 rounded-xl border border-[#DCD5C9] bg-white px-3 py-2.5 lg:hidden">
+        <div className="min-w-0 flex-1 tabular-nums">
+          <div className="flex flex-nowrap items-baseline gap-1.5 whitespace-nowrap">
+            <span className="redpen-strike shrink-0 whitespace-nowrap text-[11px] font-bold">
               {diagnosis.originalPaidTotalKrw.toLocaleString('ko-KR')}원
             </span>
-            <span className="text-xs font-bold text-[#59534B]" aria-hidden="true">
+            <span className="shrink-0 text-[11px] font-bold text-[#59534B]" aria-hidden="true">
               →
             </span>
-            <span className="font-display text-lg font-extrabold text-[#146B4A]">
+            <span className="font-display shrink-0 whitespace-nowrap text-[17px] font-extrabold text-[#146B4A]">
               월 {diagnosis.optimalTotalKrw.toLocaleString('ko-KR')}원
             </span>
           </div>
-          <p className="mt-0.5 text-[11px] font-semibold text-[#59534B]">
+          <p className="mt-0.5 truncate whitespace-nowrap text-[11px] font-semibold text-[#59534B]">
             {diagnosis.totalHeadlineCutKrw > 0
               ? `확정 절감 -${diagnosis.totalHeadlineCutKrw.toLocaleString('ko-KR')}원/월`
               : '현재 최저가 조합'}
           </p>
         </div>
-        <span className="redpen-stamp shrink-0 rounded px-2.5 py-1 text-[11px] font-extrabold">
+        <span className="redpen-stamp shrink-0 whitespace-nowrap rounded px-2 py-1 text-[10.5px] font-extrabold">
           {diagnosis.persona.title}
         </span>
       </div>
@@ -102,14 +102,16 @@ export function RedPenHero({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11.5px] font-bold text-[#59534B]">샘플</span>
+        <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar sm:gap-2">
+          <span className="shrink-0 whitespace-nowrap text-[11.5px] font-bold text-[#59534B]">
+            샘플
+          </span>
           {SAMPLE_STATEMENTS.map((sample) => (
             <button
               key={sample.id}
               type="button"
               onClick={() => handleSample(sample.text)}
-              className="tap-target cursor-pointer rounded-full border border-[#DCD5C9] bg-white px-3.5 py-1.5 text-xs font-bold text-[#191715] transition-colors hover:border-[#191715]"
+              className="tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-bold text-[#191715] transition-colors hover:border-[#191715] sm:px-3.5"
             >
               {sample.label}
             </button>

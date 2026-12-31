@@ -55,47 +55,52 @@ export function RotationTimelinePanel({
   return (
     <ScrollRevealSection id="sec-rotation" ariaLabel="04 3개월 구독 로테이션">
       <div className="gogung-panel rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#DCD5C9] pb-4">
-          <div>
-            <p className="font-mono-label text-[10px] font-bold text-[#A9311D]">
+        <div className="space-y-1 border-b border-[#DCD5C9] pb-4">
+          <div className="flex flex-nowrap items-center justify-between gap-2">
+            <p className="font-mono-label shrink-0 whitespace-nowrap text-[10px] font-bold text-[#A9311D]">
               04 / 3-MONTH ROTATION
             </p>
-            <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[#191715]">
-              3개월 구독 로테이션 시간표
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#59534B] break-keep">
-              {plan.summaryText}
-            </p>
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-[#DCD5C9] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#191715] sm:px-3 sm:py-1">
+              {MODE_LABELS[plan.mode]}
+            </span>
           </div>
-          <span className="shrink-0 rounded-full border border-[#DCD5C9] bg-white px-3 py-1 text-[11px] font-bold text-[#191715]">
-            {MODE_LABELS[plan.mode]}
-          </span>
+          <h2 className="font-serif-kr text-xl font-bold tracking-tight text-[#191715]">
+            3개월 구독 로테이션 시간표
+          </h2>
+          <p className="text-xs leading-relaxed text-[#59534B] break-keep">
+            {plan.summaryText}
+          </p>
         </div>
 
         {/* 3-Month Comparison Strip */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DCD5C9] bg-[#EFECE7] px-4 py-3 text-xs tabular-nums">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-[#59534B]">
+        <div className="mt-4 flex flex-col gap-1.5 rounded-xl border border-[#DCD5C9] bg-[#EFECE7] px-3.5 py-2.5 text-xs tabular-nums sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
+          <div className="flex flex-nowrap items-baseline justify-between gap-2 whitespace-nowrap sm:justify-start sm:gap-2.5">
+            <span className="shrink-0 text-[#59534B]">
               동시 유지 3개월{' '}
               <strong className="text-[#191715]">
                 {plan.simultaneous3MonthKrw.toLocaleString('ko-KR')}원
               </strong>
             </span>
-            <span aria-hidden="true" className="text-[#59534B]">
+            <span aria-hidden="true" className="hidden text-[#59534B] sm:inline">
               →
             </span>
-            <span className="font-bold text-[#146B4A]">
+          </div>
+          <div className="flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap sm:gap-3">
+            <span className="shrink-0 whitespace-nowrap font-bold text-[#146B4A]">
+              <span aria-hidden="true" className="mr-1 sm:hidden">
+                →
+              </span>
               로테이션 3개월{' '}
-              <strong className="font-display text-base">
+              <strong className="font-display text-[15px] sm:text-base">
                 {plan.rotation3MonthKrw.toLocaleString('ko-KR')}원
               </strong>
             </span>
+            {plan.extra3MonthSavingsKrw > 0 && (
+              <span className="shrink-0 whitespace-nowrap rounded border border-[#E5B0A8] bg-[#FAEAE7] px-2 py-0.5 text-[11px] font-extrabold text-[#A9311D] sm:px-2.5 sm:py-1 sm:text-xs">
+                추가 -{plan.extra3MonthSavingsKrw.toLocaleString('ko-KR')}원
+              </span>
+            )}
           </div>
-          {plan.extra3MonthSavingsKrw > 0 && (
-            <span className="rounded border border-[#E5B0A8] bg-[#FAEAE7] px-2.5 py-1 font-extrabold text-[#A9311D]">
-              추가 -{plan.extra3MonthSavingsKrw.toLocaleString('ko-KR')}원
-            </span>
-          )}
         </div>
 
         {/* Empty State */}
@@ -121,11 +126,11 @@ export function RotationTimelinePanel({
                 key={month.label}
                 className="rounded-xl border border-[#DCD5C9] bg-white p-4"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-extrabold text-[#191715] tabular-nums">
+                <div className="flex flex-nowrap items-center justify-between gap-2">
+                  <span className="shrink-0 whitespace-nowrap text-sm font-extrabold text-[#191715] tabular-nums">
                     {month.label}
                   </span>
-                  <span className="font-display text-base font-bold text-[#146B4A] tabular-nums">
+                  <span className="font-display shrink-0 whitespace-nowrap text-base font-bold text-[#146B4A] tabular-nums">
                     월 {month.monthlyTotalKrw.toLocaleString('ko-KR')}원
                   </span>
                 </div>
@@ -134,11 +139,11 @@ export function RotationTimelinePanel({
                   {month.switchActions.map((action, idx) => (
                     <li
                       key={`${month.monthOffset}-${action.brandId}-${action.kind}-${idx}`}
-                      className="flex flex-wrap items-center justify-between gap-2"
+                      className="flex flex-nowrap items-start justify-between gap-2"
                     >
                       <div className="min-w-0 flex-1 break-keep">
                         <span
-                          className={`mr-1.5 inline-block rounded px-1.5 py-0.5 text-[10.5px] font-bold ${
+                          className={`mr-1.5 inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[10.5px] font-bold ${
                             action.kind === 'pause'
                               ? 'bg-[#EFECE7] text-[#59534B]'
                               : action.kind === 'expiry-alert'
@@ -164,7 +169,7 @@ export function RotationTimelinePanel({
                           href={action.genrankUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="shrink-0 font-bold text-[#146B4A] hover:underline"
+                          className="shrink-0 whitespace-nowrap font-bold text-[#146B4A] hover:underline"
                         >
                           근거 ↗
                         </a>
@@ -185,27 +190,29 @@ export function RotationTimelinePanel({
         )}
 
         {/* Controls: Billing Day + Multi-Event .ics Export */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#DCD5C9] pt-4 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <label
-              htmlFor="rotation-billing-day"
-              className="font-bold text-[#59534B]"
-            >
-              결제일 기준
-            </label>
-            <select
-              id="rotation-billing-day"
-              value={billingDay}
-              onChange={(e) => onBillingDayChange(Number(e.target.value))}
-              className="tap-target rounded-lg border border-[#C9BEAC] bg-white px-3 py-1.5 text-xs font-bold text-[#191715]"
-            >
-              {BILLING_DAYS.map((day) => (
-                <option key={day} value={day}>
-                  매월 {day}일 (D-2 알림)
-                </option>
-              ))}
-            </select>
-            <span className="text-[11px] text-[#59534B] tabular-nums">
+        <div className="mt-4 flex flex-col gap-3 border-t border-[#DCD5C9] pt-4 text-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="flex w-full flex-nowrap items-center gap-2 sm:w-auto">
+              <label
+                htmlFor="rotation-billing-day"
+                className="shrink-0 whitespace-nowrap font-bold text-[#59534B]"
+              >
+                결제일 기준
+              </label>
+              <select
+                id="rotation-billing-day"
+                value={billingDay}
+                onChange={(e) => onBillingDayChange(Number(e.target.value))}
+                className="tap-target min-w-0 flex-1 rounded-lg border border-[#C9BEAC] bg-white px-3 py-1.5 text-xs font-bold text-[#191715] sm:flex-none"
+              >
+                {BILLING_DAYS.map((day) => (
+                  <option key={day} value={day}>
+                    매월 {day}일 (D-2 알림)
+                  </option>
+                ))}
+              </select>
+            </div>
+            <span className="whitespace-nowrap text-[11px] text-[#59534B] tabular-nums">
               측정 주: {weekStart} (GenRank v{methodologyVersion})
             </span>
           </div>
@@ -213,7 +220,7 @@ export function RotationTimelinePanel({
           <button
             type="button"
             onClick={handleDownloadRotationIcs}
-            className="tap-target cursor-pointer rounded-xl bg-[#191715] px-4 py-2 text-xs font-bold text-[#F7F3EC] transition-opacity hover:opacity-90"
+            className="tap-target w-full shrink-0 cursor-pointer whitespace-nowrap rounded-xl bg-[#191715] px-4 py-2 text-xs font-bold text-[#F7F3EC] transition-opacity hover:opacity-90 sm:w-auto"
           >
             {icsSaved ? '저장됨 (.ics)' : '3개월 교체 캘린더(.ics) 저장'}
           </button>

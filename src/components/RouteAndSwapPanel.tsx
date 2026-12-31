@@ -53,8 +53,8 @@ export function RouteAndSwapPanel({
       {showRoutes && (
         <ScrollRevealSection id="sec-routes" ariaLabel="02 최적 결제 경로">
           <div className="gogung-panel rounded-2xl p-5 sm:p-7 2xl:p-9">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <div>
+            <div className="flex flex-nowrap items-end justify-between gap-2">
+              <div className="min-w-0">
                 <p className="text-xs font-bold text-[#146B4A]">
                   02 · 최적 공식 경로
                 </p>
@@ -62,7 +62,7 @@ export function RouteAndSwapPanel({
                   최적 공식 결제 경로
                 </h2>
               </div>
-              <span className="rounded-full border border-[#A5D1BE] bg-[#E6F3ED] px-3 py-1 text-xs font-bold text-[#146B4A] tabular-nums">
+              <span className="shrink-0 whitespace-nowrap rounded-full border border-[#A5D1BE] bg-[#E6F3ED] px-3 py-1 text-xs font-bold text-[#146B4A] tabular-nums">
                 {result.chosenOffers.length}개 경로 조합
               </span>
             </div>
@@ -101,29 +101,29 @@ export function RouteAndSwapPanel({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded bg-[#191715] px-2 py-0.5 text-[11px] font-bold text-[#F7F3EC]">
+                        <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar">
+                          <span className="shrink-0 whitespace-nowrap rounded bg-[#191715] px-2 py-0.5 text-[11px] font-bold text-[#F7F3EC]">
                             {item.offer.hubName}
                           </span>
                           {item.offer.hasAds && (
-                            <span className="text-[11px] font-semibold text-[#59534B]">
+                            <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-[#59534B]">
                               · 광고 포함
                             </span>
                           )}
                           {item.offer.requiresContract && (
-                            <span className="text-[11px] font-bold text-[#9A5200]">
+                            <span className="shrink-0 whitespace-nowrap text-[11px] font-bold text-[#9A5200]">
                               · 12개월 약정
                             </span>
                           )}
                           {item.offer.requiresAnnual && (
-                            <span className="text-[11px] font-bold text-[#C43A24]">
+                            <span className="shrink-0 whitespace-nowrap text-[11px] font-bold text-[#C43A24]">
                               · 연간 환산
                             </span>
                           )}
                           {item.offer.expiresAt &&
                             item.daysUntilExpiry !== null &&
                             item.daysUntilExpiry <= 7 && (
-                              <span className="rounded border border-[#E5B0A8] bg-[#FAEAE7] px-1.5 py-0.5 text-[11px] font-extrabold text-[#C43A24] tabular-nums">
+                              <span className="shrink-0 whitespace-nowrap rounded border border-[#E5B0A8] bg-[#FAEAE7] px-1.5 py-0.5 text-[11px] font-extrabold text-[#C43A24] tabular-nums">
                                 D-{item.daysUntilExpiry} 만료 임박
                               </span>
                             )}
@@ -153,28 +153,30 @@ export function RouteAndSwapPanel({
                         </p>
                       </div>
                       <div className="shrink-0 text-right tabular-nums">
-                        <div className="font-display text-xl font-bold text-[#146B4A] sm:text-2xl">
+                        <div className="font-display whitespace-nowrap text-xl font-bold text-[#146B4A] sm:text-2xl">
                           월 {item.effectivePriceKrw.toLocaleString('ko-KR')}원
                         </div>
                         {item.appliedVipDiscount && (
-                          <div className="text-[11px] font-semibold text-[#C43A24]">
+                          <div className="whitespace-nowrap text-[11px] font-semibold text-[#C43A24]">
                             VIP콕 -4,000원
                           </div>
                         )}
                         {item.appliedOwnedDiscountKrw > 0 && (
-                          <div className="text-[11px] font-semibold text-[#146B4A]">
+                          <div className="whitespace-nowrap text-[11px] font-semibold text-[#146B4A]">
                             보유 -{item.appliedOwnedDiscountKrw.toLocaleString('ko-KR')}원
                           </div>
                         )}
                       </div>
                     </div>
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#59534B]">
-                      <span className="tabular-nums">확인일 {item.offer.checkedAt}</span>
+                    <div className="mt-2.5 flex flex-nowrap items-center justify-between gap-2 text-xs text-[#59534B]">
+                      <span className="shrink-0 whitespace-nowrap tabular-nums">
+                        확인일 {item.offer.checkedAt}
+                      </span>
                       <a
                         href={item.offer.sourceUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-bold text-[#C43A24] underline underline-offset-2 hover:text-[#A9311D]"
+                        className="shrink-0 whitespace-nowrap font-bold text-[#C43A24] underline underline-offset-2 hover:text-[#A9311D]"
                       >
                         공식 안내 확인 ↗
                       </a>
@@ -269,32 +271,32 @@ export function RouteAndSwapPanel({
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-extrabold sm:text-base">
-                          <span>
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
                             <a
                               href={fromHref}
                               onClick={(e) => handleNavClick(e, fromHref, onNavigate)}
                               className="text-[#F7F3EC] hover:underline hover:underline-offset-2"
                             >
                               {swap.fromBrandName}
-                            </a>{' '}
+                            </a>
                             <span className="text-xs font-medium text-[#B5AEA3] tabular-nums">
                               (#{swap.fromRank ?? '-'} · AI {swap.fromModelSupport}/{swap.modelCount})
                             </span>
                           </span>
                           <span
-                            className="inline-block text-[#FF8F7A] transition-transform duration-300 group-hover:translate-x-0.5"
+                            className="inline-block shrink-0 text-[#FF8F7A] transition-transform duration-300 group-hover:translate-x-0.5"
                             aria-hidden="true"
                           >
                             →
                           </span>
-                          <span>
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
                             <a
                               href={toHref}
                               onClick={(e) => handleNavClick(e, toHref, onNavigate)}
                               className="text-[#34D399] hover:underline hover:underline-offset-2"
                             >
                               {swap.toBrandName}
-                            </a>{' '}
+                            </a>
                             <span className="text-xs font-medium text-[#A5D1BE] tabular-nums">
                               (#{swap.toRank ?? '-'} · AI {swap.toModelSupport}/{swap.modelCount})
                             </span>
@@ -306,14 +308,14 @@ export function RouteAndSwapPanel({
                             {swap.unlockedOfferName}
                           </strong>
                         </p>
-                        <div className="mt-2 flex flex-wrap items-baseline gap-2 tabular-nums">
-                          <span className="text-xs text-[#B5AEA3] line-through">
+                        <div className="mt-2 flex min-w-0 max-w-full flex-nowrap items-baseline gap-1.5 overflow-x-auto no-scrollbar tabular-nums sm:gap-2">
+                          <span className="shrink-0 whitespace-nowrap text-xs text-[#B5AEA3] line-through">
                             월 {swap.beforeTotalKrw.toLocaleString('ko-KR')}원
                           </span>
-                          <span className="font-display text-xl font-bold text-[#F7F3EC]">
+                          <span className="font-display shrink-0 whitespace-nowrap text-lg font-bold text-[#F7F3EC] sm:text-xl">
                             월 {swap.afterTotalKrw.toLocaleString('ko-KR')}원
                           </span>
-                          <span className="rounded bg-[#C43A24]/30 px-2 py-0.5 text-xs font-bold text-[#FF8F7A]">
+                          <span className="shrink-0 whitespace-nowrap rounded bg-[#C43A24]/30 px-2 py-0.5 text-[11px] font-bold text-[#FF8F7A] sm:text-xs">
                             -{swap.extraSavingsKrw.toLocaleString('ko-KR')}원/월
                           </span>
                         </div>

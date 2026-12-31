@@ -96,15 +96,17 @@ export function HiddenBenefitsRoom({
 
       {/* Interactive Eligibility Controls */}
       <div className="mt-6 space-y-4 rounded-xl border border-[#DCD5C9] bg-[#EFECE7] p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-bold text-[#191715]">통신사</span>
+        <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar sm:gap-2">
+          <span className="mr-1 shrink-0 whitespace-nowrap text-xs font-bold text-[#191715]">
+            통신사
+          </span>
           {CARRIERS.map((c) => (
             <button
               key={c.key}
               type="button"
               aria-pressed={constraints.carrier === c.key}
               onClick={() => onUpdateConstraints({ carrier: c.key })}
-              className={`tap-target cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+              className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
                 constraints.carrier === c.key
                   ? 'border-[#191715] bg-[#191715] text-[#F7F3EC]'
                   : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715] hover:text-[#191715]'
@@ -118,7 +120,7 @@ export function HiddenBenefitsRoom({
               type="button"
               aria-pressed={Boolean(constraints.uplusVip)}
               onClick={() => onUpdateConstraints({ uplusVip: !constraints.uplusVip })}
-              className={`tap-target cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+              className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
                 constraints.uplusVip
                   ? 'border-[#C43A24] bg-[#FAEAE7] text-[#8C2818]'
                   : 'border-[#DCD5C9] bg-white text-[#59534B]'
@@ -129,13 +131,15 @@ export function HiddenBenefitsRoom({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-bold text-[#191715]">보유 혜택</span>
+        <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar sm:gap-2">
+          <span className="mr-1 shrink-0 whitespace-nowrap text-xs font-bold text-[#191715]">
+            보유 혜택
+          </span>
           <button
             type="button"
             aria-pressed={constraints.ownedMemberships.includes('naver-membership')}
             onClick={() => toggleMembership('naver-membership')}
-            className={`tap-target cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
               constraints.ownedMemberships.includes('naver-membership')
                 ? 'border-[#146B4A] bg-[#E6F3ED] text-[#0E4D35]'
                 : 'border-[#DCD5C9] bg-white text-[#59534B]'
@@ -148,7 +152,7 @@ export function HiddenBenefitsRoom({
             type="button"
             aria-pressed={constraints.ownedMemberships.includes('coupang-wow')}
             onClick={() => toggleMembership('coupang-wow')}
-            className={`tap-target cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
               constraints.ownedMemberships.includes('coupang-wow')
                 ? 'border-[#146B4A] bg-[#E6F3ED] text-[#0E4D35]'
                 : 'border-[#DCD5C9] bg-white text-[#59534B]'
@@ -161,7 +165,7 @@ export function HiddenBenefitsRoom({
             type="button"
             aria-pressed={constraints.isStudent}
             onClick={() => onUpdateConstraints({ isStudent: !constraints.isStudent })}
-            className={`tap-target cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
               constraints.isStudent
                 ? 'border-[#C43A24] bg-[#FAEAE7] text-[#8C2818]'
                 : 'border-[#DCD5C9] bg-white text-[#59534B]'
@@ -176,7 +180,7 @@ export function HiddenBenefitsRoom({
           <p className="mb-2 text-xs font-bold text-[#191715]">
             보유 카드 선택 (추가 절감 참고용)
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex min-w-0 max-w-full flex-nowrap gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap sm:gap-2">
             {catalog.advisoryCards.map((card) => {
               const owned = ownedCardIds.includes(card.id);
               return (
@@ -185,7 +189,7 @@ export function HiddenBenefitsRoom({
                   type="button"
                   aria-pressed={owned}
                   onClick={() => onToggleOwnedCard(card.id)}
-                  className={`tap-target cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                     owned
                       ? 'border-[#C43A24] bg-[#FAEAE7] text-[#8C2818]'
                       : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715] hover:text-[#191715]'

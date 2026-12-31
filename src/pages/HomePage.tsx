@@ -174,23 +174,23 @@ export function HomePage({
       {/* Hydration-safe mobile sticky jump tabs */}
       <nav
         aria-label="모바일 빠른 이동"
-        className="mobile-tab-bar flex items-center gap-2 overflow-x-auto no-scrollbar py-2 lg:hidden"
+        className="mobile-tab-bar flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar py-2 lg:hidden"
       >
         <a
           href="#sec-picker"
-          className="tap-target inline-flex shrink-0 items-center rounded-full border border-[#DCD5C9] bg-white px-3.5 py-1.5 text-xs font-bold text-[#191715]"
+          className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#DCD5C9] bg-white px-3.5 py-1.5 text-xs font-bold text-[#191715]"
         >
           입력·경로
         </a>
         <a
           href="#receipt-panel"
-          className="tap-target inline-flex shrink-0 items-center rounded-full border border-[#191715] bg-[#191715] px-3.5 py-1.5 text-xs font-bold text-[#F7F3EC]"
+          className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#191715] bg-[#191715] px-3.5 py-1.5 text-xs font-bold text-[#F7F3EC]"
         >
           빨간펜 영수증
         </a>
         <a
           href="#sec-rotation"
-          className="tap-target inline-flex shrink-0 items-center rounded-full border border-[#DCD5C9] bg-white px-3.5 py-1.5 text-xs font-bold text-[#191715]"
+          className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#DCD5C9] bg-white px-3.5 py-1.5 text-xs font-bold text-[#191715]"
         >
           로테이션·발견
         </a>
@@ -289,32 +289,32 @@ export function HomePage({
           >
             분야·브랜드·도구 색인
           </h2>
-          <div className="flex flex-wrap gap-3 text-xs font-bold">
+          <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap text-xs font-bold">
             <a
               href="/categories"
               onClick={(e) => handleNavClick(e, '/categories', onNavigate)}
-              className="text-[#146B4A] hover:underline"
+              className="shrink-0 whitespace-nowrap text-[#146B4A] hover:underline"
             >
               분야 {categoryList.length}개 →
             </a>
             <a
               href="/brands"
               onClick={(e) => handleNavClick(e, '/brands', onNavigate)}
-              className="text-[#146B4A] hover:underline"
+              className="shrink-0 whitespace-nowrap text-[#146B4A] hover:underline"
             >
               브랜드 {catalog.brands.length}종 →
             </a>
             <a
               href="/questions"
               onClick={(e) => handleNavClick(e, '/questions', onNavigate)}
-              className="text-[#146B4A] hover:underline"
+              className="shrink-0 whitespace-nowrap text-[#146B4A] hover:underline"
             >
               질문·근거 {snapshot.totalQuestions}개 →
             </a>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex min-w-0 max-w-full flex-nowrap gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap sm:gap-2">
           {categoryList.map((cat) => {
             const href = buildCategoryPath(cat.key);
             return (
@@ -322,7 +322,7 @@ export function HomePage({
                 key={cat.key}
                 href={href}
                 onClick={(e) => handleNavClick(e, href, onNavigate)}
-                className="tap-target inline-flex items-center rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-bold text-[#191715] hover:border-[#191715]"
+                className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-bold text-[#191715] hover:border-[#191715]"
               >
                 {cat.nameKo}
               </a>
@@ -331,21 +331,21 @@ export function HomePage({
           <a
             href={buildBrandPath('chatgpt')}
             onClick={(e) => handleNavClick(e, buildBrandPath('chatgpt'), onNavigate)}
-            className="tap-target inline-flex items-center rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#191715] hover:border-[#191715]"
+            className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#191715] hover:border-[#191715]"
           >
             ChatGPT
           </a>
           <a
             href={buildBrandPath('netflix')}
             onClick={(e) => handleNavClick(e, buildBrandPath('netflix'), onNavigate)}
-            className="tap-target inline-flex items-center rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#191715] hover:border-[#191715]"
+            className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#191715] hover:border-[#191715]"
           >
             넷플릭스
           </a>
           <a
             href={buildBrandPath('spotify')}
             onClick={(e) => handleNavClick(e, buildBrandPath('spotify'), onNavigate)}
-            className="tap-target inline-flex items-center rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#191715] hover:border-[#191715]"
+            className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#191715] hover:border-[#191715]"
           >
             Spotify
           </a>
@@ -355,7 +355,7 @@ export function HomePage({
               onClick={(e) =>
                 handleNavClick(e, buildQuestionPath(sampleQuestion), onNavigate)
               }
-              className="tap-target inline-flex items-center rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#59534B] hover:border-[#191715]"
+              className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#59534B] hover:border-[#191715]"
             >
               표본 문항 근거
             </a>
@@ -391,16 +391,16 @@ export function HomePage({
         className="mobile-sticky-bar fixed inset-x-0 bottom-0 z-20 border-t border-[#DCD5C9] bg-[#F7F3EC] px-4 pt-2.5 shadow-[0_-6px_20px_-10px_rgba(25,23,21,0.18)] lg:hidden"
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
-          <div className="min-w-0 tabular-nums">
-            <p className="text-[11px] font-bold text-[#59534B]">
+          <div className="min-w-0 flex-1 tabular-nums">
+            <p className="truncate whitespace-nowrap text-[11px] font-bold text-[#59534B]">
               {diagnosis.persona.title}
             </p>
-            <div className="flex flex-wrap items-baseline gap-x-2">
-              <span className="font-display text-lg font-bold text-[#146B4A]">
+            <div className="flex flex-nowrap items-baseline gap-x-2 whitespace-nowrap">
+              <span className="font-display shrink-0 whitespace-nowrap text-lg font-bold text-[#146B4A]">
                 월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
               </span>
               {diagnosis.totalHeadlineCutKrw > 0 && (
-                <span className="text-xs font-extrabold text-[#A9311D]">
+                <span className="shrink-0 whitespace-nowrap text-xs font-extrabold text-[#A9311D]">
                   -{diagnosis.totalHeadlineCutKrw.toLocaleString('ko-KR')}원
                 </span>
               )}
@@ -408,7 +408,7 @@ export function HomePage({
           </div>
           <a
             href="#receipt-panel"
-            className="tap-target inline-flex shrink-0 items-center justify-center rounded-xl bg-[#C43A24] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#A9311D]"
+            className="tap-target inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#C43A24] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#A9311D]"
           >
             영수증 보기 ↑
           </a>

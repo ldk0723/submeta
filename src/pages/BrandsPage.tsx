@@ -134,7 +134,11 @@ export function BrandsPage({
         </div>
 
         <div className="mt-5 flex flex-col gap-3 border-t border-[#DCD5C9] pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="분야 필터">
+          <div
+            className="flex min-w-0 max-w-full flex-nowrap gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap"
+            role="group"
+            aria-label="분야 필터"
+          >
             {FILTERS.map((f) => {
               const active = filter === f.key;
               return (
@@ -143,7 +147,7 @@ export function BrandsPage({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setFilter(f.key)}
-                  className={`tap-target cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                  className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
                     active
                       ? 'border-[#191715] bg-[#191715] text-[#F7F3EC]'
                       : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715] hover:text-[#191715]'
@@ -220,7 +224,7 @@ export function BrandsPage({
                   <p className="mt-0.5 text-xs text-[#59534B]">{brand.tierLabel}</p>
 
                   {flex && (
-                    <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#59534B] tabular-nums">
+                    <div className="mt-3 flex flex-nowrap items-center gap-x-2 whitespace-nowrap text-xs text-[#59534B] tabular-nums">
                       <span>순위 {flex.rank ? `#${flex.rank}` : '순위 외'}</span>
                       <span>·</span>
                       <span>

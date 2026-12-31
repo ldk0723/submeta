@@ -130,22 +130,22 @@ export function QuestionDetailPage({
 
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap text-xs">
               {audit ? (
-                <span className="rounded bg-[#E6F3ED] px-2.5 py-0.5 font-bold text-[#0E4D35]">
+                <span className="shrink-0 whitespace-nowrap rounded bg-[#E6F3ED] px-2.5 py-0.5 font-bold text-[#0E4D35]">
                   실측 감사 완료
                 </span>
               ) : (
-                <span className="rounded bg-[#EFECE7] px-2.5 py-0.5 font-semibold text-[#59534B]">
+                <span className="shrink-0 whitespace-nowrap rounded bg-[#EFECE7] px-2.5 py-0.5 font-semibold text-[#59534B]">
                   순위 집계 포함
                 </span>
               )}
               {matchedQuestion.status === 'retired' && (
-                <span className="rounded bg-[#EFECE7] px-2.5 py-0.5 font-bold text-[#59534B]">
+                <span className="shrink-0 whitespace-nowrap rounded bg-[#EFECE7] px-2.5 py-0.5 font-bold text-[#59534B]">
                   종료 문항
                 </span>
               )}
-              <span className="font-semibold text-[#59534B] tabular-nums">
+              <span className="shrink-0 whitespace-nowrap font-semibold text-[#59534B] tabular-nums">
                 측정 주: {snapshot.weekStart} (GenRank v{snapshot.methodologyVersion})
               </span>
             </div>

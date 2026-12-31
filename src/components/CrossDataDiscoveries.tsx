@@ -76,15 +76,15 @@ export function CrossDataDiscoveries({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.45fr_1fr] lg:items-start">
         {/* Left 60%: Co-mention Bundle Cliffs */}
         <div className="rounded-xl border border-[#DCD5C9] bg-white p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCD5C9] pb-3">
-            <h3 className="text-sm font-extrabold text-[#191715]">
+          <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-[#DCD5C9] pb-3">
+            <h3 className="min-w-0 text-[13px] font-extrabold text-[#191715] sm:text-sm">
               1. 동반추천 세트 결합 절벽 (반값 이상)
             </h3>
             <a
               href={genrankCategoryUrl('software-entertainment-videostreaming')}
               target="_blank"
               rel="noreferrer"
-              className="text-xs font-bold text-[#146B4A] hover:underline"
+              className="shrink-0 whitespace-nowrap text-xs font-bold text-[#146B4A] hover:underline"
             >
               GenRank 원문 ↗
             </a>
@@ -94,43 +94,47 @@ export function CrossDataDiscoveries({
             {coMentionBundleCliffs.map((cliff) => (
               <li
                 key={`${cliff.brandAId}-${cliff.brandBId}`}
-                className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-xs"
+                className="flex flex-col gap-2 py-3.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3"
               >
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5 font-extrabold text-[#191715]">
+                  <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap font-extrabold text-[#191715]">
                     <a
                       href={buildBrandPath(cliff.brandAId)}
                       onClick={(e) =>
                         handleNavClick(e, buildBrandPath(cliff.brandAId), onNavigate)
                       }
-                      className="hover:text-[#A9311D] hover:underline"
+                      className="shrink-0 hover:text-[#A9311D] hover:underline"
                     >
                       {cliff.brandAName}
                     </a>
-                    <span>+</span>
+                    <span className="shrink-0">+</span>
                     <a
                       href={buildBrandPath(cliff.brandBId)}
                       onClick={(e) =>
                         handleNavClick(e, buildBrandPath(cliff.brandBId), onNavigate)
                       }
-                      className="hover:text-[#A9311D] hover:underline"
+                      className="shrink-0 hover:text-[#A9311D] hover:underline"
                     >
                       {cliff.brandBName}
                     </a>
-                    <span className="rounded border border-[#E5B0A8] bg-[#FAEAE7] px-1.5 py-0.5 text-[11px] text-[#A9311D] tabular-nums">
+                    <span className="shrink-0 whitespace-nowrap rounded border border-[#E5B0A8] bg-[#FAEAE7] px-1.5 py-0.5 text-[11px] text-[#A9311D] tabular-nums">
                       -{cliff.savingsPct}%
                     </span>
                   </div>
-                  <p className="text-[#59534B] tabular-nums">
+                  <p className="min-w-0 text-[#59534B] tabular-nums">
                     동반언급 {cliff.coMentions}회 ·{' '}
-                    <span className="redpen-strike">
-                      {cliff.directPairKrw.toLocaleString('ko-KR')}원
+                    <span className="whitespace-nowrap">
+                      <span className="redpen-strike">
+                        {cliff.directPairKrw.toLocaleString('ko-KR')}원
+                      </span>{' '}
+                      →{' '}
+                      <strong className="text-[#146B4A]">
+                        {cliff.optimalPairKrw.toLocaleString('ko-KR')}원
+                      </strong>
                     </span>{' '}
-                    →{' '}
-                    <strong className="text-[#146B4A]">
-                      {cliff.optimalPairKrw.toLocaleString('ko-KR')}원
-                    </strong>{' '}
-                    (연 {cliff.annualSavingsKrw.toLocaleString('ko-KR')}원 차)
+                    <span className="whitespace-nowrap">
+                      (연 {cliff.annualSavingsKrw.toLocaleString('ko-KR')}원 차)
+                    </span>
                   </p>
                 </div>
 
@@ -138,7 +142,7 @@ export function CrossDataDiscoveries({
                   <button
                     type="button"
                     onClick={() => onApplyPair([cliff.brandAId, cliff.brandBId])}
-                    className="tap-target shrink-0 cursor-pointer rounded-lg border border-[#191715] bg-[#F7F3EC] px-3 py-1.5 text-xs font-bold text-[#191715] transition-colors hover:bg-[#191715] hover:text-[#F7F3EC]"
+                    className="tap-target w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#191715] bg-[#F7F3EC] px-3 py-1.5 text-xs font-bold text-[#191715] transition-colors hover:bg-[#191715] hover:text-[#F7F3EC] sm:w-auto"
                   >
                     이 세트 적용
                   </button>
@@ -253,7 +257,7 @@ export function CrossDataDiscoveries({
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <div className="flex min-w-0 max-w-full shrink-0 flex-nowrap items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap">
           <a
             href={buildCategoryPath('services-subscription')}
             onClick={(e) =>
@@ -263,7 +267,7 @@ export function CrossDataDiscoveries({
                 onNavigate,
               )
             }
-            className="font-bold text-[#191715] underline underline-offset-2 hover:text-[#A9311D]"
+            className="shrink-0 whitespace-nowrap font-bold text-[#191715] underline underline-offset-2 hover:text-[#A9311D]"
           >
             멤버십 순위 →
           </a>
@@ -277,7 +281,7 @@ export function CrossDataDiscoveries({
                   onNavigate,
                 )
               }
-              className="font-bold text-[#191715] underline underline-offset-2 hover:text-[#A9311D]"
+              className="shrink-0 whitespace-nowrap font-bold text-[#191715] underline underline-offset-2 hover:text-[#A9311D]"
             >
               표본 문항 →
             </a>
@@ -290,7 +294,7 @@ export function CrossDataDiscoveries({
             }
             target="_blank"
             rel="noreferrer"
-            className="font-bold text-[#146B4A] hover:underline"
+            className="shrink-0 whitespace-nowrap font-bold text-[#146B4A] hover:underline"
           >
             GenRank 원문 ↗
           </a>

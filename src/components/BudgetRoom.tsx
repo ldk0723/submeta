@@ -120,13 +120,13 @@ export function BudgetRoom({
             onChange={(e) => setBudgetKrw(Number(e.target.value))}
             className="mt-3 w-full cursor-pointer accent-[#C43A24]"
           />
-          <div className="mt-2.5 flex flex-wrap gap-2">
+          <div className="mt-2.5 flex min-w-0 max-w-full flex-nowrap gap-1.5 overflow-x-auto no-scrollbar sm:gap-2">
             {BUDGET_PRESETS.map((amt) => (
               <button
                 key={amt}
                 type="button"
                 onClick={() => setBudgetKrw(amt)}
-                className={`tap-target cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold tabular-nums transition ${
+                className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold tabular-nums transition sm:px-3.5 ${
                   budgetKrw === amt
                     ? 'border-[#C43A24] bg-[#C43A24] text-white'
                     : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715] hover:text-[#191715]'

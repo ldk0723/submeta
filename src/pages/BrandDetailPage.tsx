@@ -193,8 +193,8 @@ export function BrandDetailPage({
         </nav>
 
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 max-w-full">
+            <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
               <a
                 href={buildCategoryPath(brand.genrankCategoryKey)}
                 onClick={(e) =>
@@ -204,11 +204,11 @@ export function BrandDetailPage({
                     onNavigate,
                   )
                 }
-                className="rounded border border-[#DCD5C9] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#59534B] hover:border-[#191715] hover:text-[#191715]"
+                className="shrink-0 whitespace-nowrap rounded border border-[#DCD5C9] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#59534B] hover:border-[#191715] hover:text-[#191715]"
               >
                 {CATEGORY_META[brand.uiCategory].label}
               </a>
-              <span className="text-xs font-semibold text-[#59534B] tabular-nums">
+              <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#59534B] tabular-nums">
                 측정 주: {snapshot.weekStart} (GenRank v{snapshot.methodologyVersion})
               </span>
             </div>
@@ -225,7 +225,7 @@ export function BrandDetailPage({
             <button
               type="button"
               onClick={() => onAddBrandAndGoHome(brand.id)}
-              className="tap-target cursor-pointer rounded-xl bg-[#C43A24] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#A9311D]"
+              className="tap-target cursor-pointer whitespace-nowrap rounded-xl bg-[#C43A24] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#A9311D]"
             >
               홈 계산기에 담고 조합하기
             </button>
@@ -233,19 +233,19 @@ export function BrandDetailPage({
               href={genrankEntityUrl(brand.genrankSlug)}
               target="_blank"
               rel="noreferrer"
-              className="tap-target inline-flex items-center rounded-xl border border-[#191715] bg-white px-4 py-2.5 text-xs font-bold text-[#191715] hover:bg-[#EFECE7]"
+              className="tap-target inline-flex items-center whitespace-nowrap rounded-xl border border-[#191715] bg-white px-4 py-2.5 text-xs font-bold text-[#191715] hover:bg-[#EFECE7]"
             >
               GenRank 원문 ↗
             </a>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-[#DCD5C9] pt-3 text-xs">
+        <div className="mt-4 flex min-w-0 max-w-full flex-nowrap items-center gap-x-3 overflow-x-auto no-scrollbar whitespace-nowrap border-t border-[#DCD5C9] pt-3 text-xs">
           <a
             href={brand.officialUrl}
             target="_blank"
             rel="noreferrer"
-            className="font-bold text-[#146B4A] hover:underline"
+            className="shrink-0 whitespace-nowrap font-bold text-[#146B4A] hover:underline"
           >
             공식 사이트 ↗
           </a>
@@ -254,7 +254,7 @@ export function BrandDetailPage({
               href={brand.cancelUrl}
               target="_blank"
               rel="noreferrer"
-              className="font-bold text-[#59534B] hover:text-[#191715] hover:underline"
+              className="shrink-0 whitespace-nowrap font-bold text-[#59534B] hover:text-[#191715] hover:underline"
             >
               해지 안내 ↗
             </a>
@@ -400,32 +400,32 @@ export function BrandDetailPage({
               className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded bg-[#191715] px-2 py-0.5 text-[11px] font-bold text-[#F7F3EC]">
+                <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap">
+                  <span className="shrink-0 whitespace-nowrap rounded bg-[#191715] px-2 py-0.5 text-[11px] font-bold text-[#F7F3EC]">
                     {offer.hubName}
                   </span>
                   {offer.carriers && (
-                    <span className="rounded border border-[#DCD5C9] bg-[#EFECE7] px-2 py-0.5 text-[11px] font-semibold text-[#191715]">
+                    <span className="shrink-0 whitespace-nowrap rounded border border-[#DCD5C9] bg-[#EFECE7] px-2 py-0.5 text-[11px] font-semibold text-[#191715]">
                       {offer.carriers.map((c) => CARRIER_LABELS[c]).join('·')}
                     </span>
                   )}
                   {offer.hasAds && (
-                    <span className="rounded bg-[#EFECE7] px-2 py-0.5 text-[11px] font-semibold text-[#59534B]">
+                    <span className="shrink-0 whitespace-nowrap rounded bg-[#EFECE7] px-2 py-0.5 text-[11px] font-semibold text-[#59534B]">
                       광고 포함
                     </span>
                   )}
                   {offer.requiresContract && (
-                    <span className="rounded bg-[#FDF2E0] px-2 py-0.5 text-[11px] font-bold text-[#7A4100]">
+                    <span className="shrink-0 whitespace-nowrap rounded bg-[#FDF2E0] px-2 py-0.5 text-[11px] font-bold text-[#7A4100]">
                       12개월 약정
                     </span>
                   )}
                   {offer.requiresAnnual && (
-                    <span className="rounded bg-[#FAEAE7] px-2 py-0.5 text-[11px] font-bold text-[#8C2818]">
+                    <span className="shrink-0 whitespace-nowrap rounded bg-[#FAEAE7] px-2 py-0.5 text-[11px] font-bold text-[#8C2818]">
                       연간 환산
                     </span>
                   )}
                   {offer.requiresStudent && (
-                    <span className="rounded bg-[#EAF1F4] px-2 py-0.5 text-[11px] font-bold text-[#14536E]">
+                    <span className="shrink-0 whitespace-nowrap rounded bg-[#EAF1F4] px-2 py-0.5 text-[11px] font-bold text-[#14536E]">
                       대학생
                     </span>
                   )}

@@ -145,7 +145,7 @@ export function CategoryDetailPage({
           </a>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-[#DCD5C9] pt-4">
+        <div className="mt-4 flex min-w-0 max-w-full flex-nowrap gap-1.5 overflow-x-auto no-scrollbar border-t border-[#DCD5C9] pt-4 sm:flex-wrap sm:gap-2">
           {ORDERED_CATEGORY_KEYS.map((key) => {
             const meta = snapshot.categories[key];
             if (!meta) return null;
@@ -157,7 +157,7 @@ export function CategoryDetailPage({
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 onClick={(e) => handleNavClick(e, href, onNavigate)}
-                className={`tap-target inline-flex items-center rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                className={`tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
                   active
                     ? 'border-[#191715] bg-[#191715] text-[#F7F3EC]'
                     : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715] hover:text-[#191715]'

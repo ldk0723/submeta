@@ -127,7 +127,7 @@ export function ToolPage({
 
         <nav
           aria-label="도구 전환"
-          className="mt-4 flex flex-wrap gap-2 border-t border-[#DCD5C9] pt-4"
+          className="mt-4 flex min-w-0 max-w-full flex-nowrap gap-2 overflow-x-auto no-scrollbar border-t border-[#DCD5C9] pt-4"
         >
           {TOOL_ORDER.map((key) => {
             const active = key === tool;
@@ -138,7 +138,7 @@ export function ToolPage({
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 onClick={(e) => handleNavClick(e, href, onNavigate)}
-                className={`tap-target inline-flex items-center rounded-full border px-4 py-1.5 text-xs font-bold transition-colors ${
+                className={`tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition-colors ${
                   active
                     ? 'border-[#191715] bg-[#191715] text-[#F7F3EC]'
                     : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715] hover:text-[#191715]'
@@ -189,18 +189,18 @@ export function ToolPage({
         <span className="text-[#59534B] break-keep">
           선택한 조합을 영수증으로 저장하거나 공유 링크로 보내려면 홈 계산기를 이용하세요.
         </span>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-nowrap items-center gap-3 whitespace-nowrap">
           <a
             href="/"
             onClick={(e) => handleNavClick(e, '/', onNavigate)}
-            className="font-bold text-[#191715] underline underline-offset-4 hover:text-[#A9311D]"
+            className="shrink-0 whitespace-nowrap font-bold text-[#191715] underline underline-offset-4 hover:text-[#A9311D]"
           >
             홈 계산기로 이동 →
           </a>
           <a
             href="/categories"
             onClick={(e) => handleNavClick(e, '/categories', onNavigate)}
-            className="font-bold text-[#146B4A] underline underline-offset-4"
+            className="shrink-0 whitespace-nowrap font-bold text-[#146B4A] underline underline-offset-4"
           >
             분야별 순위 →
           </a>

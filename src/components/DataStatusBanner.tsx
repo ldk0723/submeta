@@ -123,26 +123,28 @@ export function DataStatusBanner({
         </div>
       )}
 
-      <div className="flex flex-col gap-2 rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[#59534B] tabular-nums">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCD5C9] bg-[#EFECE7] px-2.5 py-0.5 font-bold text-[#191715]">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                editionSource === 'live' ? 'bg-[#146B4A]' : 'bg-[#59534B]'
-              }`}
-              aria-hidden="true"
-            />
-            {sourceLabel}
-          </span>
-          <span className="font-semibold text-[#191715]">
-            측정 주: {weekStart}
-            {methodologyVersion ? ` (GenRank v${methodologyVersion})` : ''}
-          </span>
+      <div className="flex flex-col gap-2 rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] px-2 py-2 sm:px-3.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 max-w-full flex-nowrap items-center justify-between gap-1 overflow-x-auto no-scrollbar text-[9.5px] tracking-tight text-[#59534B] tabular-nums sm:justify-start sm:gap-2 sm:text-xs sm:tracking-normal">
+          <div className="flex shrink-0 flex-nowrap items-center gap-1 sm:gap-2">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#DCD5C9] bg-[#EFECE7] px-1.5 py-0.5 font-bold text-[#191715] sm:gap-1.5 sm:px-2.5">
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                  editionSource === 'live' ? 'bg-[#146B4A]' : 'bg-[#59534B]'
+                }`}
+                aria-hidden="true"
+              />
+              {sourceLabel}
+            </span>
+            <span className="shrink-0 whitespace-nowrap font-semibold text-[#191715]">
+              측정 주: {weekStart}
+              {methodologyVersion ? ` (GenRank v${methodologyVersion})` : ''}
+            </span>
+          </div>
           <a
             href="https://www.genrank.com/ko-kr/c/software-ai-assistants"
             target="_blank"
             rel="noreferrer"
-            className="font-bold text-[#146B4A] underline underline-offset-2 hover:text-[#0E4D35]"
+            className="shrink-0 whitespace-nowrap font-bold text-[#146B4A] underline underline-offset-2 hover:text-[#0E4D35]"
           >
             GenRank.com ↗
           </a>
@@ -151,15 +153,15 @@ export function DataStatusBanner({
         {(hasExpiry || impacted.length > 0 || topMovers.length > 0) && (
           <div
             aria-label="이번 주 순위 변동 및 만료 안내"
-            className="flex flex-wrap items-center gap-1.5 text-[11.5px] sm:justify-end"
+            className="flex min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar text-[10px] sm:gap-1.5 sm:text-[11.5px] lg:justify-end"
           >
             {hasExpiry && weeklyImpact?.expiringOffers[0] && (
-              <span className="rounded-md border border-[#E5B0A8] bg-[#FAEAE7] px-2 py-0.5 font-extrabold text-[#A9311D] tabular-nums">
+              <span className="shrink-0 whitespace-nowrap rounded-md border border-[#E5B0A8] bg-[#FAEAE7] px-1.5 py-0.5 font-extrabold text-[#A9311D] tabular-nums sm:px-2">
                 D-{weeklyImpact.expiringOffers[0].daysLeft}{' '}
                 {weeklyImpact.expiringOffers[0].name}
               </span>
             )}
-            <span className="font-bold text-[#59534B]">
+            <span className="shrink-0 whitespace-nowrap font-bold text-[#59534B]">
               {impacted.length > 0 ? '내 조합 변동' : '주간 변동'}
             </span>
             {(impacted.length > 0 ? impacted : topMovers).map((mover) => {
@@ -170,11 +172,11 @@ export function DataStatusBanner({
                   key={mover.brandId}
                   href={href}
                   onClick={(e) => handleNavClick(e, href, onNavigate)}
-                  className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-[#DCD5C9] bg-white px-2 py-0.5 font-semibold text-[#191715] tabular-nums transition-colors hover:border-[#191715]"
+                  className="inline-flex min-h-[26px] shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md border border-[#DCD5C9] bg-white px-1.5 py-0.5 font-semibold text-[#191715] tabular-nums transition-colors hover:border-[#191715] sm:min-h-[28px] sm:gap-1 sm:px-2"
                 >
-                  <span>{mover.brandName}</span>
+                  <span className="whitespace-nowrap">{mover.brandName}</span>
                   <span
-                    className={`font-extrabold ${
+                    className={`whitespace-nowrap font-extrabold ${
                       improved ? 'text-[#146B4A]' : 'text-[#A9311D]'
                     }`}
                   >

@@ -151,12 +151,16 @@ export function QuestionsPage({ snapshot, onNavigate }: QuestionsPageProps) {
 
         {/* Filters */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#DCD5C9] pt-4">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="분야별 질문 필터">
+          <div
+            className="flex min-w-0 max-w-full flex-nowrap gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap"
+            role="group"
+            aria-label="분야별 질문 필터"
+          >
             <button
               type="button"
               aria-pressed={selectedCategory === 'all'}
               onClick={() => setSelectedCategory('all')}
-              className={`tap-target cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
                 selectedCategory === 'all'
                   ? 'border-[#191715] bg-[#191715] text-[#F7F3EC]'
                   : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715]'
@@ -174,7 +178,7 @@ export function QuestionsPage({ snapshot, onNavigate }: QuestionsPageProps) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSelectedCategory(key)}
-                  className={`tap-target cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                  className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
                     active
                       ? 'border-[#191715] bg-[#191715] text-[#F7F3EC]'
                       : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715]'
@@ -186,12 +190,12 @@ export function QuestionsPage({ snapshot, onNavigate }: QuestionsPageProps) {
             })}
           </div>
 
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-bold text-[#191715]">
+          <label className="tap-target inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-bold text-[#191715]">
             <input
               type="checkbox"
               checked={auditedOnly}
               onChange={(e) => setAuditedOnly(e.target.checked)}
-              className="h-4 w-4 accent-[#146B4A]"
+              className="h-4 w-4 shrink-0 accent-[#146B4A]"
             />
             실측 감사 완료만 보기
           </label>
@@ -208,8 +212,8 @@ export function QuestionsPage({ snapshot, onNavigate }: QuestionsPageProps) {
             key={group.key}
             className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 sm:p-6"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-serif-kr text-lg font-bold text-[#191715]">
+            <div className="flex flex-nowrap items-center justify-between gap-2">
+              <h2 className="font-serif-kr min-w-0 truncate text-lg font-bold text-[#191715]">
                 <a
                   href={buildCategoryPath(group.key)}
                   onClick={(e) =>
@@ -224,7 +228,7 @@ export function QuestionsPage({ snapshot, onNavigate }: QuestionsPageProps) {
                 href={genrankCategoryUrl(group.key)}
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs font-bold text-[#146B4A] hover:underline"
+                className="shrink-0 whitespace-nowrap text-xs font-bold text-[#146B4A] hover:underline"
               >
                 GenRank 분야 ↗
               </a>
@@ -239,22 +243,22 @@ export function QuestionsPage({ snapshot, onNavigate }: QuestionsPageProps) {
                     className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap text-[11px]">
                         {q.audit ? (
-                          <span className="rounded bg-[#E6F3ED] px-2 py-0.5 font-bold text-[#0E4D35]">
+                          <span className="shrink-0 whitespace-nowrap rounded bg-[#E6F3ED] px-2 py-0.5 font-bold text-[#0E4D35]">
                             실측 감사 완료
                           </span>
                         ) : (
-                          <span className="rounded bg-[#EFECE7] px-2 py-0.5 font-semibold text-[#59534B]">
+                          <span className="shrink-0 whitespace-nowrap rounded bg-[#EFECE7] px-2 py-0.5 font-semibold text-[#59534B]">
                             순위 집계 포함
                           </span>
                         )}
                         {q.status === 'retired' && (
-                          <span className="rounded bg-[#EFECE7] px-2 py-0.5 font-bold text-[#59534B]">
+                          <span className="shrink-0 whitespace-nowrap rounded bg-[#EFECE7] px-2 py-0.5 font-bold text-[#59534B]">
                             종료
                           </span>
                         )}
-                        <span className="text-[#59534B] tabular-nums">
+                        <span className="shrink-0 whitespace-nowrap text-[#59534B] tabular-nums">
                           {q.weeks_measured}주 측정
                         </span>
                       </div>
