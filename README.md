@@ -1,4 +1,4 @@
-# 구독메타 (SubMeta)
+# 빨간 펜 (Red Pen)
 
 월말 카드 명세서나 구독 목록을 넣으면 3초 만에 빨간펜으로 영수증을 깎아주고, GenRank 주간 데이터로 다음 달 갈아탈 3개월 구독 로테이션까지 짜주는 한국 공식 구독 절약 도구입니다.
 
@@ -8,7 +8,7 @@
 
 | 데스크톱 (`1440×900`) | 모바일 (`375×812`) |
 | :---: | :---: |
-| ![구독메타 데스크톱 첫 화면](docs/screenshots/desktop-home.png) | ![구독메타 모바일 첫 화면](docs/screenshots/mobile-home.png) |
+| ![빨간 펜 데스크톱 첫 화면](docs/screenshots/desktop-home.png) | ![빨간 펜 모바일 첫 화면](docs/screenshots/mobile-home.png) |
 
 ## 실행 및 검증 방법
 

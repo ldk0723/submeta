@@ -150,7 +150,7 @@ export function HomePage({
   const sampleQuestion = crossDiscoveries.citationBlindSpot.sampleQuestionSlug;
 
   return (
-    <div className="space-y-5 pb-24 lg:space-y-7 lg:pb-0">
+    <div className="space-y-3.5 pb-24 lg:space-y-7 lg:pb-0">
       <DataStatusBanner
         status={fetchStatus}
         errorMessage={fetchError}
@@ -388,7 +388,7 @@ export function HomePage({
       <div
         role="region"
         aria-label="모바일 절약 요약"
-        className="mobile-sticky-bar fixed inset-x-0 bottom-0 z-20 border-t border-[#DCD5C9] bg-[#F7F3EC] px-4 pt-2.5 shadow-[0_-6px_20px_-10px_rgba(25,23,21,0.18)] lg:hidden"
+        className="mobile-sticky-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#DCD5C9] bg-[#F7F3EC] px-4 pt-2.5 shadow-[0_-6px_20px_-10px_rgba(25,23,21,0.18)] lg:hidden"
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
           <div className="min-w-0 flex-1 tabular-nums">

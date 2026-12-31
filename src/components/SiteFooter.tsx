@@ -37,11 +37,11 @@ export function SiteFooter({
         <div className="grid grid-cols-1 gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-sm border border-[#191715] bg-[#EFECE7] font-serif-kr text-xs font-bold text-[#191715]">
-                S
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-sm border border-[#C43A24] bg-[#EFECE7] font-serif-kr text-xs font-bold text-[#C43A24]">
+                R
               </span>
               <span className="font-serif-kr text-base font-bold text-[#191715]">
-                구독메타 (SubMeta)
+                빨간 펜 (Red Pen)
               </span>
             </div>
             <p className="mt-3 max-w-md text-xs leading-relaxed text-[#59534B] break-keep">

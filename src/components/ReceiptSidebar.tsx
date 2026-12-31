@@ -168,7 +168,7 @@ export function ReceiptSidebar({
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1),
     );
     const ics = generateBillingIcs({
-      title: `구독메타 점검 (${selectedBrandNames.slice(0, 2).join('+') || '구독'})`,
+      title: `빨간 펜 점검 (${selectedBrandNames.slice(0, 2).join('+') || '구독'})`,
       dayOfMonth: now.getUTCDate(),
       year: nextMonth.getUTCFullYear(),
       month: nextMonth.getUTCMonth() + 1,
@@ -193,10 +193,10 @@ export function ReceiptSidebar({
 
   return (
     <ScrollRevealSection id="sec-receipt" ariaLabel="04 절약 영수증">
-      <div id="receipt-panel" className="scroll-mt-20 space-y-4">
+      <div id="receipt-panel" className="scroll-mt-32 space-y-4 lg:scroll-mt-20">
         <div className="space-y-0.5 px-0.5">
           <div className="flex flex-nowrap items-center justify-between gap-2">
-            <p className="font-mono-label shrink-0 whitespace-nowrap text-[10px] font-bold text-[#A9311D]">
+            <p className="font-mono-label shrink-0 whitespace-nowrap text-[10px] font-bold text-[#A93A24]">
               04 / SAVINGS RECEIPT
             </p>
             <span className="font-mono-label shrink-0 whitespace-nowrap rounded-full border border-[#D4CAB8] bg-[#F7F3EC] px-2.5 py-0.5 text-[10px] font-bold text-[#59534B] tabular-nums sm:px-3 sm:py-1">
@@ -228,10 +228,10 @@ export function ReceiptSidebar({
               <div className="flex flex-nowrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-mono-label whitespace-nowrap text-[10px] font-bold text-[var(--stamp-red)]">
-                    SUBMETA RECEIPT · NO.{weekStart.replace(/-/g, '')}
+                    RED PEN RECEIPT · NO.{weekStart.replace(/-/g, '')}
                   </p>
                   <h3 className="mt-0.5 text-lg font-extrabold tracking-tight text-[var(--ink-primary)]">
-                    구독메타 절약 영수증
+                    빨간 펜 절약 영수증
                   </h3>
                 </div>
                 <span className="shrink-0 whitespace-nowrap rounded bg-[var(--ink-primary)] px-2 py-0.5 text-[10px] font-bold text-[#F7F3EC]">
@@ -308,7 +308,7 @@ export function ReceiptSidebar({
                   </>
                 )}
                 <div className="flex flex-nowrap items-baseline justify-between gap-2 pt-1 font-extrabold text-[var(--save-emerald)]">
-                  <span className="min-w-0 whitespace-nowrap text-sm">구독메타 공식 최적</span>
+                  <span className="min-w-0 whitespace-nowrap text-sm">빨간 펜 공식 최적</span>
                   <span
                     className={
                       layout === 'sidebar'

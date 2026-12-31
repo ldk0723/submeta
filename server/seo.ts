@@ -145,7 +145,7 @@ function buildNotFoundMeta(
 ): PageMeta {
   const safePath = pathname.startsWith('/') ? pathname : `/${pathname}`;
   return {
-    title: '페이지를 찾을 수 없습니다 | 구독메타',
+    title: '페이지를 찾을 수 없습니다 | 빨간 펜',
     description: `요청한 경로가 존재하지 않습니다. 측정 주 ${snapshot.weekStart} 기준 ${catalog.brands.length}개 브랜드와 ${snapshot.totalQuestions}개 질문 감사 결과를 메인 진단 화면에서 확인할 수 있습니다.`,
     canonicalUrl: `${cleanOrigin}${safePath}`,
     ogImageUrl: `${cleanOrigin}/og.png`,
@@ -259,7 +259,7 @@ export function buildPageMeta(args: {
       const description = `측정 주 ${snapshot.weekStart} 기준 AI 1위 4분야 직구독 ${directKrw}을 빨간펜 교정으로 공식 최저 ${optimalKrw}(결합 누락세 ${taxKrw}/월)로 줄이고 3개월 구독 로테이션을 설계합니다.${cliffPhrase}`;
 
       return {
-        title: `구독메타 — ${directKrw} → 공식 최저 ${optimalKrw} 빨간펜 구독 교정`,
+        title: `빨간 펜 — ${directKrw} → 공식 최저 ${optimalKrw} 구독 영수증 교정`,
         description,
         canonicalUrl: `${cleanOrigin}/`,
         ogImageUrl: `${cleanOrigin}/og.png`,
@@ -268,7 +268,7 @@ export function buildPageMeta(args: {
           {
             '@context': 'https://schema.org',
             '@type': 'WebApplication',
-            name: '구독메타',
+            name: '빨간 펜',
             url: `${cleanOrigin}/`,
             description,
             applicationCategory: 'FinanceApplication',
@@ -292,7 +292,7 @@ export function buildPageMeta(args: {
       const canonicalUrl = `${cleanOrigin}/categories`;
 
       return {
-        title: `구독 분야 ${categoryCount}개 · 질문 ${snapshot.totalQuestions}개 AI 추천 감사 | 구독메타`,
+        title: `구독 분야 ${categoryCount}개 · 질문 ${snapshot.totalQuestions}개 AI 추천 감사 | 빨간 펜`,
         description,
         canonicalUrl,
         ogImageUrl: `${cleanOrigin}/og.png`,
@@ -307,7 +307,7 @@ export function buildPageMeta(args: {
             inLanguage: 'ko-KR',
           },
           buildBreadcrumbList([
-            { name: '구독메타', url: `${cleanOrigin}/` },
+            { name: '빨간 펜', url: `${cleanOrigin}/` },
             { name: '분야', url: canonicalUrl },
           ]),
         ],
@@ -340,7 +340,7 @@ export function buildPageMeta(args: {
       const ogImageUrl = `${cleanOrigin}/og/category/${encodeURIComponent(route.categoryKey)}.png`;
 
       return {
-        title: `${category.nameKo} AI 추천 순위·공식 할인 감사 (${snapshot.weekStart}) | 구독메타`,
+        title: `${category.nameKo} AI 추천 순위·공식 할인 감사 (${snapshot.weekStart}) | 빨간 펜`,
         description,
         canonicalUrl,
         ogImageUrl,
@@ -356,7 +356,7 @@ export function buildPageMeta(args: {
             isBasedOn: genrankCategoryUrl(route.categoryKey),
           },
           buildBreadcrumbList([
-            { name: '구독메타', url: `${cleanOrigin}/` },
+            { name: '빨간 펜', url: `${cleanOrigin}/` },
             { name: '분야', url: `${cleanOrigin}/categories` },
             { name: category.nameKo, url: canonicalUrl },
           ]),
@@ -369,7 +369,7 @@ export function buildPageMeta(args: {
       const description = `측정 주 ${snapshot.weekStart} 기준 한국 구독 브랜드 ${catalog.brands.length}종의 직구독 정가와 공식 할인 경로 ${catalog.offers.length}개, GenRank 주간 순위 변동을 대조합니다.`;
 
       return {
-        title: `구독 브랜드 ${catalog.brands.length}종 공식 최저가·AI 순위 비교 | 구독메타`,
+        title: `구독 브랜드 ${catalog.brands.length}종 공식 최저가·AI 순위 비교 | 빨간 펜`,
         description,
         canonicalUrl,
         ogImageUrl: `${cleanOrigin}/og.png`,
@@ -384,7 +384,7 @@ export function buildPageMeta(args: {
             inLanguage: 'ko-KR',
           },
           buildBreadcrumbList([
-            { name: '구독메타', url: `${cleanOrigin}/` },
+            { name: '빨간 펜', url: `${cleanOrigin}/` },
             { name: '브랜드', url: canonicalUrl },
           ]),
         ],
@@ -431,7 +431,7 @@ export function buildPageMeta(args: {
       const ogImageUrl = `${cleanOrigin}/og/brand/${encodeURIComponent(brand.id)}.png`;
 
       return {
-        title: `${brand.name} 구독 최저가 ${formatKrw(optimalPriceKrw)} · ${rankPhrase} | 구독메타`,
+        title: `${brand.name} 구독 최저가 ${formatKrw(optimalPriceKrw)} · ${rankPhrase} | 빨간 펜`,
         description,
         canonicalUrl,
         ogImageUrl,
@@ -454,7 +454,7 @@ export function buildPageMeta(args: {
             },
           },
           buildBreadcrumbList([
-            { name: '구독메타', url: `${cleanOrigin}/` },
+            { name: '빨간 펜', url: `${cleanOrigin}/` },
             { name: '브랜드', url: `${cleanOrigin}/brands` },
             { name: brand.name, url: canonicalUrl },
           ]),
@@ -468,7 +468,7 @@ export function buildPageMeta(args: {
       const description = `측정 주 ${snapshot.weekStart} 기준 GenRank 질문 ${snapshot.totalQuestions}개와 감사 응답 ${audit.totalAuditedResponses}건의 공식 경유 언급 ${audit.officialRouteMentions}건(${audit.officialRouteRatePct}%), 가격 언급 ${audit.priceMentionRatePct}% 결과를 공개합니다.`;
 
       return {
-        title: `GenRank 질문 ${snapshot.totalQuestions}개 응답 감사 목록 | 구독메타`,
+        title: `GenRank 질문 ${snapshot.totalQuestions}개 응답 감사 목록 | 빨간 펜`,
         description,
         canonicalUrl,
         ogImageUrl: `${cleanOrigin}/og.png`,
@@ -483,7 +483,7 @@ export function buildPageMeta(args: {
             inLanguage: 'ko-KR',
           },
           buildBreadcrumbList([
-            { name: '구독메타', url: `${cleanOrigin}/` },
+            { name: '빨간 펜', url: `${cleanOrigin}/` },
             { name: '질문', url: canonicalUrl },
           ]),
         ],
@@ -511,7 +511,7 @@ export function buildPageMeta(args: {
       const ogImageUrl = `${cleanOrigin}/og/question/${encodeURIComponent(question.slug)}.png`;
 
       return {
-        title: `${question.text} — 공식 할인 언급 감사 | 구독메타`,
+        title: `${question.text} — 공식 할인 언급 감사 | 빨간 펜`,
         description,
         canonicalUrl,
         ogImageUrl,
@@ -536,7 +536,7 @@ export function buildPageMeta(args: {
             },
           },
           buildBreadcrumbList([
-            { name: '구독메타', url: `${cleanOrigin}/` },
+            { name: '빨간 펜', url: `${cleanOrigin}/` },
             { name: '질문', url: `${cleanOrigin}/questions` },
             { name: question.text, url: canonicalUrl },
           ]),
@@ -564,7 +564,7 @@ export function buildPageMeta(args: {
       }
 
       return {
-        title: `${toolInfo.name} (${snapshot.weekStart}) | 구독메타`,
+        title: `${toolInfo.name} (${snapshot.weekStart}) | 빨간 펜`,
         description,
         canonicalUrl,
         ogImageUrl,
@@ -573,7 +573,7 @@ export function buildPageMeta(args: {
           {
             '@context': 'https://schema.org',
             '@type': 'WebApplication',
-            name: `${toolInfo.name} — 구독메타`,
+            name: `${toolInfo.name} — 빨간 펜`,
             url: canonicalUrl,
             description,
             applicationCategory: 'FinanceApplication',
@@ -587,7 +587,7 @@ export function buildPageMeta(args: {
             },
           },
           buildBreadcrumbList([
-            { name: '구독메타', url: `${cleanOrigin}/` },
+            { name: '빨간 펜', url: `${cleanOrigin}/` },
             { name: toolInfo.shortTitle, url: canonicalUrl },
           ]),
         ],
@@ -613,7 +613,7 @@ export function renderHeadTags(meta: PageMeta): string {
 
   tags.push(
     `<meta property="og:type" content="${escapeHtml(meta.ogType)}" />`,
-    `<meta property="og:site_name" content="구독메타" />`,
+    `<meta property="og:site_name" content="빨간 펜" />`,
     `<meta property="og:locale" content="ko_KR" />`,
     `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,

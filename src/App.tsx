@@ -749,7 +749,7 @@ export default function App({ initialState }: AppProps) {
         refreshing={isRefreshing}
       />
 
-      <main className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1440px] px-4 py-3.5 sm:px-6 sm:py-5 lg:px-8">
         {rankChangeNotice && (
           <div
             role="status"
@@ -897,7 +897,7 @@ export default function App({ initialState }: AppProps) {
         {actionMessage && route.kind !== 'home' && (
           <div
             role="status"
-            className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#191715] px-5 py-2.5 text-xs font-bold text-[#F7F3EC] shadow-xl"
+            className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#191715] px-5 py-2.5 text-xs font-bold text-[#F7F3EC] shadow-xl"
           >
             {actionMessage}
           </div>

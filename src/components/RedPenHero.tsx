@@ -36,7 +36,7 @@ export function RedPenHero({
   return (
     <section
       aria-labelledby="redpen-hero-heading"
-      className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-4 text-[#191715] sm:p-6"
+      className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-3.5 text-[#191715] sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <p className="font-semibold text-[#A9311D]">
@@ -81,7 +81,7 @@ export function RedPenHero({
       </div>
 
       {/* Instant Card Statement Paste Form */}
-      <form onSubmit={handleSubmit} className="mt-4 space-y-2.5">
+      <form onSubmit={handleSubmit} className="mt-3 space-y-2 sm:mt-4 sm:space-y-2.5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
           <label htmlFor="statement-paste-input" className="sr-only">
             카드 결제 문자 또는 구독 목록 붙여넣기

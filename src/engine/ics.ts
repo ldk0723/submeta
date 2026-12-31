@@ -110,7 +110,7 @@ export function generateRotationIcs(
     const actionLines = monthPlan.switchActions
       .map((a) => `${a.brandName}: ${a.reason}`)
       .join(' / ');
-    const summary = `[구독메타] ${monthPlan.label} 슬롯 교체 점검`;
+    const summary = `[빨간 펜] ${monthPlan.label} 슬롯 교체 점검`;
     const description = `예상 월 청구 ${monthPlan.monthlyTotalKrw.toLocaleString('ko-KR')}원 | ${actionLines || '현재 조합 유지 확인'}`;
 
     lines.push(

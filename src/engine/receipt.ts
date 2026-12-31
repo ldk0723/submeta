@@ -23,7 +23,7 @@ function truncateText(text: string, maxLen: number): string {
  */
 export function generateReceiptSvg(data: ReceiptPayload): string {
   const width = 540;
-  const title = escapeXml(data.title ?? '구독메타 절약 영수증');
+  const title = escapeXml(data.title ?? '빨간 펜 절약 영수증');
   const weekStart = escapeXml(data.weekStart);
   const methodVer = escapeXml(data.methodologyVersion);
   const catalogDate = escapeXml(data.catalogCheckedAt);
@@ -131,7 +131,7 @@ export function generateReceiptSvg(data: ReceiptPayload): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <rect width="${width}" height="${height}" fill="#EDE6DA"/>
   <rect x="24" y="24" width="${width - 48}" height="${height - 48}" rx="4" fill="#F7F3EC" stroke="#D7CEC0" stroke-width="1.5"/>
-  <text x="48" y="72" font-size="11" font-weight="700" letter-spacing="2" fill="#C43A24">SUBMETA OFFICIAL ROUTE RECEIPT</text>
+  <text x="48" y="72" font-size="11" font-weight="700" letter-spacing="2" fill="#C43A24">RED PEN OFFICIAL ROUTE RECEIPT</text>
   ${personaSvg}
   <text x="48" y="106" font-size="28" font-weight="800" fill="#191715">${title}</text>
   <text x="48" y="132" font-size="12" fill="#59534B">출처: GenRank.com (${weekStart} · v${methodVer})</text>
@@ -145,7 +145,7 @@ export function generateReceiptSvg(data: ReceiptPayload): string {
 ${offerRowsSvg}
   <line x1="48" y1="${summaryTop}" x2="492" y2="${summaryTop}" stroke="#191715" stroke-width="1.5" stroke-dasharray="4 4"/>
   ${summaryCompareRow}
-  <text x="48" y="${summaryTop + 94}" font-size="17" font-weight="800" fill="#146B4A">구독메타 공식 최적가</text>
+  <text x="48" y="${summaryTop + 94}" font-size="17" font-weight="800" fill="#146B4A">빨간 펜 공식 최적가</text>
   <text x="492" y="${summaryTop + 94}" text-anchor="end" font-size="22" font-weight="800" fill="#146B4A">${escapeXml(formatWon(data.optimalTotalKrw))}</text>
   ${taxBreakdownRows.join('\n  ')}
   <g transform="translate(270, ${stampY}) rotate(-3)">

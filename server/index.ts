@@ -270,7 +270,7 @@ export function createApp(deps: AppDependencies = {}) {
     const title =
       typeof req.query.title === 'string' && req.query.title.trim()
         ? req.query.title.trim().slice(0, 80)
-        : '구독메타 결제·혜택 점검일';
+        : '빨간 펜 결제·혜택 점검일';
     const rawDay = Number(req.query.day ?? 1);
     const dayOfMonth = Number.isFinite(rawDay) ? Math.floor(rawDay) : 1;
     const now = new Date();

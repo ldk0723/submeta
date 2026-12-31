@@ -72,22 +72,22 @@ export function SiteHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-[#DCD5C9] bg-[#EFECE7] text-[#191715]">
+      <header className="sticky top-0 z-40 border-b border-[#DCD5C9] bg-[#EFECE7] text-[#191715]">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-4 sm:h-16 sm:px-6 lg:px-8">
           <a
             href="/"
             onClick={(e) => handleClientNav(e, '/', onNavigate, () => setDrawerOpen(false))}
             className="tap-target flex min-w-0 shrink-0 items-center gap-2.5 text-left"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-[#191715] bg-[#F7F3EC] font-serif-kr text-sm font-bold text-[#191715]">
-              S
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-[#C43A24] bg-[#F7F3EC] font-serif-kr text-sm font-bold text-[#C43A24]">
+              R
             </span>
             <span className="flex flex-col leading-none">
               <span className="font-serif-kr text-[17px] font-bold tracking-tight text-[#191715] sm:text-[18px]">
-                구독메타
+                빨간 펜
               </span>
               <span className="font-en-sub mt-0.5 text-[9px] font-semibold text-[#59534B]">
-                SubMeta
+                Red Pen
               </span>
             </span>
           </a>
@@ -175,7 +175,7 @@ export function SiteHeader({
             <div className="flex items-center justify-between border-b border-[#DCD5C9] pb-4">
               <div>
                 <p className="font-mono-label text-[10px] font-bold text-[#C43A24]">
-                  SUBMETA INDEX
+                  RED PEN INDEX
                 </p>
                 <p className="font-serif-kr mt-0.5 text-lg font-bold text-[#191715]">
                   전체 메뉴
