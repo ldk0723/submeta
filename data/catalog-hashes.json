@@ -1,5 +1,195 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-28",
-  "urls": {}
+  "updatedAt": "2026-12-31",
+  "urls": {
+    "https://card.kbcard.com/": {
+      "hash": "41db20291d70",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://chatgpt.com/pricing": {
+      "hash": "50a412294327",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://help.netflix.com/ko/node/24926": {
+      "hash": "1765a640d1e7",
+      "priceTokens": [
+        "$19.99",
+        "$26.99",
+        "$7.99",
+        "$8.99",
+        "$9.99"
+      ],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://music.youtube.com/": {
+      "hash": "c7e2276eab37",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://nid.naver.com/membership/join": {
+      "hash": "89d76e6c3254",
+      "priceTokens": [
+        "1,225원",
+        "100,000원",
+        "12,000원",
+        "15,000원",
+        "16,000원",
+        "20,000원",
+        "200,000원",
+        "3,000,000원",
+        "3,000원",
+        "3,900원",
+        "4,900원",
+        "46,800원",
+        "5,900원",
+        "58,800원",
+        "66,000원",
+        "7,000원",
+        "9,900원"
+      ],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://one.google.com/about/plans": {
+      "hash": "325a91965642",
+      "priceTokens": [
+        "$1.99",
+        "$19.99",
+        "$9.99"
+      ],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://select.ridibooks.com/": {
+      "hash": "d30509a8d19c",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.apple.com/kr/apple-music/": {
+      "hash": "f4508620cb26",
+      "priceTokens": [
+        "13,500원",
+        "14,900원",
+        "8,900원"
+      ],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.baemin.com/": {
+      "hash": "ba8e598f2f25",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.coupangplay.com/": {
+      "hash": "ee54fe0a89b3",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.disneyplus.com/ko-kr": {
+      "hash": "52943efa0abf",
+      "priceTokens": [
+        "15,000원",
+        "18,000원",
+        "21,500원",
+        "7,000원",
+        "₩11,500",
+        "₩115,000",
+        "₩16,500",
+        "₩165,000",
+        "₩18,000",
+        "₩21,500",
+        "₩7,000"
+      ],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.genie.co.kr/buy/recommend": {
+      "hash": "2e8606957e8c",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.hanacard.co.kr/": {
+      "hash": "12ff23fa26e4",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.millie.co.kr/": {
+      "hash": "378d31c91c24",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.music-flo.com/": {
+      "hash": "c564e1a7c973",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.samsungcard.com/": {
+      "hash": "06ff90a9720f",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.spotify.com/kr-ko/premium/": {
+      "hash": "e0db49ea1a11",
+      "priceTokens": [
+        "11,990원",
+        "₩11,990",
+        "₩17,985",
+        "₩6,600",
+        "₩8,690"
+      ],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.spotify.com/kr-ko/student/": {
+      "hash": "981c9e3b2f8f",
+      "priceTokens": [
+        "6,000원",
+        "₩11,990",
+        "₩6,600"
+      ],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.tving.com/": {
+      "hash": "78781e553135",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.wavve.com/": {
+      "hash": "ebaf07010dde",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.welaaa.com/": {
+      "hash": "89905c3054c9",
+      "priceTokens": [
+        "12,500원",
+        "16,900원"
+      ],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    },
+    "https://www.youtube.com/premium": {
+      "hash": "99d6586b7ab0",
+      "priceTokens": [],
+      "lastCheckedAt": "2026-12-31",
+      "status": 200
+    }
+  }
 }
