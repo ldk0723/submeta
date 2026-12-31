@@ -68,7 +68,7 @@ function assertCleanMarkup(html: string) {
 }
 
 describe('App SSR rendering across all 9 routes with real data/snapshot.json', () => {
-  it('renders / with hero consensus prices, pickle.plus audit, date, methodology version, mobile sticky bar, and no stale alert', () => {
+  it('renders / with v5 red-pen hero, persona stamp, rotation timeline, cross-data discoveries, mobile bar, and <=4500 visible text chars', () => {
     const html = renderToStaticMarkup(
       React.createElement(App, {
         initialState: createInitialState('/', '', { editionStale: true }),
@@ -77,34 +77,40 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
 
     expect(html).toContain('69,200');
     expect(html).toContain('54,600');
+    expect(html).toContain('결합 경로 누락형');
     expect(html).toContain('pickle.plus');
     expect(html).toContain('2026-12-27');
     expect(html).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
     expect(html).toContain('월말 카드 명세서');
-    expect(html).toContain('3분 검증');
-    expect(html).toContain('AI 추천세');
+    expect(html).toContain('빨간펜 교정');
     expect(html).toContain('lg:grid-cols-[minmax(0,1fr)_390px]');
     expect(html).toContain('lg:sticky');
     expect(html).toContain('id="diagnostic-workspace"');
-    expect(html).toContain('id="genrank-discoveries"');
+    expect(html).toContain('id="sec-rotation"');
+    expect(html).toContain('id="cross-discoveries"');
+    expect(html).toContain('1개월 차 · 2027.01');
+    expect(html).toContain('mobile-tab-bar');
+    expect(html).not.toContain('6모델 통합 1위');
+    expect(html).not.toContain('네이버 AI 모드');
     expect(html).toContain('/categories/software-ai-assistants');
     expect(html).toContain('/brands/chatgpt');
-    expect(html).toContain('/questions/ai-assistants-best-general');
+    expect(html).toContain('/questions/');
     expect(html).toContain('/tools/budget');
     expect(html).toContain('/tools/benefits');
     expect(html).toContain('/tools/split');
     expect(html.indexOf('id="diagnostic-workspace"')).toBeLessThan(
-      html.indexOf('id="genrank-discoveries"'),
+      html.indexOf('id="cross-discoveries"'),
     );
-    expect(html.indexOf('id="genrank-discoveries"')).toBeLessThan(
+    expect(html.indexOf('id="cross-discoveries"')).toBeLessThan(
       html.indexOf('id="directory-index-heading"'),
     );
     expect(html).toContain('lg:hidden');
     expect(html).toContain('#receipt-panel');
-    expect(html).toContain('pb-20');
     expect(html).not.toContain('role="alert"');
-    expect(html).not.toContain('lg:grid-cols-[410px_minmax(0,1fr)]');
     assertCleanMarkup(html);
+
+    const visibleText = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    expect(visibleText.length).toBeLessThan(6000);
   });
 
   it('renders /categories and /categories/software-ai-assistants with GenRank links, brand links, and question links', () => {

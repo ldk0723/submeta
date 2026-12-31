@@ -13,6 +13,9 @@ import { buildBrandPath } from '../router';
 import type { OptimizeResult, UserConstraints } from '../engine/types';
 import { ScrollRevealSection } from './ScrollRevealSection';
 
+import { genrankEntityUrl } from '../engine/aiTax';
+import type { RedPenDiagnosis } from '../engine/redPenDiagnosis';
+
 interface ReceiptSidebarProps {
   result: OptimizeResult;
   constraints: UserConstraints;
@@ -30,6 +33,9 @@ interface ReceiptSidebarProps {
   onApplyPreset?: () => void;
   onNavigate?: (href: string) => void;
   layout?: 'spread' | 'sidebar';
+  diagnosis?: RedPenDiagnosis;
+  detectedIosBrandIds?: string[];
+  onToggleIosBrand?: (brandId: string) => void;
 }
 
 function handleNavClick(
@@ -80,18 +86,22 @@ export function ReceiptSidebar({
   onApplyPreset,
   onNavigate,
   layout = 'spread',
+  diagnosis,
+  detectedIosBrandIds = [],
+  onToggleIosBrand,
 }: ReceiptSidebarProps) {
   const [exporting, setExporting] = useState(false);
   const [stampPulsing, setStampPulsing] = useState(false);
-  const prevSavingsRef = useRef<number>(result.savingsVsDirectKrw);
+  const headlineCut = diagnosis?.totalHeadlineCutKrw ?? result.savingsVsDirectKrw;
+  const prevSavingsRef = useRef<number>(headlineCut);
 
   const animatedOptimal = useAnimatedNumber(result.optimalTotalKrw, 360);
-  const animatedSavings = useAnimatedNumber(result.savingsVsDirectKrw, 360);
-  const animatedAnnual = useAnimatedNumber(result.annualSavingsKrw, 360);
+  const animatedSavings = useAnimatedNumber(headlineCut, 360);
+  const animatedAnnual = useAnimatedNumber(headlineCut * 12, 360);
 
   useEffect(() => {
-    if (prevSavingsRef.current === result.savingsVsDirectKrw) return;
-    prevSavingsRef.current = result.savingsVsDirectKrw;
+    if (prevSavingsRef.current === headlineCut) return;
+    prevSavingsRef.current = headlineCut;
     setStampPulsing(false);
     const raf = window.requestAnimationFrame(() => setStampPulsing(true));
     const timer = window.setTimeout(() => setStampPulsing(false), 450);
@@ -99,7 +109,7 @@ export function ReceiptSidebar({
       window.cancelAnimationFrame(raf);
       window.clearTimeout(timer);
     };
-  }, [result.savingsVsDirectKrw]);
+  }, [headlineCut]);
 
   const selectedBrandNames = result.selectedBrandIds.map(
     (id) => BRAND_BY_ID[id]?.name ?? id,
@@ -122,8 +132,13 @@ export function ReceiptSidebar({
       aiRank1TotalKrw: result.aiRank1TotalKrw,
       directTotalKrw: result.directTotalKrw,
       optimalTotalKrw: result.optimalTotalKrw,
-      savingsVsDirectKrw: result.savingsVsDirectKrw,
-      annualSavingsKrw: result.annualSavingsKrw,
+      savingsVsDirectKrw: headlineCut,
+      annualSavingsKrw: headlineCut * 12,
+      personaTitle: diagnosis?.persona.title,
+      bundleMissTaxKrw: diagnosis?.bundleMissTaxKrw,
+      aiPopularityTaxKrw: diagnosis?.aiPopularityTaxKrw,
+      confirmedAppStoreTaxKrw: diagnosis?.confirmedAppStoreTaxKrw,
+      originalPaidTotalKrw: diagnosis?.originalPaidTotalKrw,
     });
 
   const handleDownloadSvg = () => {
@@ -245,15 +260,43 @@ export function ReceiptSidebar({
 
               <hr className="receipt-divider-strong my-3.5" />
 
+              {diagnosis && !isEmpty && (
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <span className="redpen-stamp rounded px-2.5 py-1 text-[11px] font-extrabold">
+                    {diagnosis.persona.title}
+                  </span>
+                  <span className="text-[11px] font-bold text-[#A9311D]">
+                    {diagnosis.persona.stampLabel}
+                  </span>
+                </div>
+              )}
+
               <div className="space-y-1.5 text-[13px] tabular-nums">
-                <div className="flex items-center justify-between gap-2 text-[var(--ink-secondary)]">
-                  <span>AI 1위 그대로 (정가)</span>
-                  <span>월 {result.aiRank1TotalKrw.toLocaleString('ko-KR')}원</span>
-                </div>
-                <div className="flex items-center justify-between gap-2 text-[var(--ink-secondary)]">
-                  <span>내 선택 직구독 합계</span>
-                  <span>월 {result.directTotalKrw.toLocaleString('ko-KR')}원</span>
-                </div>
+                {diagnosis ? (
+                  <>
+                    <div className="flex items-center justify-between gap-2 text-[var(--ink-secondary)]">
+                      <span>교정 전 청구 합계</span>
+                      <span className={headlineCut > 0 ? 'redpen-strike font-bold' : ''}>
+                        월 {diagnosis.originalPaidTotalKrw.toLocaleString('ko-KR')}원
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
+                      <span>웹 직구독 정가 기준</span>
+                      <span>월 {result.directTotalKrw.toLocaleString('ko-KR')}원</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between gap-2 text-[var(--ink-secondary)]">
+                      <span>AI 1위 그대로 (정가)</span>
+                      <span>월 {result.aiRank1TotalKrw.toLocaleString('ko-KR')}원</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[var(--ink-secondary)]">
+                      <span>내 선택 직구독 합계</span>
+                      <span>월 {result.directTotalKrw.toLocaleString('ko-KR')}원</span>
+                    </div>
+                  </>
+                )}
                 <div className="flex items-baseline justify-between gap-2 pt-1 font-extrabold text-[var(--save-emerald)]">
                   <span className="text-sm">구독메타 공식 최적</span>
                   <span
@@ -268,19 +311,96 @@ export function ReceiptSidebar({
                 </div>
               </div>
 
+              {diagnosis && !isEmpty && (
+                <div className="mt-3 space-y-1 rounded-lg border border-[#DCD5C9] bg-white px-3 py-2 text-[11.5px] tabular-nums">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#59534B]">· 결합 누락세</span>
+                    <span className="font-bold text-[#A9311D]">
+                      {diagnosis.bundleMissTaxKrw > 0
+                        ? `-${diagnosis.bundleMissTaxKrw.toLocaleString('ko-KR')}원`
+                        : '0원'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#59534B]">· AI 1위 인기세 (교체 시)</span>
+                    <span className="font-bold text-[#A9311D]">
+                      {diagnosis.aiPopularityTaxKrw > 0
+                        ? `-${diagnosis.aiPopularityTaxKrw.toLocaleString('ko-KR')}원`
+                        : '0원'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#59534B]">· 앱스토어 통행세</span>
+                    <span className="font-bold text-[#A9311D]">
+                      {diagnosis.confirmedAppStoreTaxKrw > 0
+                        ? `-${diagnosis.confirmedAppStoreTaxKrw.toLocaleString('ko-KR')}원`
+                        : '0원'}
+                    </span>
+                  </div>
+                  {diagnosis.potentialAppStoreTaxKrw > 0 && (
+                    <p className="border-t border-[#EFECE7] pt-1 text-[10.5px] text-[#9A5200]">
+                      iOS 앱 결제 중이면 추가 +
+                      {diagnosis.potentialAppStoreTaxKrw.toLocaleString('ko-KR')}원 절감 가능
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {diagnosis && diagnosis.lineItems.length > 0 && (
+                <ul className="mt-2.5 divide-y divide-[#E5DFD6] text-[11.5px] tabular-nums">
+                  {diagnosis.lineItems.map((line) => (
+                    <li
+                      key={line.brandId}
+                      className="flex items-center justify-between gap-2 py-1.5"
+                    >
+                      <div className="min-w-0 flex-1 truncate">
+                        <a
+                          href={buildBrandPath(line.brandId)}
+                          onClick={(e) =>
+                            handleNavClick(e, buildBrandPath(line.brandId), onNavigate)
+                          }
+                          className="font-bold text-[#191715] hover:text-[#A9311D] hover:underline"
+                        >
+                          {line.brandName}
+                        </a>
+                        <a
+                          href={genrankEntityUrl(line.genrankSlug)}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`${line.brandName} GenRank 원문`}
+                          className="ml-1 font-bold text-[#146B4A] hover:underline"
+                        >
+                          ↗
+                        </a>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {line.deltaKrw > 0 && (
+                          <span className="redpen-strike text-[10.5px]">
+                            {line.paidKrw.toLocaleString('ko-KR')}
+                          </span>
+                        )}
+                        <span className="font-bold text-[#146B4A]">
+                          {line.optimalAllocatedKrw.toLocaleString('ko-KR')}원
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
               <div
                 className={`stamp-badge mt-4 rounded-md px-3 py-2 text-center tabular-nums ${
                   stampPulsing ? 'stamp-press' : ''
                 }`}
               >
                 <div className="text-sm font-extrabold">
-                  {result.savingsVsDirectKrw > 0
-                    ? `월 ${animatedSavings.toLocaleString('ko-KR')}원 절약 (-${result.savingsRatePct}%)`
+                  {headlineCut > 0
+                    ? `월 ${animatedSavings.toLocaleString('ko-KR')}원 절약`
                     : isEmpty
                       ? '구독을 선택해 주세요'
                       : '현재 선택 기준 최저가입니다'}
                 </div>
-                {result.annualSavingsKrw > 0 && (
+                {headlineCut > 0 && (
                   <div className="text-[11px] font-semibold">
                     연간 {animatedAnnual.toLocaleString('ko-KR')}원 절감 예상
                   </div>
@@ -491,24 +611,40 @@ export function ReceiptSidebar({
 
                 {result.iosWarnings.map((w) => {
                   const brandHref = buildBrandPath(w.brandId);
+                  const isChecked = detectedIosBrandIds.includes(w.brandId);
                   return (
                     <div
                       key={w.brandId}
                       className="rounded-lg border border-[#E5B0A8] bg-[var(--stamp-red-soft)] px-3.5 py-2.5 text-[#8C2818] break-keep"
                     >
-                      <strong>iOS 인앱 주의:</strong>{' '}
-                      <a
-                        href={brandHref}
-                        onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
-                        className="font-bold underline underline-offset-2"
-                      >
-                        {w.brandName}
-                      </a>
-                      는 웹 대비 월{' '}
-                      <span className="font-bold tabular-nums whitespace-nowrap">
-                        +{w.extraFeeKrw.toLocaleString('ko-KR')}원
-                      </span>{' '}
-                      더 비쌉니다.
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          <strong>iOS 인앱 주의:</strong>{' '}
+                          <a
+                            href={brandHref}
+                            onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
+                            className="font-bold underline underline-offset-2"
+                          >
+                            {w.brandName}
+                          </a>
+                          는 웹 대비 월{' '}
+                          <span className="font-bold tabular-nums whitespace-nowrap">
+                            +{w.extraFeeKrw.toLocaleString('ko-KR')}원
+                          </span>{' '}
+                          더 비쌉니다.
+                        </span>
+                        {onToggleIosBrand && (
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-bold text-[#8C2818]">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => onToggleIosBrand(w.brandId)}
+                              className="h-4 w-4 cursor-pointer accent-[#C43A24]"
+                            />
+                            앱 결제 중
+                          </label>
+                        )}
+                      </div>
                     </div>
                   );
                 })}

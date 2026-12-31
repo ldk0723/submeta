@@ -1,6 +1,6 @@
 import {
   computeAiModelProfiles,
-  extractGenRankDiscoveries,
+  extractCrossDataDiscoveries,
   genrankCategoryUrl,
   genrankEntityUrl,
   genrankQuestionUrl,
@@ -244,7 +244,7 @@ export function buildPageMeta(args: {
         constraints,
         catalog,
       )[0];
-      const discoveries = extractGenRankDiscoveries(
+      const cross = extractCrossDataDiscoveries(
         snapshot,
         constraints,
         catalog,
@@ -252,11 +252,14 @@ export function buildPageMeta(args: {
       const directKrw = formatKrw(consensus.directTotalKrw);
       const optimalKrw = formatKrw(consensus.optimalResult.optimalTotalKrw);
       const taxKrw = formatKrw(consensus.monthlyAiTaxKrw);
-      const afterSwapKrw = formatKrw(consensus.afterSwapTotalKrw);
-      const description = `측정 주 ${snapshot.weekStart} GenRank ${snapshot.totalQuestions}개 질문 기준 AI 1위 4분야 직구독 ${directKrw}을 공식 경로 ${optimalKrw}(추천세 ${taxKrw}/월, 스왑 적용 시 ${afterSwapKrw})으로 줄입니다. 멤버십 제외 응답 ${discoveries.nonMembershipAudit.totalResponses}건 중 공식 경유 언급은 ${discoveries.nonMembershipAudit.officialMentions}건(${discoveries.nonMembershipAudit.officialRatePct}%)입니다.`;
+      const topCliff = cross.coMentionBundleCliffs[0];
+      const cliffPhrase = topCliff
+        ? ` 동반추천 ${topCliff.brandAName}+${topCliff.brandBName}는 공식 결합 시 -${topCliff.savingsPct}%입니다.`
+        : '';
+      const description = `측정 주 ${snapshot.weekStart} 기준 AI 1위 4분야 직구독 ${directKrw}을 빨간펜 교정으로 공식 최저 ${optimalKrw}(결합 누락세 ${taxKrw}/월)로 줄이고 3개월 구독 로테이션을 설계합니다.${cliffPhrase}`;
 
       return {
-        title: `구독메타 — AI 1위 조합 ${directKrw} → 공식 최저 ${optimalKrw}`,
+        title: `구독메타 — ${directKrw} → 공식 최저 ${optimalKrw} 빨간펜 구독 교정`,
         description,
         canonicalUrl: `${cleanOrigin}/`,
         ogImageUrl: `${cleanOrigin}/og.png`,

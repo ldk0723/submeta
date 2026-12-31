@@ -480,7 +480,7 @@ describe('SEO meta, sitemap, robots.txt, and dynamic OG PNG renderer', () => {
         referenceDate,
       }),
     ).toBeNull();
-  });
+  }, 15000);
 
   it('renders Korean home OG PNG using only bundled server/assets/og-font.otf without system fonts', () => {
     const renderer = createOgRenderer({

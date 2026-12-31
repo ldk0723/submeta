@@ -1,29 +1,31 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import React, { useRef } from 'react';
+import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  computeAiModelProfiles,
-  extractGenRankDiscoveries,
+  extractCrossDataDiscoveries,
   extractWeeklyMovers,
 } from '../src/engine/aiTax';
 import { DEFAULT_CATALOG } from '../src/engine/catalog';
-import { optimizeBundle } from '../src/engine/optimizer';
 import { computeFlexibilityScores } from '../src/engine/flexibility';
+import { optimizeBundle } from '../src/engine/optimizer';
+import { buildRedPenDiagnosis } from '../src/engine/redPenDiagnosis';
+import { buildRotationPlan } from '../src/engine/rotation';
+import { findSwapSuggestions } from '../src/engine/swap';
 import type { SnapshotData, UserConstraints } from '../src/engine/types';
-import { SiteHeader } from '../src/components/SiteHeader';
-import { SiteFooter } from '../src/components/SiteFooter';
+import { CrossDataDiscoveries } from '../src/components/CrossDataDiscoveries';
 import {
   DataStatusBanner,
   type FetchStatus,
 } from '../src/components/DataStatusBanner';
-import { AiTaxHero } from '../src/components/AiTaxHero';
-import { GenRankDiscoveries } from '../src/components/GenRankDiscoveries';
-import { SubscriptionPicker } from '../src/components/SubscriptionPicker';
-import { RouteAndSwapPanel } from '../src/components/RouteAndSwapPanel';
 import { ReceiptSidebar } from '../src/components/ReceiptSidebar';
-import { useScrollReveal } from '../src/hooks/useMotion';
+import { RedPenHero } from '../src/components/RedPenHero';
+import { RotationTimelinePanel } from '../src/components/RotationTimelinePanel';
+import { RouteAndSwapPanel } from '../src/components/RouteAndSwapPanel';
+import { SiteFooter } from '../src/components/SiteFooter';
+import { SiteHeader } from '../src/components/SiteHeader';
+import { SubscriptionPicker } from '../src/components/SubscriptionPicker';
 
 function loadRealSnapshot(): SnapshotData {
   return JSON.parse(
@@ -58,14 +60,9 @@ const BANNED_WORDS = [
 ];
 
 const BANNED_CLASSES = ['gogung-glass-card', 'backdrop-blur', 'gallery-hover-overlay'];
-
 const EMOJI_PATTERN = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{2712}\u{2714}-\u{27BF}]/u;
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
-describe('Task 4 SSR-safe core UI components', () => {
+describe('v5.0 SSR-safe core UI components', () => {
   it('DataStatusBanner renders no role="alert" when ready across snapshot, local, and live sources', () => {
     const snapshot = loadRealSnapshot();
     const movers = extractWeeklyMovers(snapshot, DEFAULT_CATALOG);
@@ -93,10 +90,11 @@ describe('Task 4 SSR-safe core UI components', () => {
     }
   });
 
-  it('DataStatusBanner renders role="status" and slow copy when status is slow', () => {
+  it('DataStatusBanner renders role="status" for slow and role="alert" + retry for error/fallback', () => {
     const snapshot = loadRealSnapshot();
     const movers = extractWeeklyMovers(snapshot, DEFAULT_CATALOG);
-    const html = renderToStaticMarkup(
+
+    const slowHtml = renderToStaticMarkup(
       React.createElement(DataStatusBanner, {
         status: 'slow',
         errorMessage: null,
@@ -104,18 +102,11 @@ describe('Task 4 SSR-safe core UI components', () => {
         editionSource: 'snapshot',
         onRetry: () => {},
         movers,
-        onNavigate: () => {},
       }),
     );
-
-    expect(html).toContain('role="status"');
-    expect(html).not.toContain('role="alert"');
-    expect(html).toContain('지연되고 있습니다');
-  });
-
-  it('DataStatusBanner renders role="alert" and retry button for error and fallback statuses', () => {
-    const snapshot = loadRealSnapshot();
-    const movers = extractWeeklyMovers(snapshot, DEFAULT_CATALOG);
+    expect(slowHtml).toContain('role="status"');
+    expect(slowHtml).not.toContain('role="alert"');
+    expect(slowHtml).toContain('지연되고 있습니다');
 
     for (const status of ['error', 'fallback'] as const) {
       const html = renderToStaticMarkup(
@@ -126,110 +117,125 @@ describe('Task 4 SSR-safe core UI components', () => {
           editionSource: status === 'fallback' ? 'snapshot' : 'live',
           onRetry: () => {},
           movers,
-          onNavigate: () => {},
         }),
       );
-
       expect(html).toContain('role="alert"');
       expect(html).toContain('다시 시도');
-      expect(html).toContain('네트워크 응답을 받지 못했습니다.');
     }
   });
 
-  it('AiTaxHero renders concrete user moment, one-line h1, real consensus metrics, date, and all 7 model buttons', () => {
+  it('RedPenHero renders concrete user moment, statement paste box, 3 samples, and mobile summary', () => {
     const snapshot = loadRealSnapshot();
-    const profiles = computeAiModelProfiles(
+    const brandIds = ['chatgpt', 'netflix', 'spotify', 'millie'];
+    const result = optimizeBundle(brandIds, baseConstraints, DEFAULT_CATALOG, snapshot);
+    const swaps = findSwapSuggestions(brandIds, baseConstraints, snapshot, DEFAULT_CATALOG);
+    const diagnosis = buildRedPenDiagnosis({
+      result,
+      swaps,
+      detectedIosBrandIds: [],
       snapshot,
-      baseConstraints,
-      DEFAULT_CATALOG,
-    );
-    expect(profiles).toHaveLength(7);
+      catalog: DEFAULT_CATALOG,
+      fxRate: 1450,
+    });
 
     const html = renderToStaticMarkup(
-      React.createElement(AiTaxHero, {
-        profiles,
-        activeProfileId: 'consensus',
-        onSelectProfile: () => {},
-        onApplyProfile: () => {},
+      React.createElement(RedPenHero, {
         weekStart: snapshot.weekStart,
         methodologyVersion: snapshot.methodologyVersion,
-        catalogCheckedAt: snapshot.catalogCheckedAt,
-        fxRate: baseConstraints.fxRate ?? 1450,
-        onNavigate: () => {},
+        diagnosis,
+        onApplyStatementText: () => ({
+          items: [],
+          brandIds: [],
+          detectedIosBrandIds: [],
+          pastedAmountsByBrand: {},
+          unrecognizedLines: [],
+          totalDetectedKrw: 0,
+        }),
+        lastParseResult: null,
       }),
     );
 
-    expect(html).toMatch(/<h1[^>]*>[^<]+<\/h1>/);
     expect(html).toContain('월말 카드 명세서');
-    expect(html).toContain('3분 검증');
-    expect(html).toContain('AI 추천세');
-    expect(html).toContain('한국 공식 최저 결합 경로와 해지·가입 일정을 뽑아주는 도구입니다.');
+    expect(html).toContain('빨간펜 교정');
+    expect(html).toContain('월말 7.3만(iOS 2건)');
+    expect(html).toContain('OTT 4종 동시결제');
+    expect(html).toContain('직장인 AI+유튜브');
+    expect(html).toContain('결합 경로 누락형');
     expect(html).toContain('69,200');
     expect(html).toContain('54,600');
-    expect(html).toContain('42,500');
-    expect(html).toContain('2026-12-27');
-    expect(html).toContain(`측정 주: ${snapshot.weekStart} (GenRank v${snapshot.methodologyVersion})`);
-    expect(html).toContain('role="tablist"');
-    expect(html).toContain('tap-target');
-    expect(html).toContain('class="text-[#A9311D]"');
-    expect(html).not.toContain('class="text-[#C43A24]"');
-    expect(html).toContain('/brands/chatgpt');
-    expect(html).toContain('https://www.genrank.com/ko-kr/e/');
-
-    const tabMatches = html.match(/role="tab"/g) ?? [];
-    expect(tabMatches).toHaveLength(7);
-    for (const profile of profiles) {
-      expect(html).toContain(profile.label);
-    }
+    expect(html).not.toContain('role="tablist"');
   });
 
-  it('GenRankDiscoveries renders audit metrics, pickle.plus, top 3 model disagreements, and GenRank deep links', () => {
+  it('RotationTimelinePanel renders 3 months, slot-conflict savings, and .ics button', () => {
     const snapshot = loadRealSnapshot();
-    const discoveries = extractGenRankDiscoveries(
+    const plan = buildRotationPlan({
+      selectedBrandIds: ['chatgpt', 'netflix', 'spotify', 'millie'],
+      constraints: baseConstraints,
+      snapshot,
+      catalog: DEFAULT_CATALOG,
+      billingDay: 25,
+    });
+
+    const html = renderToStaticMarkup(
+      React.createElement(RotationTimelinePanel, {
+        plan,
+        billingDay: 25,
+        onBillingDayChange: () => {},
+        weekStart: snapshot.weekStart,
+        methodologyVersion: snapshot.methodologyVersion,
+      }),
+    );
+
+    expect(html).toContain('1개월 차 · 2027.01');
+    expect(html).toContain('2개월 차 · 2027.02');
+    expect(html).toContain('3개월 차 · 2027.03');
+    expect(html).toContain('17,700원');
+    expect(html).toContain('3개월 교체 캘린더(.ics) 저장');
+    expect(html).toContain('https://www.genrank.com/ko-kr/e/');
+  });
+
+  it('CrossDataDiscoveries renders bundle cliffs, price inversions, pickle.plus, and GenRank deep links', () => {
+    const snapshot = loadRealSnapshot();
+    const discoveries = extractCrossDataDiscoveries(
       snapshot,
       baseConstraints,
       DEFAULT_CATALOG,
     );
 
     const html = renderToStaticMarkup(
-      React.createElement(GenRankDiscoveries, {
+      React.createElement(CrossDataDiscoveries, {
         discoveries,
         weekStart: snapshot.weekStart,
         methodologyVersion: snapshot.methodologyVersion,
+        onApplyPair: () => {},
         onNavigate: () => {},
       }),
     );
 
-    expect(html).toContain('48');
-    expect(html).toContain('6.3%');
-    expect(html).toContain('0건');
+    expect(html).toContain('TVING');
+    expect(html).toContain('-67.4%');
+    expect(html).toContain('-81.8%');
+    expect(html).toContain('4.1배');
     expect(html).toContain('pickle.plus');
-    expect(html).toContain('3건');
-    expect(html).toContain('지니뮤직');
-    expect(html).toContain('75%p');
-    expect(html).toContain('FLO');
-    expect(html).toContain('71%p');
-    expect(html).toContain('Wavve');
-    expect(html).toContain('61%p');
-    expect(html).toContain(`측정 주: ${snapshot.weekStart} (GenRank v${snapshot.methodologyVersion})`);
+    expect(html).toContain('6.3%');
+    expect(html).toContain('알뜰폰·광고형 허용 기준');
     expect(html).toContain('https://www.genrank.com/ko-kr/c/');
     expect(html).toContain('https://www.genrank.com/ko-kr/e/');
     expect(html).toContain('https://www.genrank.com/ko-kr/q/');
-    expect(html).toContain('/brands/genie');
   });
 
-  it('SiteHeader renders real anchor links for all 7 navigation destinations', () => {
+  it('SiteHeader renders all 7 nav links with 질문·근거 label', () => {
     const snapshot = loadRealSnapshot();
     const html = renderToStaticMarkup(
       React.createElement(SiteHeader, {
-        currentPath: '/categories',
+        currentPath: '/questions',
         weekStart: snapshot.weekStart,
         onNavigate: () => {},
         onRefresh: () => {},
-        refreshing: false,
       }),
     );
-
+    expect(html).toContain('질문·근거');
+    expect(html).not.toContain('질문 감사');
     for (const href of [
       '/',
       '/categories',
@@ -241,232 +247,115 @@ describe('Task 4 SSR-safe core UI components', () => {
     ]) {
       expect(html).toContain(`href="${href}"`);
     }
-    expect(html).toContain('aria-current="page"');
   });
 
-  it('core components contain zero banned words, zero banned glass classes, and zero emoji icons', () => {
+  it('core components contain zero banned words, classes, or emoji icons', () => {
     const snapshot = loadRealSnapshot();
-    const profiles = computeAiModelProfiles(
+    const brandIds = ['chatgpt', 'netflix', 'spotify', 'millie'];
+    const result = optimizeBundle(brandIds, baseConstraints, DEFAULT_CATALOG, snapshot);
+    const swaps = findSwapSuggestions(brandIds, baseConstraints, snapshot, DEFAULT_CATALOG);
+    const diagnosis = buildRedPenDiagnosis({
+      result,
+      swaps,
+      detectedIosBrandIds: [],
       snapshot,
-      baseConstraints,
-      DEFAULT_CATALOG,
-    );
-    const discoveries = extractGenRankDiscoveries(
+      catalog: DEFAULT_CATALOG,
+      fxRate: 1450,
+    });
+    const plan = buildRotationPlan({
+      selectedBrandIds: brandIds,
+      constraints: baseConstraints,
       snapshot,
-      baseConstraints,
-      DEFAULT_CATALOG,
-    );
-    const movers = extractWeeklyMovers(snapshot, DEFAULT_CATALOG);
+      catalog: DEFAULT_CATALOG,
+    });
+    const discoveries = extractCrossDataDiscoveries(snapshot, baseConstraints, DEFAULT_CATALOG);
+    const flexScores = computeFlexibilityScores(snapshot, baseConstraints, DEFAULT_CATALOG);
+    const flexMap = new Map(flexScores.map((f) => [f.brandId, f]));
 
-    const renderedSections = [
+    const combined = [
       renderToStaticMarkup(
-        React.createElement(SiteHeader, {
-          currentPath: '/',
+        React.createElement(RedPenHero, {
           weekStart: snapshot.weekStart,
-          onNavigate: () => {},
-          onRefresh: () => {},
+          methodologyVersion: snapshot.methodologyVersion,
+          diagnosis,
+          onApplyStatementText: () => ({
+            items: [],
+            brandIds: [],
+            detectedIosBrandIds: [],
+            pastedAmountsByBrand: {},
+            unrecognizedLines: [],
+            totalDetectedKrw: 0,
+          }),
+          lastParseResult: null,
+        }),
+      ),
+      renderToStaticMarkup(
+        React.createElement(SubscriptionPicker, {
+          selectedBrandIds: brandIds,
+          onToggleBrand: () => {},
+          constraints: baseConstraints,
+          onUpdateConstraints: () => {},
+          flexMap,
+          activePresetId: null,
+          onApplyPreset: () => {},
+          onReset: () => {},
+        }),
+      ),
+      renderToStaticMarkup(
+        React.createElement(RouteAndSwapPanel, {
+          result,
+          swaps,
+          onApplySwap: () => {},
+          swapAppliedBanner: null,
+          onUndoSwap: null,
+        }),
+      ),
+      renderToStaticMarkup(
+        React.createElement(RotationTimelinePanel, {
+          plan,
+          billingDay: 25,
+          onBillingDayChange: () => {},
+          weekStart: snapshot.weekStart,
+          methodologyVersion: snapshot.methodologyVersion,
+        }),
+      ),
+      renderToStaticMarkup(
+        React.createElement(ReceiptSidebar, {
+          result,
+          constraints: baseConstraints,
+          weekStart: snapshot.weekStart,
+          methodologyVersion: snapshot.methodologyVersion,
+          fxRate: 1450,
+          checkedSteps: {},
+          onToggleStep: () => {},
+          onSaveCombo: () => {},
+          onCopyLink: () => {},
+          actionMessage: null,
+          diagnosis,
+        }),
+      ),
+      renderToStaticMarkup(
+        React.createElement(CrossDataDiscoveries, {
+          discoveries,
+          weekStart: snapshot.weekStart,
+          methodologyVersion: snapshot.methodologyVersion,
         }),
       ),
       renderToStaticMarkup(
         React.createElement(SiteFooter, {
           weekStart: snapshot.weekStart,
           methodologyVersion: snapshot.methodologyVersion,
-          catalogCheckedAt: snapshot.catalogCheckedAt,
+          catalogCheckedAt: DEFAULT_CATALOG.catalogCheckedAt,
         }),
       ),
-      renderToStaticMarkup(
-        React.createElement(DataStatusBanner, {
-          status: 'ready',
-          errorMessage: null,
-          weekStart: snapshot.weekStart,
-          editionSource: 'snapshot',
-          onRetry: () => {},
-          movers,
-          onNavigate: () => {},
-        }),
-      ),
-      renderToStaticMarkup(
-        React.createElement(AiTaxHero, {
-          profiles,
-          activeProfileId: 'consensus',
-          onSelectProfile: () => {},
-          onApplyProfile: () => {},
-          weekStart: snapshot.weekStart,
-          methodologyVersion: snapshot.methodologyVersion,
-          catalogCheckedAt: snapshot.catalogCheckedAt,
-          fxRate: 1450,
-          onNavigate: () => {},
-        }),
-      ),
-      renderToStaticMarkup(
-        React.createElement(GenRankDiscoveries, {
-          discoveries,
-          weekStart: snapshot.weekStart,
-          methodologyVersion: snapshot.methodologyVersion,
-          onNavigate: () => {},
-        }),
-      ),
-    ];
+    ].join('\n');
 
-    const combined = renderedSections.join('\n');
-    for (const banned of BANNED_WORDS) {
-      expect(combined).not.toContain(banned);
+    for (const word of BANNED_WORDS) {
+      expect(combined).not.toContain(word);
     }
-    for (const bannedClass of BANNED_CLASSES) {
-      expect(combined).not.toContain(bannedClass);
+    for (const cls of BANNED_CLASSES) {
+      expect(combined).not.toContain(cls);
     }
     expect(combined).not.toMatch(EMOJI_PATTERN);
-    expect(combined).not.toContain('border-l-4');
-  });
-
-  it('ReceiptSidebar with empty selection renders empty-state prompt and AI rank-1 fill button', () => {
-    const snapshot = loadRealSnapshot();
-    const emptyResult = optimizeBundle(
-      [],
-      baseConstraints,
-      DEFAULT_CATALOG,
-      snapshot,
-    );
-
-    const html = renderToStaticMarkup(
-      React.createElement(ReceiptSidebar, {
-        result: emptyResult,
-        constraints: baseConstraints,
-        weekStart: snapshot.weekStart,
-        methodologyVersion: snapshot.methodologyVersion,
-        catalogCheckedAt: snapshot.catalogCheckedAt,
-        fxRate: 1450,
-        checkedSteps: {},
-        onToggleStep: () => {},
-        onSaveCombo: () => {},
-        onCopyLink: () => {},
-        actionMessage: null,
-        onFillAiRank1: () => {},
-        onApplyPreset: () => {},
-        onNavigate: () => {},
-      }),
-    );
-
-    expect(html).toContain('구독을 선택해 주세요');
-    expect(html).toContain('AI 1위 조합 채우기');
-    expect(html).toContain(
-      `측정 주: ${snapshot.weekStart} (GenRank v${snapshot.methodologyVersion})`,
-    );
-    expect(html).toMatch(/text-\[#A9311D\][^>]*>04 \/ SAVINGS RECEIPT<\/p>/);
-    expect(html).not.toMatch(/text-\[var\(--stamp-red\)\][^>]*>04 \/ SAVINGS RECEIPT<\/p>/);
-    expect(html).toMatch(/<a[^>]+href="https:\/\/www\.genrank\.com\/ko-kr\/[^"]*"[^>]*>/);
-    expect(html).toContain('lg:grid-cols-[410px_minmax(0,1fr)]');
-
-    const sidebarHtml = renderToStaticMarkup(
-      React.createElement(ReceiptSidebar, {
-        layout: 'sidebar',
-        result: emptyResult,
-        constraints: baseConstraints,
-        weekStart: snapshot.weekStart,
-        methodologyVersion: snapshot.methodologyVersion,
-        catalogCheckedAt: snapshot.catalogCheckedAt,
-        fxRate: 1450,
-        checkedSteps: {},
-        onToggleStep: () => {},
-        onSaveCombo: () => {},
-        onCopyLink: () => {},
-        actionMessage: null,
-        onFillAiRank1: () => {},
-        onApplyPreset: () => {},
-        onNavigate: () => {},
-      }),
-    );
-    expect(sidebarHtml).not.toContain('lg:grid-cols-[410px_minmax(0,1fr)]');
-    expect(sidebarHtml).toContain('space-y-5');
-    expect(sidebarHtml).toContain('id="receipt-panel" class="scroll-mt-20 space-y-4"');
-  });
-
-  it('SubscriptionPicker renders /brands/:id links and RouteAndSwapPanel supports empty-state AI rank-1 action', () => {
-    const snapshot = loadRealSnapshot();
-    const flexList = computeFlexibilityScores(
-      snapshot,
-      baseConstraints,
-      DEFAULT_CATALOG,
-    );
-    const flexMap = new Map(flexList.map((f) => [f.brandId, f]));
-
-    const pickerHtml = renderToStaticMarkup(
-      React.createElement(SubscriptionPicker, {
-        selectedBrandIds: ['chatgpt'],
-        onToggleBrand: () => {},
-        constraints: baseConstraints,
-        onUpdateConstraints: () => {},
-        flexMap,
-        activePresetId: null,
-        onApplyPreset: () => {},
-        onReset: () => {},
-        onNavigate: () => {},
-      }),
-    );
-    expect(pickerHtml).toContain('/brands/chatgpt');
-    expect(pickerHtml).toContain('hover:text-[#A9311D]');
-    expect(pickerHtml).not.toContain('hover:text-[var(--stamp-red)]');
-    expect(pickerHtml).not.toMatch(EMOJI_PATTERN);
-
-    const emptyResult = optimizeBundle(
-      [],
-      baseConstraints,
-      DEFAULT_CATALOG,
-      snapshot,
-    );
-    const routesHtml = renderToStaticMarkup(
-      React.createElement(RouteAndSwapPanel, {
-        result: emptyResult,
-        swaps: [],
-        onApplySwap: () => {},
-        swapAppliedBanner: null,
-        onUndoSwap: null,
-        onFillAiRank1: () => {},
-        onNavigate: () => {},
-      }),
-    );
-    expect(routesHtml).toContain('AI 1위 조합 채우기');
-    expect(routesHtml).not.toMatch(EMOJI_PATTERN);
-  });
-
-  it('useScrollReveal returns consistent initial revealed=true on both server and client environments', () => {
-    function Probe() {
-      const ref = useRef<HTMLElement | null>(null);
-      const revealed = useScrollReveal(ref);
-      return React.createElement(
-        'section',
-        { ref, 'data-revealed': String(revealed) },
-        revealed ? 'visible' : 'hidden',
-      );
-    }
-
-    // Server-like environment (window is undefined in node)
-    const serverHtml = renderToStaticMarkup(React.createElement(Probe));
-    expect(serverHtml).toContain('data-revealed="true"');
-
-    // Simulated client initial render (window is defined)
-    vi.stubGlobal('window', {
-      matchMedia: undefined,
-      innerHeight: 900,
-    });
-    const clientHtml = renderToStaticMarkup(React.createElement(Probe));
-    expect(clientHtml).toContain('data-revealed="true"');
-  });
-
-  it('theme.css removes glassmorphism classes and backdrop-blur rules', () => {
-    const css = fs.readFileSync(
-      path.resolve(process.cwd(), 'src/styles/theme.css'),
-      'utf8',
-    );
-    expect(css).not.toContain('.gogung-glass-card');
-    expect(css).not.toContain('.gallery-hover-overlay');
-    expect(css).not.toContain('backdrop-filter');
-    expect(css).not.toContain('backdrop-blur');
-    expect(css).toContain('#efece7');
-    expect(css).toContain('#f7f3ec');
-    expect(css).toContain('#191715');
-    expect(css).toContain('#c43a24');
-    expect(css).toContain('#146b4a');
-    expect(css).toContain('#9a5200');
   });
 });

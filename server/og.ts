@@ -3,7 +3,7 @@ import path from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import {
   computeAiModelProfiles,
-  extractGenRankDiscoveries,
+  extractCrossDataDiscoveries,
 } from '../src/engine/aiTax';
 import { getBrandDirectPriceKrw, optimizeBundle } from '../src/engine/optimizer';
 import type {
@@ -175,16 +175,20 @@ function buildOgPayload(args: {
       constraints,
       catalog,
     )[0];
-    const discoveries = extractGenRankDiscoveries(
+    const cross = extractCrossDataDiscoveries(
       snapshot,
       constraints,
       catalog,
     );
+    const maxCliffPct = Math.max(
+      0,
+      ...cross.coMentionBundleCliffs.map((c) => c.savingsPct),
+    );
     return {
-      eyebrow: `AI 추천세 주간 감사 · 질문 ${snapshot.totalQuestions}개`,
-      title: 'AI 1위 4분야 구독, 공식 경로로 얼마까지 줄까?',
+      eyebrow: `빨간펜 구독 교정 · 3개월 로테이션`,
+      title: '카드 명세서 넣으면 3초 만에 공식 최저가 교정',
       metric: `월 -${formatKrw(consensus.monthlyAiTaxKrw)}`,
-      metricSub: `직구독 ${formatKrw(consensus.directTotalKrw)} → 공식 최저 ${formatKrw(consensus.optimalResult.optimalTotalKrw)} · 공식 언급 ${discoveries.nonMembershipAudit.officialRatePct}%`,
+      metricSub: `직구독 ${formatKrw(consensus.directTotalKrw)} → 공식 최저 ${formatKrw(consensus.optimalResult.optimalTotalKrw)} · 동반추천 최대 -${maxCliffPct}%`,
       footerLine,
     };
   }

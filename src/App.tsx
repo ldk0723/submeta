@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { FetchStatus } from './components/DataStatusBanner';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
 import {
-  computeAiModelProfiles,
-  extractGenRankDiscoveries,
+  computeWeeklyReceiptImpact,
+  extractCrossDataDiscoveries,
   extractWeeklyMovers,
   getDefaultConsensusBrandIds,
-  type AiModelProfile,
 } from './engine/aiTax';
-import { validateCatalogLedger } from './engine/catalogSchema';
 import { computeFlexibilityScores } from './engine/flexibility';
 import { optimizeBundle } from './engine/optimizer';
+import { buildRedPenDiagnosis } from './engine/redPenDiagnosis';
+import { buildRotationPlan } from './engine/rotation';
 import { parseShareQuery, serializeShareQuery } from './engine/shareState';
+import {
+  parseBillingStatement,
+  type ParsedStatementResult,
+} from './engine/statementParser';
 import { findSwapSuggestions } from './engine/swap';
 import type {
   CatalogLedger,
@@ -22,6 +25,7 @@ import type {
   UiCategory,
   UserConstraints,
 } from './engine/types';
+import { useEditionData } from './hooks/useEditionData';
 import { usePrefersReducedMotion } from './hooks/useMotion';
 import { BrandDetailPage } from './pages/BrandDetailPage';
 import { BrandsPage } from './pages/BrandsPage';
@@ -39,23 +43,8 @@ export interface AppProps {
   initialState: InitialSsrState;
 }
 
-interface EditionApiResponse extends SnapshotData {
-  fxRate?: number;
-  source?: 'snapshot' | 'live' | 'fallback';
-  stale?: boolean;
-  lastRefreshedAt?: string | null;
-}
-
-interface CatalogApiResponse {
-  ledger?: unknown;
-  source?: 'local' | 'remote';
-  stale?: boolean;
-  lastRefreshedAt?: string | null;
-}
-
 const STORAGE_SAVED_KEY = 'submeta:saved-combo';
 const STORAGE_STEPS_KEY = 'submeta:checked-steps';
-const STORAGE_RANKS_KEY = 'submeta:last-ranks';
 const STORAGE_CARDS_KEY = 'submeta:owned-cards';
 
 const DEFAULT_BASE_CONSTRAINTS: UserConstraints = {
@@ -85,7 +74,7 @@ function buildInitialSelection(
 ): {
   brandIds: string[];
   constraints: UserConstraints;
-  modelId: string;
+  iosBrandIds: string[];
 } {
   const fromQuery = parseShareQuery(search);
   if (fromQuery) {
@@ -102,7 +91,7 @@ function buildInitialSelection(
           ownedMemberships: fromQuery.ownedMemberships,
           uplusVip: fromQuery.uplusVip,
         },
-        modelId: fromQuery.modelId ?? 'consensus',
+        iosBrandIds: sanitizeBrandIds(fromQuery.iosBrandIds ?? [], catalog),
       };
     }
   }
@@ -110,7 +99,7 @@ function buildInitialSelection(
   return {
     brandIds: getDefaultConsensusBrandIds(snapshot, catalog),
     constraints: { ...DEFAULT_BASE_CONSTRAINTS },
-    modelId: 'consensus',
+    iosBrandIds: [],
   };
 }
 
@@ -128,16 +117,6 @@ function splitHref(href: string): {
   return { pathname, search, hash };
 }
 
-function buildRankMap(data: SnapshotData): Record<string, number> {
-  const currentMap: Record<string, number> = {};
-  for (const cat of Object.values(data.categories)) {
-    for (const r of cat.rankings.slice(0, 5)) {
-      currentMap[`${cat.key}:${r.slug}`] = r.rank;
-    }
-  }
-  return currentMap;
-}
-
 export default function App({ initialState }: AppProps) {
   const reducedMotion = usePrefersReducedMotion();
 
@@ -151,59 +130,8 @@ export default function App({ initialState }: AppProps) {
     [initialState.search, initialState.snapshot, initialState.catalog],
   );
 
-  const [pathname, setPathname] = useState<string>(initialState.pathname);
-  const [search, setSearch] = useState<string>(initialState.search);
-  const [route, setRoute] = useState<RouteMatch>(initialState.route);
-
-  const [snapshot, setSnapshot] = useState<SnapshotData>(initialState.snapshot);
-  const [catalog, setCatalog] = useState<CatalogLedger>(initialState.catalog);
-  const [fxRate, setFxRate] = useState<number>(initialState.fxRate);
-  const [referenceDate] = useState<string>(initialState.referenceDate);
-  const [editionSource, setEditionSource] = useState<'snapshot' | 'live' | 'fallback'>(
-    initialState.editionSource,
-  );
-  const [, setCatalogSource] = useState<'local' | 'remote'>(
-    initialState.catalogSource,
-  );
-  const [, setEditionStale] = useState<boolean>(initialState.editionStale);
-  const [, setCatalogStale] = useState<boolean>(initialState.catalogStale);
-  const [, setLastRefreshedAt] = useState<string | null>(
-    initialState.lastRefreshedAt,
-  );
-
-  const [fetchStatus, setFetchStatus] = useState<FetchStatus>(
-    initialState.editionSource === 'fallback' ? 'fallback' : 'ready',
-  );
-  const [fetchError, setFetchError] = useState<string | null>(
-    initialState.editionSource === 'fallback'
-      ? '실시간 응답을 받지 못해 서버 저장 측정본을 표시합니다.'
-      : null,
-  );
-
-  const [selectedBrandIds, setSelectedBrandIds] = useState<string[]>(
-    initialSelection.brandIds,
-  );
-  const [constraints, setConstraints] = useState<UserConstraints>(
-    initialSelection.constraints,
-  );
-  const [activeModelId, setActiveModelId] = useState<string>(
-    initialSelection.modelId,
-  );
-  const [activePresetId, setActivePresetId] = useState<string | null>(null);
-  const [pickerFilter, setPickerFilter] = useState<'all' | UiCategory>('all');
-  const [swapAppliedBanner, setSwapAppliedBanner] = useState<string | null>(null);
-  const [preSwapBrands, setPreSwapBrands] = useState<string[] | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const [rankChangeNotice, setRankChangeNotice] = useState<string | null>(null);
-
-  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
-  const [ownedCardIds, setOwnedCardIds] = useState<string[]>([]);
-
-  const hasUserInteractedRef = useRef(false);
   const toastTimerRef = useRef<number | null>(null);
-  const slowTimerRef = useRef<number | null>(null);
-  const reqIdRef = useRef(0);
-  const abortRef = useRef<AbortController | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setActionMessage(msg);
@@ -216,6 +144,48 @@ export default function App({ initialState }: AppProps) {
       }, 2800);
     }
   }, []);
+
+  const {
+    snapshot,
+    catalog,
+    fxRate,
+    editionSource,
+    fetchStatus,
+    fetchError,
+    rankChangeNotice,
+    setRankChangeNotice,
+    fetchData,
+  } = useEditionData(initialState, showToast);
+
+  const [pathname, setPathname] = useState<string>(initialState.pathname);
+  const [search, setSearch] = useState<string>(initialState.search);
+  const [route, setRoute] = useState<RouteMatch>(initialState.route);
+  const [referenceDate] = useState<string>(initialState.referenceDate);
+
+  const [selectedBrandIds, setSelectedBrandIds] = useState<string[]>(
+    initialSelection.brandIds,
+  );
+  const [constraints, setConstraints] = useState<UserConstraints>(
+    initialSelection.constraints,
+  );
+  const [detectedIosBrandIds, setDetectedIosBrandIds] = useState<string[]>(
+    initialSelection.iosBrandIds,
+  );
+  const [pastedAmountsByBrand, setPastedAmountsByBrand] = useState<
+    Record<string, number>
+  >({});
+  const [lastParseResult, setLastParseResult] =
+    useState<ParsedStatementResult | null>(null);
+  const [billingDay, setBillingDay] = useState<number>(25);
+
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
+  const [pickerFilter, setPickerFilter] = useState<'all' | UiCategory>('all');
+  const [swapAppliedBanner, setSwapAppliedBanner] = useState<string | null>(null);
+  const [preSwapBrands, setPreSwapBrands] = useState<string[] | null>(null);
+
+  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
+  const [ownedCardIds, setOwnedCardIds] = useState<string[]>([]);
+  const hasUserInteractedRef = useRef(false);
 
   // Client-only localStorage restoration after hydration
   useEffect(() => {
@@ -250,11 +220,15 @@ export default function App({ initialState }: AppProps) {
           const saved = JSON.parse(savedRaw) as {
             brandIds?: unknown;
             constraints?: Partial<UserConstraints>;
+            iosBrandIds?: unknown;
           };
           const validIds = sanitizeBrandIds(saved.brandIds, initialState.catalog);
           if (validIds.length > 0) {
             const sc = saved.constraints ?? {};
             setSelectedBrandIds(validIds);
+            setDetectedIosBrandIds(
+              sanitizeBrandIds(saved.iosBrandIds ?? [], initialState.catalog),
+            );
             setConstraints({
               carrier:
                 sc.carrier === 'SKT' ||
@@ -281,160 +255,13 @@ export default function App({ initialState }: AppProps) {
       }
     }
 
-    try {
-      const prevRaw = window.localStorage.getItem(STORAGE_RANKS_KEY);
-      const currentMap = buildRankMap(initialState.snapshot);
-      if (prevRaw) {
-        const prevMap = JSON.parse(prevRaw) as Record<string, number>;
-        const changedCount = Object.entries(currentMap).filter(
-          ([k, v]) => prevMap[k] !== undefined && prevMap[k] !== v,
-        ).length;
-        if (changedCount > 0) {
-          setRankChangeNotice(
-            `지난 방문 이후 주요 AI 추천 순위 ${changedCount}건이 변동되었습니다.`,
-          );
-        }
-      }
-      window.localStorage.setItem(STORAGE_RANKS_KEY, JSON.stringify(currentMap));
-    } catch {
-      // ignore storage errors
-    }
-
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
       }
-      if (slowTimerRef.current !== null) {
-        window.clearTimeout(slowTimerRef.current);
-      }
-      abortRef.current?.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Client-side fetchData with 800ms slow timer and no-store caching
-  const fetchData = useCallback(
-    async (isRetry = false) => {
-      const reqId = reqIdRef.current + 1;
-      reqIdRef.current = reqId;
-
-      abortRef.current?.abort();
-      const controller = new AbortController();
-      abortRef.current = controller;
-
-      if (slowTimerRef.current !== null) {
-        window.clearTimeout(slowTimerRef.current);
-        slowTimerRef.current = null;
-      }
-
-      setFetchError(null);
-      setFetchStatus('loading');
-
-      if (typeof window !== 'undefined') {
-        slowTimerRef.current = window.setTimeout(() => {
-          if (reqIdRef.current === reqId) {
-            setFetchStatus('slow');
-          }
-        }, 800);
-      }
-
-      try {
-        const [editionRes, catalogRes] = await Promise.all([
-          fetch('/api/edition', { cache: 'no-store', signal: controller.signal }),
-          fetch('/api/catalog', { cache: 'no-store', signal: controller.signal }),
-        ]);
-
-        if (reqIdRef.current !== reqId) return;
-
-        if (!editionRes.ok) {
-          throw new Error(`측정 데이터 응답 오류 (HTTP ${editionRes.status})`);
-        }
-        if (!catalogRes.ok) {
-          throw new Error(`요금 원장 응답 오류 (HTTP ${catalogRes.status})`);
-        }
-
-        const editionData = (await editionRes.json()) as EditionApiResponse;
-        const catalogData = (await catalogRes.json()) as CatalogApiResponse;
-
-        if (reqIdRef.current !== reqId) return;
-
-        if (!editionData || !editionData.categories || !editionData.weekStart) {
-          throw new Error('측정 데이터 형식이 올바르지 않습니다.');
-        }
-
-        setSnapshot(editionData);
-        if (typeof editionData.fxRate === 'number' && editionData.fxRate > 0) {
-          setFxRate(editionData.fxRate);
-        }
-        const nextEditionSource = editionData.source ?? 'snapshot';
-        setEditionSource(nextEditionSource);
-        setEditionStale(Boolean(editionData.stale));
-        setLastRefreshedAt(editionData.lastRefreshedAt ?? null);
-
-        if (catalogData?.ledger) {
-          const validated = validateCatalogLedger(catalogData.ledger);
-          if (validated.ok) {
-            setCatalog(validated.ledger);
-            setCatalogSource(catalogData.source ?? 'local');
-            setCatalogStale(Boolean(catalogData.stale));
-          }
-        }
-
-        try {
-          const prevRaw = window.localStorage.getItem(STORAGE_RANKS_KEY);
-          const currentMap = buildRankMap(editionData);
-          if (prevRaw) {
-            const prevMap = JSON.parse(prevRaw) as Record<string, number>;
-            const changedCount = Object.entries(currentMap).filter(
-              ([k, v]) => prevMap[k] !== undefined && prevMap[k] !== v,
-            ).length;
-            if (changedCount > 0) {
-              setRankChangeNotice(
-                `지난 방문 이후 주요 AI 추천 순위 ${changedCount}건이 변동되었습니다.`,
-              );
-            }
-          }
-          window.localStorage.setItem(STORAGE_RANKS_KEY, JSON.stringify(currentMap));
-        } catch {
-          // ignore storage errors
-        }
-
-        if (slowTimerRef.current !== null) {
-          window.clearTimeout(slowTimerRef.current);
-          slowTimerRef.current = null;
-        }
-
-        if (nextEditionSource === 'fallback') {
-          setFetchStatus('fallback');
-          setFetchError('실시간 응답을 받지 못해 서버 저장 측정본을 표시합니다.');
-        } else {
-          // Normal stale: true with source 'snapshot' | 'live' stays 'ready' (no error alert)
-          setFetchStatus('ready');
-          setFetchError(null);
-        }
-
-        if (isRetry) {
-          showToast('최신 측정 데이터를 다시 확인했습니다.');
-        }
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') return;
-        if (reqIdRef.current !== reqId) return;
-
-        if (slowTimerRef.current !== null) {
-          window.clearTimeout(slowTimerRef.current);
-          slowTimerRef.current = null;
-        }
-
-        const detail =
-          err instanceof Error && err.message
-            ? err.message
-            : '네트워크 연결 상태를 확인한 뒤 다시 시도해 주세요.';
-        setFetchStatus('error');
-        setFetchError(detail);
-      }
-    },
-    [showToast],
-  );
 
   // History popstate sync
   useEffect(() => {
@@ -466,6 +293,9 @@ export default function App({ initialState }: AppProps) {
         const validIds = parsed ? sanitizeBrandIds(parsed.brandIds, catalog) : [];
         if (parsed && validIds.length > 0) {
           setSelectedBrandIds(validIds);
+          setDetectedIosBrandIds(
+            sanitizeBrandIds(parsed.iosBrandIds ?? [], catalog),
+          );
           setConstraints({
             carrier: parsed.carrier,
             allowAds: parsed.allowAds,
@@ -475,12 +305,13 @@ export default function App({ initialState }: AppProps) {
             ownedMemberships: parsed.ownedMemberships,
             uplusVip: parsed.uplusVip,
           });
-          setActiveModelId(parsed.modelId ?? 'consensus');
         } else {
           hasUserInteractedRef.current = false;
           setSelectedBrandIds(getDefaultConsensusBrandIds(snapshot, catalog));
+          setDetectedIosBrandIds([]);
+          setPastedAmountsByBrand({});
+          setLastParseResult(null);
           setConstraints({ ...DEFAULT_BASE_CONSTRAINTS });
-          setActiveModelId('consensus');
           setActivePresetId(null);
           setSwapAppliedBanner(null);
           setPreSwapBrands(null);
@@ -505,14 +336,20 @@ export default function App({ initialState }: AppProps) {
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
       swapApplied: Boolean(swapAppliedBanner),
-      modelId: activeModelId !== 'consensus' ? activeModelId : undefined,
+      iosBrandIds: detectedIosBrandIds,
     });
     if (window.location.search !== query) {
       const nextUrl = `/${query}${window.location.hash || ''}`;
       window.history.replaceState(null, '', nextUrl);
     }
     setSearch((prev) => (prev === query ? prev : query));
-  }, [route.kind, selectedBrandIds, constraints, swapAppliedBanner, activeModelId]);
+  }, [
+    route.kind,
+    selectedBrandIds,
+    constraints,
+    swapAppliedBanner,
+    detectedIosBrandIds,
+  ]);
 
   const navigate = useCallback(
     (href: string) => {
@@ -549,6 +386,9 @@ export default function App({ initialState }: AppProps) {
           const validIds = sanitizeBrandIds(parsed.brandIds, catalog);
           if (validIds.length > 0) {
             setSelectedBrandIds(validIds);
+            setDetectedIosBrandIds(
+              sanitizeBrandIds(parsed.iosBrandIds ?? [], catalog),
+            );
             setConstraints({
               carrier: parsed.carrier,
               allowAds: parsed.allowAds,
@@ -558,7 +398,6 @@ export default function App({ initialState }: AppProps) {
               ownedMemberships: parsed.ownedMemberships,
               uplusVip: parsed.uplusVip,
             });
-            setActiveModelId(parsed.modelId ?? 'consensus');
           }
         }
       }
@@ -588,13 +427,8 @@ export default function App({ initialState }: AppProps) {
     [constraints, fxRate, referenceDate],
   );
 
-  const modelProfiles = useMemo(
-    () => computeAiModelProfiles(snapshot, effectiveConstraints, catalog),
-    [snapshot, effectiveConstraints, catalog],
-  );
-
-  const discoveries = useMemo(
-    () => extractGenRankDiscoveries(snapshot, effectiveConstraints, catalog),
+  const crossDiscoveries = useMemo(
+    () => extractCrossDataDiscoveries(snapshot, effectiveConstraints, catalog),
     [snapshot, effectiveConstraints, catalog],
   );
 
@@ -613,6 +447,51 @@ export default function App({ initialState }: AppProps) {
     [selectedBrandIds, effectiveConstraints, snapshot, catalog],
   );
 
+  const diagnosis = useMemo(
+    () =>
+      buildRedPenDiagnosis({
+        result,
+        swaps,
+        detectedIosBrandIds,
+        pastedAmountsByBrand,
+        snapshot,
+        catalog,
+        fxRate,
+      }),
+    [
+      result,
+      swaps,
+      detectedIosBrandIds,
+      pastedAmountsByBrand,
+      snapshot,
+      catalog,
+      fxRate,
+    ],
+  );
+
+  const rotationPlan = useMemo(
+    () =>
+      buildRotationPlan({
+        selectedBrandIds,
+        constraints: effectiveConstraints,
+        snapshot,
+        catalog,
+        billingDay,
+      }),
+    [selectedBrandIds, effectiveConstraints, snapshot, catalog, billingDay],
+  );
+
+  const weeklyImpact = useMemo(
+    () =>
+      computeWeeklyReceiptImpact(
+        selectedBrandIds,
+        effectiveConstraints,
+        snapshot,
+        catalog,
+      ),
+    [selectedBrandIds, effectiveConstraints, snapshot, catalog],
+  );
+
   const flexibilityScores = useMemo(
     () => computeFlexibilityScores(snapshot, effectiveConstraints, catalog),
     [snapshot, effectiveConstraints, catalog],
@@ -623,16 +502,63 @@ export default function App({ initialState }: AppProps) {
     [flexibilityScores],
   );
 
+  const handleApplyStatementText = (text: string): ParsedStatementResult => {
+    const parsed = parseBillingStatement(text, catalog, fxRate);
+    setLastParseResult(parsed);
+    if (parsed.brandIds.length > 0) {
+      hasUserInteractedRef.current = true;
+      setSelectedBrandIds(parsed.brandIds);
+      setDetectedIosBrandIds(parsed.detectedIosBrandIds);
+      setPastedAmountsByBrand(parsed.pastedAmountsByBrand);
+      setActivePresetId(null);
+      setSwapAppliedBanner(null);
+      setPreSwapBrands(null);
+      showToast(`${parsed.brandIds.length}개 구독을 빨간펜으로 교정했습니다.`);
+    } else {
+      showToast('인식된 구독 브랜드가 없습니다. 브랜드명을 함께 입력해 주세요.');
+    }
+    return parsed;
+  };
+
+  const handleToggleIosBrand = (brandId: string) => {
+    hasUserInteractedRef.current = true;
+    setDetectedIosBrandIds((prev) =>
+      prev.includes(brandId)
+        ? prev.filter((id) => id !== brandId)
+        : [...prev, brandId],
+    );
+  };
+
+  const handleApplyPair = (brandIds: string[]) => {
+    hasUserInteractedRef.current = true;
+    setSelectedBrandIds(brandIds);
+    setDetectedIosBrandIds([]);
+    setPastedAmountsByBrand({});
+    setActivePresetId(null);
+    setSwapAppliedBanner(null);
+    setPreSwapBrands(null);
+    showToast('선택한 결합 세트를 영수증에 적용했습니다.');
+    if (typeof document !== 'undefined') {
+      document
+        .getElementById('receipt-panel')
+        ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
+  };
+
   const handleToggleBrand = (brandId: string) => {
     hasUserInteractedRef.current = true;
     setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBrands(null);
-    setSelectedBrandIds((prev) =>
-      prev.includes(brandId)
+    setSelectedBrandIds((prev) => {
+      const next = prev.includes(brandId)
         ? prev.filter((id) => id !== brandId)
-        : [...prev, brandId],
-    );
+        : [...prev, brandId];
+      if (!next.includes(brandId)) {
+        setDetectedIosBrandIds((iosPrev) => iosPrev.filter((id) => id !== brandId));
+      }
+      return next;
+    });
   };
 
   const handleUpdateConstraints = (patch: Partial<UserConstraints>) => {
@@ -655,32 +581,11 @@ export default function App({ initialState }: AppProps) {
     });
   };
 
-  const handleSelectProfile = (profileId: string) => {
-    hasUserInteractedRef.current = true;
-    setActiveModelId(profileId);
-  };
-
-  const handleApplyProfile = (profile: AiModelProfile) => {
-    hasUserInteractedRef.current = true;
-    setActiveModelId(profile.id);
-    setActivePresetId(null);
-    setSelectedBrandIds([...profile.brandIds]);
-    setSwapAppliedBanner(null);
-    setPreSwapBrands(null);
-    showToast(`${profile.label} 조합을 계산기에 적용했습니다.`);
-    if (typeof document !== 'undefined') {
-      const el =
-        document.getElementById('diagnostic-workspace') ??
-        document.getElementById('calculator-workspace');
-      el?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
-    }
-  };
-
   const handleFillAiRank1 = () => {
     hasUserInteractedRef.current = true;
-    const consensusIds = getDefaultConsensusBrandIds(snapshot, catalog);
-    setSelectedBrandIds(consensusIds);
-    setActiveModelId('consensus');
+    setSelectedBrandIds(getDefaultConsensusBrandIds(snapshot, catalog));
+    setDetectedIosBrandIds([]);
+    setPastedAmountsByBrand({});
     setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBrands(null);
@@ -691,6 +596,8 @@ export default function App({ initialState }: AppProps) {
     hasUserInteractedRef.current = true;
     setActivePresetId(preset.id);
     setSelectedBrandIds([...preset.brandIds]);
+    setDetectedIosBrandIds([]);
+    setPastedAmountsByBrand({});
     setConstraints({
       carrier: preset.constraints.carrier ?? 'MVNO',
       allowAds: preset.constraints.allowAds ?? true,
@@ -713,12 +620,14 @@ export default function App({ initialState }: AppProps) {
   const handleReset = () => {
     hasUserInteractedRef.current = true;
     setSelectedBrandIds(getDefaultConsensusBrandIds(snapshot, catalog));
+    setDetectedIosBrandIds([]);
+    setPastedAmountsByBrand({});
+    setLastParseResult(null);
     setConstraints({ ...DEFAULT_BASE_CONSTRAINTS });
-    setActiveModelId('consensus');
     setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBrands(null);
-    showToast('AI 통합 1위 기본 조합으로 초기화했습니다.');
+    showToast('기본 조합으로 초기화했습니다.');
   };
 
   const handleApplySwap = (swap: SwapSuggestion) => {
@@ -757,7 +666,11 @@ export default function App({ initialState }: AppProps) {
     try {
       window.localStorage.setItem(
         STORAGE_SAVED_KEY,
-        JSON.stringify({ brandIds: selectedBrandIds, constraints }),
+        JSON.stringify({
+          brandIds: selectedBrandIds,
+          constraints,
+          iosBrandIds: detectedIosBrandIds,
+        }),
       );
       showToast('브라우저에 현재 조합을 저장했습니다.');
     } catch {
@@ -793,7 +706,7 @@ export default function App({ initialState }: AppProps) {
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
       swapApplied: false,
-      modelId: activeModelId !== 'consensus' ? activeModelId : undefined,
+      iosBrandIds: detectedIosBrandIds,
     });
     const brandName = catalog.brands.find((b) => b.id === brandId)?.name ?? brandId;
     showToast(`${brandName}을(를) 영수증에 담았습니다.`);
@@ -816,7 +729,7 @@ export default function App({ initialState }: AppProps) {
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
       swapApplied: false,
-      modelId: activeModelId !== 'consensus' ? activeModelId : undefined,
+      iosBrandIds: detectedIosBrandIds,
     });
     showToast('예산 맞춤 추천 조합을 적용했습니다.');
     navigate(`/${query}#receipt-panel`);
@@ -836,7 +749,7 @@ export default function App({ initialState }: AppProps) {
         refreshing={isRefreshing}
       />
 
-      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8">
         {rankChangeNotice && (
           <div
             role="status"
@@ -865,11 +778,17 @@ export default function App({ initialState }: AppProps) {
               void fetchData(true);
             }}
             movers={weeklyMovers}
-            profiles={modelProfiles}
-            activeProfileId={activeModelId}
-            onSelectProfile={handleSelectProfile}
-            onApplyProfile={handleApplyProfile}
-            discoveries={discoveries}
+            weeklyImpact={weeklyImpact}
+            diagnosis={diagnosis}
+            onApplyStatementText={handleApplyStatementText}
+            lastParseResult={lastParseResult}
+            detectedIosBrandIds={detectedIosBrandIds}
+            onToggleIosBrand={handleToggleIosBrand}
+            rotationPlan={rotationPlan}
+            billingDay={billingDay}
+            onBillingDayChange={setBillingDay}
+            crossDiscoveries={crossDiscoveries}
+            onApplyPair={handleApplyPair}
             selectedBrandIds={selectedBrandIds}
             onToggleBrand={handleToggleBrand}
             constraints={constraints}
