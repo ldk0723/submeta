@@ -59,24 +59,80 @@ export function generateReceiptSvg(data: ReceiptPayload): string {
     })
     .join('\n');
 
+  const hasV5Fields = Boolean(
+    data.personaTitle ||
+      data.originalPaidTotalKrw !== undefined ||
+      data.bundleMissTaxKrw !== undefined ||
+      data.aiPopularityTaxKrw !== undefined ||
+      data.confirmedAppStoreTaxKrw !== undefined,
+  );
+
   const summaryTop = 300 + shownOffers.length * 46 + 24;
-  const stampY = summaryTop + 152;
+  const personaSvg = data.personaTitle
+    ? `<rect x="330" y="54" width="162" height="28" rx="4" fill="#FAEAE7" stroke="#C43A24" stroke-width="1.5"/>
+  <text x="411" y="73" text-anchor="middle" font-size="12" font-weight="800" fill="#C43A24">${escapeXml(truncateText(data.personaTitle, 14))}</text>`
+    : '';
+
+  const origTotal = data.originalPaidTotalKrw ?? data.directTotalKrw;
+  const taxBreakdownRows: string[] = [];
+  let cursorY = summaryTop + (hasV5Fields ? 120 : 108);
+
+  if (hasV5Fields) {
+    if ((data.bundleMissTaxKrw ?? 0) > 0) {
+      taxBreakdownRows.push(
+        `<text x="48" y="${cursorY}" font-size="12" fill="#59534B">· 결합 누락세 절감</text>
+  <text x="492" y="${cursorY}" text-anchor="end" font-size="12" font-weight="700" fill="#C43A24">-${escapeXml(formatWon(data.bundleMissTaxKrw ?? 0))}</text>`,
+      );
+      cursorY += 20;
+    }
+    if ((data.aiPopularityTaxKrw ?? 0) > 0) {
+      taxBreakdownRows.push(
+        `<text x="48" y="${cursorY}" font-size="12" fill="#59534B">· AI 1위 인기세 (교체 시)</text>
+  <text x="492" y="${cursorY}" text-anchor="end" font-size="12" font-weight="700" fill="#C43A24">-${escapeXml(formatWon(data.aiPopularityTaxKrw ?? 0))}</text>`,
+      );
+      cursorY += 20;
+    }
+    if ((data.confirmedAppStoreTaxKrw ?? 0) > 0) {
+      taxBreakdownRows.push(
+        `<text x="48" y="${cursorY}" font-size="12" fill="#59534B">· 앱스토어 통행세 절감</text>
+  <text x="492" y="${cursorY}" text-anchor="end" font-size="12" font-weight="700" fill="#C43A24">-${escapeXml(formatWon(data.confirmedAppStoreTaxKrw ?? 0))}</text>`,
+      );
+      cursorY += 20;
+    }
+  }
+
+  const stampY = hasV5Fields ? cursorY + 46 : summaryTop + 152;
   const footerY = stampY + 96;
   const height = Math.max(720, footerY + 48);
 
+  const headlineCut = Math.max(
+    data.savingsVsDirectKrw,
+    origTotal - data.optimalTotalKrw,
+  );
   const stampTitle =
-    data.savingsVsDirectKrw > 0
-      ? `월 ${formatWon(data.savingsVsDirectKrw)} 절약`
-      : '현재 최저가 조합';
+    headlineCut > 0 ? `월 ${formatWon(headlineCut)} 절약` : '현재 최저가 조합';
   const stampSub =
-    data.annualSavingsKrw > 0
-      ? `연간 ${formatWon(data.annualSavingsKrw)} 절감`
-      : '공식 경로 검증 완료';
+    headlineCut > 0
+      ? `연간 ${formatWon(headlineCut * 12)} 절감`
+      : data.annualSavingsKrw > 0
+        ? `연간 ${formatWon(data.annualSavingsKrw)} 절감`
+        : '공식 경로 검증 완료';
+
+  const summaryCompareRow = hasV5Fields
+    ? `<text x="48" y="${summaryTop + 32}" font-size="13" fill="#59534B">교정 전 청구 합계</text>
+  <text x="492" y="${summaryTop + 32}" text-anchor="end" font-size="13" text-decoration="line-through" fill="#C43A24">${escapeXml(formatWon(origTotal))}</text>
+  <text x="48" y="${summaryTop + 58}" font-size="13" fill="#59534B">내 선택 웹 직구독 합계</text>
+  <text x="492" y="${summaryTop + 58}" text-anchor="end" font-size="13" fill="#59534B">${escapeXml(formatWon(data.directTotalKrw))}</text>`
+    : `<text x="48" y="${summaryTop + 32}" font-size="13" fill="#59534B">AI 1위 그대로 (정가 기준)</text>
+  <text x="492" y="${summaryTop + 32}" text-anchor="end" font-size="13" fill="#59534B">${escapeXml(formatWon(data.aiRank1TotalKrw))}</text>
+  <text x="48" y="${summaryTop + 58}" font-size="13" fill="#59534B">내 선택 직구독 합계</text>
+  <text x="492" y="${summaryTop + 58}" text-anchor="end" font-size="13" fill="#59534B">${escapeXml(formatWon(data.directTotalKrw))}</text>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <rect width="${width}" height="${height}" fill="#EDE6DA"/>
   <rect x="24" y="24" width="${width - 48}" height="${height - 48}" rx="4" fill="#F7F3EC" stroke="#D7CEC0" stroke-width="1.5"/>
   <text x="48" y="72" font-size="11" font-weight="700" letter-spacing="2" fill="#C43A24">SUBMETA OFFICIAL ROUTE RECEIPT</text>
+  ${personaSvg}
   <text x="48" y="106" font-size="28" font-weight="800" fill="#191715">${title}</text>
   <text x="48" y="132" font-size="12" fill="#59534B">출처: GenRank.com (${weekStart} · v${methodVer})</text>
   <text x="48" y="150" font-size="12" fill="#59534B">요금 확인: ${catalogDate} · ${escapeXml(fxText)} · ${carrierLabel}</text>
@@ -88,12 +144,10 @@ export function generateReceiptSvg(data: ReceiptPayload): string {
   <text x="492" y="268" text-anchor="end" font-size="12" font-weight="700" fill="#59534B">월 실부담</text>
 ${offerRowsSvg}
   <line x1="48" y1="${summaryTop}" x2="492" y2="${summaryTop}" stroke="#191715" stroke-width="1.5" stroke-dasharray="4 4"/>
-  <text x="48" y="${summaryTop + 32}" font-size="13" fill="#59534B">AI 1위 그대로 (정가 기준)</text>
-  <text x="492" y="${summaryTop + 32}" text-anchor="end" font-size="13" fill="#59534B">${escapeXml(formatWon(data.aiRank1TotalKrw))}</text>
-  <text x="48" y="${summaryTop + 58}" font-size="13" fill="#59534B">내 선택 직구독 합계</text>
-  <text x="492" y="${summaryTop + 58}" text-anchor="end" font-size="13" fill="#59534B">${escapeXml(formatWon(data.directTotalKrw))}</text>
+  ${summaryCompareRow}
   <text x="48" y="${summaryTop + 94}" font-size="17" font-weight="800" fill="#146B4A">구독메타 공식 최적가</text>
   <text x="492" y="${summaryTop + 94}" text-anchor="end" font-size="22" font-weight="800" fill="#146B4A">${escapeXml(formatWon(data.optimalTotalKrw))}</text>
+  ${taxBreakdownRows.join('\n  ')}
   <g transform="translate(270, ${stampY}) rotate(-3)">
     <rect x="-155" y="-28" width="310" height="58" rx="6" fill="none" stroke="#C43A24" stroke-width="2.5"/>
     <text x="0" y="-2" text-anchor="middle" font-size="18" font-weight="800" fill="#C43A24">${escapeXml(stampTitle)}</text>

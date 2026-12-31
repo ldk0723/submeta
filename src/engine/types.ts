@@ -325,6 +325,7 @@ export interface ShareState {
   uplusVip: boolean;
   swapApplied?: boolean;
   modelId?: string;
+  iosBrandIds?: string[];
 }
 
 export interface ReceiptPayload {
@@ -342,6 +343,11 @@ export interface ReceiptPayload {
   savingsVsDirectKrw: number;
   annualSavingsKrw: number;
   disclaimer?: string;
+  personaTitle?: string;
+  bundleMissTaxKrw?: number;
+  aiPopularityTaxKrw?: number;
+  confirmedAppStoreTaxKrw?: number;
+  originalPaidTotalKrw?: number;
 }
 
 export interface MvnoGuideEntry {

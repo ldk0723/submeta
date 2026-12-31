@@ -29,6 +29,16 @@ export function serializeShareQuery(state: ShareState): string {
   if (modelId && modelId !== 'consensus') {
     params.set('m', modelId);
   }
+  const validIos = Array.from(
+    new Set(
+      (state.iosBrandIds ?? [])
+        .map((id) => id.trim())
+        .filter((id) => Boolean(BRAND_BY_ID[id])),
+    ),
+  );
+  if (validIos.length > 0) {
+    params.set('ios', validIos.join(','));
+  }
   return `?${params.toString()}`;
 }
 
@@ -79,6 +89,20 @@ export function parseShareQuery(search: string): ShareState | null {
   const rawModelId = params.get('m')?.trim();
   if (rawModelId) {
     state.modelId = rawModelId;
+  }
+  const rawIos = params.get('ios');
+  if (rawIos) {
+    const iosBrandIds = Array.from(
+      new Set(
+        rawIos
+          .split(',')
+          .map((s) => s.trim())
+          .filter((id) => Boolean(BRAND_BY_ID[id])),
+      ),
+    );
+    if (iosBrandIds.length > 0) {
+      state.iosBrandIds = iosBrandIds;
+    }
   }
   return state;
 }
