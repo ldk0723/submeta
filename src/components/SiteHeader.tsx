@@ -18,7 +18,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: '/', label: '홈', shortLabel: '홈' },
   { href: '/categories', label: '분야별 순위', shortLabel: '분야' },
   { href: '/brands', label: '브랜드', shortLabel: '브랜드' },
-  { href: '/questions', label: '질문 감사', shortLabel: '질문' },
+  { href: '/questions', label: '질문·근거', shortLabel: '근거' },
   { href: '/tools/budget', label: '예산 설계', shortLabel: '예산' },
   { href: '/tools/benefits', label: '숨은 혜택', shortLabel: '혜택' },
   { href: '/tools/split', label: '공동·분담', shortLabel: '분담' },

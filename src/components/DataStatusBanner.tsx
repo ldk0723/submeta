@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import type { WeeklyMover } from '../engine/aiTax';
+import type { WeeklyMover, WeeklyReceiptImpact } from '../engine/aiTax';
 import { buildBrandPath } from '../router';
 
 export type FetchStatus = 'idle' | 'loading' | 'slow' | 'ready' | 'error' | 'fallback';
@@ -12,6 +12,7 @@ export interface DataStatusBannerProps {
   editionSource: 'snapshot' | 'local' | 'live' | string;
   onRetry?: () => void;
   movers: WeeklyMover[];
+  weeklyImpact?: WeeklyReceiptImpact;
   onNavigate?: (href: string) => void;
 }
 
@@ -49,16 +50,19 @@ export function DataStatusBanner({
   editionSource,
   onRetry,
   movers,
+  weeklyImpact,
   onNavigate,
 }: DataStatusBannerProps) {
   const sourceLabel = SOURCE_LABELS[editionSource] ?? '저장본';
   const showAlert = status === 'error' || status === 'fallback';
   const showSlow = status === 'slow';
   const showLoading = status === 'loading';
-  const topMovers = movers.slice(0, 6);
+  const topMovers = movers.slice(0, 4);
+  const impacted = weeklyImpact?.affectedMovers.slice(0, 3) ?? [];
+  const hasExpiry = (weeklyImpact?.expiringOffers.length ?? 0) > 0;
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       {showAlert && (
         <div
           role="alert"
@@ -113,13 +117,13 @@ export function DataStatusBanner({
       {showLoading && (
         <div
           role="status"
-          className="rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] px-4 py-2.5 text-xs font-semibold text-[#59534B]"
+          className="rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] px-4 py-2 text-xs font-semibold text-[#59534B]"
         >
           최신 측정 데이터를 확인하는 중입니다.
         </div>
       )}
 
-      <div className="flex flex-col gap-2 rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2 text-xs text-[#59534B] tabular-nums">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCD5C9] bg-[#EFECE7] px-2.5 py-0.5 font-bold text-[#191715]">
             <span
@@ -140,17 +144,25 @@ export function DataStatusBanner({
             rel="noreferrer"
             className="font-bold text-[#146B4A] underline underline-offset-2 hover:text-[#0E4D35]"
           >
-            GenRank.com 순위 ↗
+            GenRank.com ↗
           </a>
         </div>
 
-        {topMovers.length > 0 && (
+        {(hasExpiry || impacted.length > 0 || topMovers.length > 0) && (
           <div
-            aria-label="이번 주 순위 변동"
+            aria-label="이번 주 순위 변동 및 만료 안내"
             className="flex flex-wrap items-center gap-1.5 text-[11.5px] sm:justify-end"
           >
-            <span className="font-bold text-[#59534B]">주간 변동</span>
-            {topMovers.map((mover) => {
+            {hasExpiry && weeklyImpact?.expiringOffers[0] && (
+              <span className="rounded-md border border-[#E5B0A8] bg-[#FAEAE7] px-2 py-0.5 font-extrabold text-[#A9311D] tabular-nums">
+                D-{weeklyImpact.expiringOffers[0].daysLeft}{' '}
+                {weeklyImpact.expiringOffers[0].name}
+              </span>
+            )}
+            <span className="font-bold text-[#59534B]">
+              {impacted.length > 0 ? '내 조합 변동' : '주간 변동'}
+            </span>
+            {(impacted.length > 0 ? impacted : topMovers).map((mover) => {
               const href = buildBrandPath(mover.brandId);
               const improved = mover.delta > 0;
               return (
@@ -161,12 +173,9 @@ export function DataStatusBanner({
                   className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-[#DCD5C9] bg-white px-2 py-0.5 font-semibold text-[#191715] tabular-nums transition-colors hover:border-[#191715]"
                 >
                   <span>{mover.brandName}</span>
-                  <span className="text-[#59534B]">
-                    {mover.previousRank}→{mover.rank}
-                  </span>
                   <span
                     className={`font-extrabold ${
-                      improved ? 'text-[#146B4A]' : 'text-[#C43A24]'
+                      improved ? 'text-[#146B4A]' : 'text-[#A9311D]'
                     }`}
                   >
                     {improved ? `↑${mover.delta}` : `↓${Math.abs(mover.delta)}`}
