@@ -152,6 +152,12 @@ body::before {
   cursor: pointer;
 }
 
+@media (min-width: 1024px) {
+  .nav-morph-btn {
+    display: none;
+  }
+}
+
 .nav-morph-btn::before,
 .nav-morph-btn::after {
   content: "";
