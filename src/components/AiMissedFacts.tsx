@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { genrankQuestionUrl } from '../engine/aiTax';
 import type { SnapshotData } from '../engine/types';
+import { AnswerPotatoes } from './AnswerPotatoes';
 
 export interface AiMissedFactsProps {
   snapshot: SnapshotData;
@@ -35,25 +36,6 @@ export function getAuditedQuestions(snapshot: SnapshotData): AuditedQuestion[] {
       ),
     )
     .sort((a, b) => Number(a.isMembership) - Number(b.isMembership));
-}
-
-function AnswerPotato({ peeled }: { peeled: boolean }) {
-  return (
-    <svg viewBox="0 0 40 32" aria-hidden="true" className="w-[22px] sm:w-8">
-      <path
-        d="M3 18 C1 7 12 2 21 3 C32 2 39 9 38 18 C37 28 27 31 18 30 C9 30 4 26 3 18 Z"
-        fill={peeled ? '#F3CF6B' : '#8A5A33'}
-      />
-      <path
-        d="M9 12 Q14 7 21 8"
-        fill="none"
-        stroke="#FFFFFF"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        opacity="0.5"
-      />
-    </svg>
-  );
 }
 
 export function AiMissedFacts({ snapshot, children }: AiMissedFactsProps) {
@@ -120,15 +102,7 @@ export function AiMissedFacts({ snapshot, children }: AiMissedFactsProps) {
                 >
                   {question.text}
                 </a>
-                <span
-                  role="img"
-                  aria-label={`답변 ${question.total}개 중 ${question.mentioned}개가 공식 결합 상품을 언급`}
-                  className="flex shrink-0 gap-[3px] sm:gap-1.5"
-                >
-                  {Array.from({ length: question.total }, (_, index) => (
-                    <AnswerPotato key={index} peeled={index < question.mentioned} />
-                  ))}
-                </span>
+                <AnswerPotatoes total={question.total} mentioned={question.mentioned} />
               </li>
             ))}
           </ul>

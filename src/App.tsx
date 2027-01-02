@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PotatoSprite } from './components/MiniPotato';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
 import {
@@ -552,9 +553,9 @@ export default function App({ initialState }: AppProps) {
       setConstraints((prev) => ({ ...prev, aiPlans: parsed.aiPlans }));
       setSwapAppliedBanner(null);
       setPreSwapBaseline(null);
-      showToast(`${parsed.brandIds.length}개 구독의 껍질을 계산했습니다.`);
+      showToast(`구독 ${parsed.brandIds.length}개를 찾아 계산했어요.`);
     } else {
-      showToast('인식된 구독 브랜드가 없습니다. 브랜드명을 함께 입력해 주세요.');
+      showToast('넣은 내용에서 구독을 찾지 못했어요. 구독 이름을 함께 넣어 주세요.');
     }
     return parsed;
   };
@@ -576,7 +577,7 @@ export default function App({ initialState }: AppProps) {
     setConstraints((prev) => ({ ...prev, aiPlans: undefined }));
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
-    showToast('선택한 결합 세트를 영수증에 적용했습니다.');
+    showToast('이 두 구독으로 다시 계산했어요.');
     if (typeof document !== 'undefined') {
       document
         .getElementById('receipt-panel')
@@ -640,7 +641,7 @@ export default function App({ initialState }: AppProps) {
     setPastedAmountsByBrand({});
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
-    showToast('AI 통합 1위 조합을 채웠습니다.');
+    showToast('AI가 가장 많이 추천한 구독으로 채웠어요.');
   };
 
   const handleApplyPreset = (preset: PresetDef) => {
@@ -661,7 +662,7 @@ export default function App({ initialState }: AppProps) {
     });
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
-    showToast(`'${preset.label}' 조합을 적용했습니다.`);
+    showToast(`'${preset.label}' 조합을 캤어요.`);
   };
 
   const handleReset = () => {
@@ -673,7 +674,7 @@ export default function App({ initialState }: AppProps) {
     setConstraints({ ...DEFAULT_BASE_CONSTRAINTS });
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
-    showToast('기본 조합으로 초기화했습니다.');
+    showToast('처음 조합으로 되돌렸어요.');
   };
 
   const handleApplySwap = (swap: SwapSuggestion) => {
@@ -709,9 +710,9 @@ export default function App({ initialState }: AppProps) {
     setSelectedBrandIds([...swap.nextBrandIds]);
     setConstraints((prev) => ({ ...prev, aiPlans: swap.nextAiPlans }));
     setSwapAppliedBanner(
-      `${swap.fromBrandName} → ${swap.toBrandName} 적용 (월 ${swap.extraSavingsKrw.toLocaleString('ko-KR')}원 추가 절감)`,
+      `${swap.fromBrandName} 대신 ${swap.toBrandName} (매달 ${swap.extraSavingsKrw.toLocaleString('ko-KR')}원 더 아껴요)`,
     );
-    showToast('동급 대안을 영수증에 적용했습니다.');
+    showToast('구독을 바꿔서 다시 계산했어요.');
   };
 
   const handleUndoSwap = () => {
@@ -721,7 +722,7 @@ export default function App({ initialState }: AppProps) {
     setConstraints((prev) => ({ ...prev, aiPlans: preSwapBaseline.aiPlans }));
     setPreSwapBaseline(null);
     setSwapAppliedBanner(null);
-    showToast('이전 조합으로 되돌렸습니다.');
+    showToast('바꾸기 전 조합으로 되돌렸어요.');
   };
 
   const handleToggleStep = (stepKey: string) => {
@@ -746,16 +747,16 @@ export default function App({ initialState }: AppProps) {
           iosBrandIds: detectedIosBrandIds,
         }),
       );
-      showToast('브라우저에 현재 조합을 저장했습니다.');
+      showToast('이 기기에 조합을 저장했어요.');
     } catch {
-      showToast('저장에 실패했습니다.');
+      showToast('저장하지 못했어요. 브라우저의 저장 공간 설정을 확인해 주세요.');
     }
   };
 
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      showToast('공유 링크를 복사했습니다.');
+      showToast('링크를 복사했어요.');
     } catch {
       showToast('주소창 링크를 직접 복사해 주세요.');
     }
@@ -784,7 +785,7 @@ export default function App({ initialState }: AppProps) {
       iosBrandIds: detectedIosBrandIds,
     });
     const brandName = catalog.brands.find((b) => b.id === brandId)?.name ?? brandId;
-    showToast(`${brandName}을(를) 영수증에 담았습니다.`);
+    showToast(`내 구독에 담았어요: ${brandName}`);
     navigate(`/${query}#receipt-panel`);
   };
 
@@ -809,7 +810,7 @@ export default function App({ initialState }: AppProps) {
       swapApplied: false,
       iosBrandIds: detectedIosBrandIds,
     });
-    showToast('예산 맞춤 추천 조합을 적용했습니다.');
+    showToast('이 조합으로 영수증을 만들었어요.');
     navigate(`/${query}#receipt-panel`);
   };
 
@@ -822,7 +823,7 @@ export default function App({ initialState }: AppProps) {
     setPastedAmountsByBrand({});
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
-    showToast(`'${profile.label}' 조합을 깎았습니다.`);
+    showToast(`${profile.label} 추천 조합을 깎았어요.`);
     if (typeof document !== 'undefined') {
       document
         .getElementById('potato-board')
@@ -834,6 +835,7 @@ export default function App({ initialState }: AppProps) {
 
   return (
     <div className="min-h-screen bg-[#FCF5E3] text-[#3A2415]">
+      <PotatoSprite />
       <SiteHeader
         currentPath={pathname}
         weekStart={snapshot.weekStart}
@@ -844,7 +846,7 @@ export default function App({ initialState }: AppProps) {
         refreshing={isRefreshing}
       />
 
-      <main className="mx-auto max-w-[1440px] px-4 py-3.5 sm:px-6 sm:py-5 lg:px-8">
+      <main className="shell py-3.5 sm:py-5">
         {rankChangeNotice && (
           <div
             role="status"

@@ -123,6 +123,17 @@ describe('Express SSR pipeline, SEO endpoints, OG PNG routes, and security', () 
     expect(html.match(/<meta name="description"/g)?.length ?? 0).toBe(1);
   });
 
+  it('화면과 데이터를 gzip으로 줄여서 보낸다', async () => {
+    for (const pathname of ['/', '/brands', '/api/edition']) {
+      const res = await fetch(`${baseUrl}${pathname}`, {
+        headers: { 'Accept-Encoding': 'gzip' },
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-encoding'), pathname).toBe('gzip');
+      expect((await res.text()).length).toBeGreaterThan(1000);
+    }
+  });
+
   it('renders route-specific titles, descriptions, canonicals, and og:image URLs', async () => {
     const routes = [
       '/categories/software-ai-assistants',

@@ -9,6 +9,7 @@ import {
   SAMPLE_STATEMENTS,
   type ParsedStatementResult,
 } from '../engine/statementParser';
+import { describeLowerTiers, splitSavings } from '../engine/savingsSplit';
 import type { OptimizeResult, SwapSuggestion } from '../engine/types';
 import { computePeelView, getLayerShare } from './peelProgress';
 import { PotatoArt } from './PotatoArt';
@@ -28,12 +29,14 @@ export interface PotatoPeelBoardProps {
   detectedIosBrandIds: string[];
   activeModelLabel?: string | null;
   onResetToDefault: () => void;
+  /** 아직 아무것도 고르지 않은 방문자에게 보여주는 기본 조합인지 */
+  isExample?: boolean;
+  /** 확인한 AI 답변 수와, 그중 공식 할인을 말하지 않은 수 */
+  answerStats?: { total: number; missed: number };
   /** 처음 그릴 때의 깎기 진행률(0~100). 기본은 통감자. */
   initialPct?: number;
 }
 
-/** 첫 방문에서 깎을 수 있다는 것을 보여주려고 살짝 깎아 두는 정도 */
-const INTRO_PCT = 30;
 const TAP_DISTANCE_PX = 8;
 /** 떨어진 껍질이 감자를 덮지 않는 개수. 넘치면 마지막 하나로 묶는다. */
 const MAX_PEEL_LABELS = 4;
@@ -59,6 +62,8 @@ export function PotatoPeelBoard({
   detectedIosBrandIds,
   activeModelLabel,
   onResetToDefault,
+  isExample = false,
+  answerStats,
   initialPct = 0,
 }: PotatoPeelBoardProps) {
   const [pct, setPct] = useState(initialPct);
@@ -87,7 +92,17 @@ export function PotatoPeelBoard({
   const canPeel = layerCount > 0;
   const isDone = !canPeel || pct >= 100;
   const topSwap = swaps[0] ?? null;
-  const includesAds = result.chosenOffers.some((chosen) => chosen.offer.hasAds);
+  const split = splitSavings(diagnosis, savingsView);
+  const savingsText = [
+    split.sameTierKrw > 0 && `같은 요금제로 ${won(split.sameTierKrw)}원`,
+    split.lowerTierKrw > 0 &&
+      `요금제를 낮춰(${describeLowerTiers(diagnosis)}) ${won(split.lowerTierKrw)}원`,
+    split.appStoreKrw > 0 && `앱스토어 대신 웹에서 결제해 ${won(split.appStoreKrw)}원`,
+    split.swapKrw > 0 && `다른 구독으로 바꿔 ${won(split.swapKrw)}원`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const brandNames = diagnosis.lineItems.map((item) => item.brandName).join(', ');
   const keptCount = result.chosenOffers.filter((chosen) => chosen.offer.isCurrentPayment).length;
 
   const stopGlide = () => cancelAnimationFrame(frameRef.current);
@@ -118,10 +133,10 @@ export function PotatoPeelBoard({
     glide(0, 100);
   };
 
-  // 첫 방문에서 한 번만 살짝 깎아 보여준다.
+  // 첫 방문에서 한 번 끝까지 깎아, 큰 금액이 실제 결과에서 멈추게 한다.
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      if (!touchedRef.current && !prefersReducedMotion()) glide(initialPct, INTRO_PCT);
+      if (!touchedRef.current) glide(initialPct, 100);
     }, 500);
     return () => {
       window.clearTimeout(timer);
@@ -241,7 +256,7 @@ export function PotatoPeelBoard({
   });
 
   const swapSummaryText = savingsView.swapsApplied
-    .map((s) => `${s.fromBrandName} → ${s.toBrandName}`)
+    .map((s) => `${s.fromBrandName} 대신 ${s.toBrandName}`)
     .join(', ');
 
   return (
@@ -251,9 +266,17 @@ export function PotatoPeelBoard({
       className="peel-hero-section scroll-mt-20 text-[#3A2415]"
     >
       <div ref={heroRef} className="peel-hero scroll-mt-20">
-        <h1 id="potato-hero-heading" className="peel-hero-title font-jua">
-          구독료, <span className="inline-block">감자처럼 깎아요</span>
-        </h1>
+        <div className="peel-hero-title">
+          <h1 id="potato-hero-heading" className="font-jua">
+            구독료, <span className="inline-block">감자처럼 깎아요</span>
+          </h1>
+          {answerStats && answerStats.total > 0 && (
+            <p className="peel-hero-lead">
+              GenRank가 모은 AI 답변 {answerStats.total}개 중 {answerStats.missed}개는 공식 할인을
+              안 알려줬어요. 그 할인을 찾아 깎아드려요.
+            </p>
+          )}
+        </div>
 
         <div className="peel-hero-stage">
           <div
@@ -304,7 +327,7 @@ export function PotatoPeelBoard({
             )}
             {isDone && hasSubscriptions && (
               <div className="peel-stamp">
-                {!canPeel ? '이미' : savingsView.hasSwapBaseline ? '대안 교체' : '공식 최저가'}
+                {!canPeel ? '이미' : savingsView.hasSwapBaseline ? '구독 바꿔서' : '공식 최저가'}
                 <span className="font-jua">{canPeel ? `-${peel.goalCutPct}%` : '알감자'}</span>
               </div>
             )}
@@ -315,12 +338,18 @@ export function PotatoPeelBoard({
               onClick={onResetToDefault}
               className="tap-target mx-auto flex cursor-pointer items-center gap-1.5 text-sm font-semibold underline underline-offset-4"
             >
-              {activeModelLabel} 추천 감자 · 되돌리기
+              {activeModelLabel} 추천 조합이에요. 원래대로 돌리기
             </button>
           )}
         </div>
 
-        <div className="peel-hero-money">
+        <div className="peel-hero-money pt-2.5 lg:pt-0">
+          {hasSubscriptions && (
+            <p className="mb-1 text-base leading-snug text-[#6B4B2E] break-keep">
+              <b>{isExample ? '예시 조합' : `내 구독 ${result.selectedBrandIds.length}개`}</b>{' '}
+              {brandNames}
+            </p>
+          )}
           <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
             <span className="font-medium">
               {canPeel && isDone ? '앞으로' : '이번 달'}{' '}
@@ -361,7 +390,7 @@ export function PotatoPeelBoard({
               className="peel-press mt-2 flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl bg-[#F1E2C3] px-5 py-2.5 text-left text-[15px]"
             >
               <span className="break-keep">
-                {topSwap.fromBrandName} 대신 {topSwap.toBrandName} 쓰면
+                {topSwap.fromBrandName} 대신 {topSwap.toBrandName}
               </span>
               <strong className="shrink-0 font-semibold tabular-nums">
                 {won(topSwap.extraSavingsKrw)}원 더 깎기
@@ -385,8 +414,8 @@ export function PotatoPeelBoard({
             )}
             {!hasSubscriptions
               ? '감자밭에서 쓰는 구독을 뽑으면 여기서 깎을 수 있어요.'
-              : includesAds
-                ? '광고형 요금이 포함된 공식 최저가예요.'
+              : savingsText
+                ? `${savingsText} 아껴요.`
                 : keptCount > 0
                   ? '지금 내는 금액이 더 싼 구독은 그대로 뒀어요.'
                   : '광고 없는 공식 요금 기준이에요.'}
@@ -411,9 +440,9 @@ export function PotatoPeelBoard({
           className="mt-4 flex flex-col gap-2 rounded-2xl bg-[#F1E2C3] px-5 py-4 text-sm sm:flex-row sm:items-center sm:justify-between"
         >
           <p className="leading-relaxed break-keep">
-            <strong>대안 교체 반영 ({swapSummaryText}):</strong> 현재 조합 정가는{' '}
-            {won(savingsView.currentDirectKrw)}원이에요. 최초 지출 기준 (고정){' '}
-            {won(savingsView.anchorOriginalKrw)}원보다 월 {won(savingsView.totalSavingsVsAnchorKrw)}원 덜 내요.
+            <strong>구독을 바꿨어요 ({swapSummaryText}).</strong> 지금 조합의 정가는{' '}
+            {won(savingsView.currentDirectKrw)}원이고, 처음 금액 {won(savingsView.anchorOriginalKrw)}
+            원보다 월 {won(savingsView.totalSavingsVsAnchorKrw)}원 덜 내요.
           </p>
           {canUndoSwap && onUndoSwap && (
             <button
@@ -421,7 +450,7 @@ export function PotatoPeelBoard({
               onClick={handleUndoSwap}
               className="tap-target shrink-0 cursor-pointer font-semibold underline underline-offset-4"
             >
-              교체 되돌리기
+              되돌리기
             </button>
           )}
         </div>
@@ -430,7 +459,7 @@ export function PotatoPeelBoard({
       <details
         open={statementOpen}
         onToggle={(event) => setStatementOpen(event.currentTarget.open)}
-        className="group mt-5 rounded-2xl bg-[#FFFDF7] px-5"
+        className="group mt-6 border-y-[1.5px] border-[#E6D6B8]"
       >
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 font-semibold">
           월말 카드 명세서로 계산하기
@@ -476,12 +505,12 @@ export function PotatoPeelBoard({
 
           {lastParseResult && !isEmptyParse && (
             <p role="status" className="text-base font-medium break-keep">
-              인식 완료: {lastParseResult.items.length}개 구독
+              구독 {lastParseResult.items.length}개를 읽었어요
               {lastParseResult.detectedIosBrandIds.length > 0
-                ? ` · iOS 인앱 결제 ${lastParseResult.detectedIosBrandIds.length}건 자동 감지`
+                ? `, 그중 앱스토어 결제 ${lastParseResult.detectedIosBrandIds.length}건`
                 : ''}
               {lastParseResult.unrecognizedLines.length > 0
-                ? ` · 미인식 ${lastParseResult.unrecognizedLines.length}줄 (${lastParseResult.unrecognizedLines[0]})`
+                ? `. ${lastParseResult.unrecognizedLines.length}줄은 구독이 아니거나 못 읽었어요 (${lastParseResult.unrecognizedLines[0]})`
                 : ''}
             </p>
           )}
@@ -492,15 +521,15 @@ export function PotatoPeelBoard({
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FBE6DC] px-4 py-3 text-sm text-[#A9311D]"
             >
               <p className="font-medium break-keep">
-                입력한 내용에서 구독 브랜드를 찾지 못했습니다. (미인식:{' '}
-                {lastParseResult.unrecognizedLines[0] ?? '텍스트 없음'})
+                넣은 내용에서 구독을 찾지 못했어요. 구독 이름이 들어간 줄을 넣어 주세요.
+                {lastParseResult.unrecognizedLines[0] && ` (읽은 줄: ${lastParseResult.unrecognizedLines[0]})`}
               </p>
               <button
                 type="button"
                 onClick={() => handleSample(SAMPLE_STATEMENTS[0].text)}
                 className="tap-target shrink-0 cursor-pointer font-semibold underline underline-offset-4"
               >
-                샘플 명세서 바로 올리기
+                샘플 명세서로 해보기
               </button>
             </div>
           )}

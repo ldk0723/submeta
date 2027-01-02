@@ -137,7 +137,7 @@ export function findSwapSuggestions(
       const unlockedOffer =
         after.chosenOffers.find((o) =>
           o.coveredBrands.includes(toBrandId),
-        )?.offer.name ?? `${toBrand.name} 공식 경로`;
+        )?.offer.name ?? `${toBrand.name} 공식 홈페이지 결제`;
 
       suggestions.push({
         fromBrandId: fromId,

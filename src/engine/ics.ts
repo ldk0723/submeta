@@ -110,8 +110,8 @@ export function generateRotationIcs(
     const actionLines = monthPlan.switchActions
       .map((a) => `${a.brandName}: ${a.reason}`)
       .join(' / ');
-    const summary = `[감자 깎기] ${monthPlan.label} 슬롯 교체 점검`;
-    const description = `예상 월 청구 ${monthPlan.monthlyTotalKrw.toLocaleString('ko-KR')}원 | ${actionLines || '현재 조합 유지 확인'}`;
+    const summary = `[감자 깎기] ${monthPlan.label} 구독 바꾸는 날`;
+    const description = `이번 달 구독료 ${monthPlan.monthlyTotalKrw.toLocaleString('ko-KR')}원 | ${actionLines || '지금 구독 그대로'}`;
 
     lines.push(
       'BEGIN:VEVENT',
@@ -149,8 +149,8 @@ export function generateWeeklyCheckIcs(input: {
     `${pad2(nextMonday.getUTCMonth() + 1)}` +
     `${pad2(nextMonday.getUTCDate())}`;
   const uid = `gamja-peel-weekly-${dateStr}@submeta.local`;
-  const summary = '[감자 깎기] 주간 AI 구독 시세·순위 변동 점검';
-  const description = `최근 측정 주 ${input.weekStart} 주요 변동: ${input.headlineMover || '순위 변동 없음'} | https://www.genrank.com/ko-kr/c/software-ai-assistants`;
+  const summary = '[감자 깎기] 이번 주 구독 순위 확인하기';
+  const description = `${input.weekStart} 주에 바뀐 순위: ${input.headlineMover || '없음'} | https://www.genrank.com/ko-kr/c/software-ai-assistants`;
 
   return [
     'BEGIN:VCALENDAR',

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_CATALOG } from '../src/engine/catalog';
 import { recommendByBudget } from '../src/engine/budgetRecommender';
 import { findHiddenBenefits } from '../src/engine/hiddenBenefits';
+import { optimizeBundle } from '../src/engine/optimizer';
 import { calculateLegalSplit } from '../src/engine/splitCalculator';
 import type { SnapshotData, UserConstraints } from '../src/engine/types';
 
@@ -117,15 +118,34 @@ describe('splitCalculator engine', () => {
     expect(netflix!.policy).toBe('official_concurrent');
     expect(netflix!.maxOfficialSeats).toBe(2);
     expect(netflix!.exceedsSeatLimit).toBe(true);
-    expect(netflix!.perPersonKrw).toBe(Math.ceil(netflix!.singleOptimalKrw / 2));
+    expect(netflix!.perPersonKrw).toBe(Math.ceil(netflix!.monthlyKrw / 2));
 
     expect(chatgpt!.policy).toBe('single_only');
-    expect(chatgpt!.perPersonKrw).toBe(chatgpt!.singleOptimalKrw);
+    expect(chatgpt!.perPersonKrw).toBe(chatgpt!.monthlyKrw);
 
     expect(res.unofficialWarning.count).toBe(
       realSnapshot.globalAudit.unofficialCitationCount,
     );
     expect(res.copyText).toContain('넷플릭스');
-    expect(res.copyText).toContain('1인 전용');
+    expect(res.copyText).toContain('혼자 쓰는 구독');
+  });
+
+  it('묶음 상품을 두 번 세지 않고 영수증 합계와 같은 금액을 나눈다', () => {
+    const combos = [
+      ['netflix', 'youtube-premium', 'naver-membership', 'chatgpt'],
+      ['tving', 'wavve', 'coupang-wow', 'coupang-play'],
+      ['netflix', 'youtube-premium', 'youtube-music', 'disney-plus'],
+    ];
+    for (const brandIds of combos) {
+      const receipt = optimizeBundle(brandIds, baseConstraints, DEFAULT_CATALOG);
+      const split = calculateLegalSplit({
+        brandIds,
+        memberCount: 2,
+        constraints: baseConstraints,
+        snapshot: realSnapshot,
+        catalog: DEFAULT_CATALOG,
+      });
+      expect(split.totalMonthlyKrw).toBe(receipt.optimalTotalKrw);
+    }
   });
 });

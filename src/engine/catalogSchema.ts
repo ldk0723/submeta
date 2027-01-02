@@ -116,6 +116,17 @@ export function validateCatalogLedger(raw: unknown): CatalogValidationResult {
     }
   }
 
+  const brandsWithLowerTier = new Set<string>();
+  for (const b of brands) {
+    if (b?.lowerTier === undefined) continue;
+    const tier = b.lowerTier as Record<string, unknown>;
+    if (typeof tier?.label !== 'string' || !tier.label || !isNonNegativeFinite(tier.priceKrw)) {
+      errors.push(`invalid brand lowerTier: ${String(b.id)}`);
+    } else {
+      brandsWithLowerTier.add(String(b.id));
+    }
+  }
+
   const offerIds = new Set<string>();
   for (const o of offers) {
     const id = typeof o?.id === 'string' ? o.id : '';
@@ -138,6 +149,18 @@ export function validateCatalogLedger(raw: unknown): CatalogValidationResult {
       }
     }
 
+    if (
+      o.lowerTierBrandIds !== undefined &&
+      (!Array.isArray(o.lowerTierBrandIds) ||
+        o.lowerTierBrandIds.some(
+          (brandId) =>
+            !brandsWithLowerTier.has(String(brandId)) ||
+            !Array.isArray(o.covers) ||
+            !o.covers.includes(brandId),
+        ))
+    ) {
+      errors.push(`invalid offer lowerTierBrandIds: ${id}`);
+    }
     if (!isHttpsUrl(o.sourceUrl)) {
       errors.push(`non-HTTPS offer sourceUrl: ${id} -> ${String(o.sourceUrl)}`);
     }

@@ -31,23 +31,7 @@ export function Sprout({ trend, picked = false, className }: SproutProps) {
     <svg viewBox="0 0 120 130" aria-hidden="true" className={className}>
       {picked ? (
         <g className="potato-pop">
-          <path
-            d="M14 84 C12 62 34 50 62 52 C90 50 110 64 108 86 C106 108 84 116 58 116 C32 116 16 106 14 84 Z"
-            fill="#DDB27C"
-          />
-          <path
-            d="M20 97 C42 112 86 110 105 94 C100 110 82 116 58 116 C38 116 25 110 20 97 Z"
-            fill="#B9854D"
-          />
-          <path
-            d="M34 68 Q44 60 58 60"
-            fill="none"
-            stroke="#FFE9C4"
-            strokeWidth="5"
-            strokeLinecap="round"
-          />
-          <ellipse cx="44" cy="84" rx="6" ry="2.5" fill="#6B4322" />
-          <ellipse cx="82" cy="78" rx="6" ry="2.5" fill="#6B4322" />
+          <use href="#potato-skin" x="12" y="48" width="96" height="68" />
         </g>
       ) : (
         <>

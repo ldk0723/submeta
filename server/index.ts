@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import compression from 'compression';
 import express from 'express';
 import { buildCatalogIndex } from '../src/engine/catalogSchema';
 import { computeFlexibilityScores } from '../src/engine/flexibility';
@@ -53,6 +54,7 @@ export function createApp(deps: AppDependencies = {}) {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+  app.use(compression());
   app.use(express.json({ limit: '128kb' }));
 
   const editionStore = deps.editionStore ?? createGenRankEditionStore();
@@ -275,7 +277,7 @@ export function createApp(deps: AppDependencies = {}) {
     const title =
       typeof req.query.title === 'string' && req.query.title.trim()
         ? req.query.title.trim().slice(0, 80)
-        : '감자 깎기 결제·혜택 점검일';
+        : '감자 깎기 구독료 확인하는 날';
     const rawDay = Number(req.query.day ?? 1);
     const dayOfMonth = Number.isFinite(rawDay) ? Math.floor(rawDay) : 1;
     const now = new Date();
@@ -284,7 +286,7 @@ export function createApp(deps: AppDependencies = {}) {
     const description =
       typeof req.query.desc === 'string' && req.query.desc.trim()
         ? req.query.desc.trim().slice(0, 400)
-        : '기존 직결제 해지 여부 및 공식 결합 경로 청구 금액을 확인하세요.';
+        : '예전 구독을 해지했는지, 새로 가입한 곳에서 얼마가 나갔는지 확인하세요.';
 
     const ics = generateBillingIcs({
       title,

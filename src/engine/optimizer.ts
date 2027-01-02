@@ -2,6 +2,7 @@ import {
   DEFAULT_CATALOG,
   DEFAULT_FX_RATE,
   calcDynamicKrw,
+  getSellerLabel,
 } from './catalog';
 import { applyAiPlans } from './aiPlans';
 import { buildCatalogIndex } from './catalogSchema';
@@ -317,7 +318,7 @@ function solveSubsetExact(
       return {
         offer: {
           id: `fallback-${id}`,
-          name: `${b?.name ?? id} 직구독`,
+          name: `${b?.name ?? id} 공식 홈페이지 결제`,
           hubName: '공식 웹',
           covers: [id],
           priceKrw,
@@ -395,6 +396,12 @@ function buildCurrentPaymentOffers(
       },
     ];
   });
+}
+
+/** 상품 이름이 이미 파는 곳으로 시작하면(유독 Pick, 네이버 멤버십 넷플릭스) 되풀이하지 않는다. */
+function getHubPrefix(offer: OfferDef): string {
+  const isNamed = offer.hubName.split(' ').some((word) => offer.name.startsWith(word));
+  return isNamed ? '' : `${getSellerLabel(offer.hubName)}에서 `;
 }
 
 export function optimizeBundle(
@@ -542,7 +549,7 @@ export function optimizeBundle(
     steps.push({
       order: order++,
       kind: 'cancel',
-      label: `기존 ${b.name} 직결제(인앱 포함) 자동결제 해지 확인`,
+      label: `지금 쓰는 ${b.name} 해지하기`,
       url: b.cancelUrl ?? b.officialUrl,
     });
   }
@@ -551,7 +558,7 @@ export function optimizeBundle(
       steps.push({
         order: order++,
         kind: 'check',
-        label: `${resolved.offer.name} 유지 (${resolved.effectivePriceKrw.toLocaleString('ko-KR')}원/월)`,
+        label: `${resolved.offer.name} 그대로 두기(월 ${resolved.effectivePriceKrw.toLocaleString('ko-KR')}원)`,
       });
       continue;
     }
@@ -560,7 +567,7 @@ export function optimizeBundle(
       steps.push({
         order: order++,
         kind: 'check',
-        label: `${brand.name}: 웹 결제면 그대로, 앱스토어 결제면 웹으로 변경`,
+        label: `${brand.name}: 웹 결제면 그대로 두고, 앱스토어 결제면 웹으로 바꾸기`,
         url: brand.officialUrl,
       });
       continue;
@@ -568,7 +575,7 @@ export function optimizeBundle(
     steps.push({
       order: order++,
       kind: 'subscribe',
-      label: `${resolved.offer.hubName} · ${resolved.offer.name} (${resolved.effectivePriceKrw.toLocaleString('ko-KR')}원/월) 가입`,
+      label: `${getHubPrefix(resolved.offer)}${resolved.offer.name} 가입하기(월 ${resolved.effectivePriceKrw.toLocaleString('ko-KR')}원)`,
       url: resolved.offer.sourceUrl,
     });
   }
@@ -576,7 +583,7 @@ export function optimizeBundle(
     steps.push({
       order: order++,
       kind: 'check',
-      label: '계정 연동 완료 및 다음 달 결제 예정액 중복 여부 확인',
+      label: '계정을 연결하고, 다음 달에 두 번 결제되지 않는지 확인하기',
     });
   }
 
@@ -593,9 +600,9 @@ export function optimizeBundle(
       via:
         constraints.carrier === 'KT'
           ? 'KT구독 유튜브 프리미엄 라이트'
-          : '유독/공식 웹 유튜브 프리미엄 라이트',
+          : '유독이나 공식 홈페이지의 유튜브 프리미엄 라이트',
       reason:
-        '다른 음원 앱을 함께 쓰면 YouTube Music이 중복됩니다. Lite로 내리면 영상 광고 제거만 남기고 매달 비용을 줄일 수 있습니다.',
+        '음악 앱을 따로 쓰면 유튜브 뮤직이 겹쳐요. 라이트로 낮추면 영상 광고만 없애고 매달 덜 내요.',
     };
   }
 

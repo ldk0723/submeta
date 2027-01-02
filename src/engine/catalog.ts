@@ -22,7 +22,13 @@ export const DEFAULT_CATALOG: CatalogLedger = validated.ledger;
 export const CATALOG_CHECKED_AT: string = DEFAULT_CATALOG.catalogCheckedAt;
 export const DEFAULT_FX_RATE = 1450;
 export const GENRANK_DISCLAIMER =
-  'AI 추천 순위는 품질·판매 순위가 아닌 주요 AI의 추천 빈도 측정치이며, GenRank.com이 본 서비스를 보증하지 않습니다.';
+  '순위는 AI가 얼마나 자주 추천했는지를 센 값이고, 품질이나 판매 순위가 아니에요. GenRank.com은 이 서비스를 보증하지 않습니다.';
+
+/** 결제하는 곳 이름. 상품 데이터의 '공식 웹', '학생 공식 인증' 같은 분류를 사람이 가는 곳으로 바꾼다. */
+export function getSellerLabel(hubName: string): string {
+  if (hubName === '공식 웹(USD)') return '공식 홈페이지(달러 결제)';
+  return /^(공식|학생)/.test(hubName) ? '공식 홈페이지' : hubName;
+}
 
 /**
  * USD 정가 외화 AI 구독의 원화 청구 예상액 (부가세 10% 포함, 100원 단위 반올림)

@@ -318,19 +318,16 @@ describe('SEO meta, sitemap, robots.txt, and dynamic OG PNG renderer', () => {
 
   it('XML-escapes all special characters in buildOgSvg', () => {
     const svg = buildOgSvg({
-      eyebrow: '<eyebrow & "1" \'a\'>',
       title: '<title & "2" \'b\'>',
       metric: '<metric & "3" \'c\'>',
       metricSub: '<sub & "4" \'d\'>',
       footerLine: '<footer & "5" \'e\'>',
     });
 
-    expect(svg).toContain('&lt;eyebrow &amp; &quot;1&quot; &apos;a&apos;&gt;');
     expect(svg).toContain('&lt;title &amp; &quot;2&quot; &apos;b&apos;&gt;');
     expect(svg).toContain('&lt;metric &amp; &quot;3&quot; &apos;c&apos;&gt;');
     expect(svg).toContain('&lt;sub &amp; &quot;4&quot; &apos;d&apos;&gt;');
     expect(svg).toContain('&lt;footer &amp; &quot;5&quot; &apos;e&apos;&gt;');
-    expect(svg).not.toContain('<eyebrow');
     expect(svg).not.toContain('<title &');
     expect(svg).not.toContain('<metric');
     expect(svg).not.toContain('<sub &');
@@ -339,7 +336,6 @@ describe('SEO meta, sitemap, robots.txt, and dynamic OG PNG renderer', () => {
 
   it('truncates long Korean question titles with ellipsis instead of silently dropping words', () => {
     const svg = buildOgSvg({
-      eyebrow: '질문 감사',
       title:
         '한국에서 대학생이나 직장인이 ChatGPT와 Claude와 Gemini와 넷플릭스와 유튜브 프리미엄을 동시에 구독할 때 가장 저렴한 공식 결합 경로는 무엇인가요?',
       metric: '월 14,600원 절약',

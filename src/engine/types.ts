@@ -45,6 +45,8 @@ export interface BrandDef {
   officialUrl: string;
   cancelUrl?: string;
   higherPlans?: HigherPlanDef[];
+  /** 정가 기준(tierLabel)보다 낮은 공식 요금제와 그 공식 웹 가격 */
+  lowerTier?: { label: string; priceKrw: number };
 }
 
 export interface OfferDef {
@@ -67,6 +69,8 @@ export interface OfferDef {
   /** 통신사 전용 오퍼 제한. 미지정 시 알뜰폰 포함 전 통신사 개방. */
   carriers?: Carrier[];
   hasAds: boolean;
+  /** 이 상품에 들어 있는 구독 중, 정가 기준보다 낮은 요금제로 제공되는 구독 */
+  lowerTierBrandIds?: string[];
   requiresContract: boolean;
   requiresAnnual: boolean;
   requiresStudent: boolean;
@@ -405,10 +409,8 @@ export interface ReceiptPayload {
   disclaimer?: string;
   /** AI 답변이 빠뜨린 할인을 적은 한 문장 */
   missedSummary?: string;
-  personaTitle?: string;
-  bundleMissTaxKrw?: number;
-  aiPopularityTaxKrw?: number;
-  confirmedAppStoreTaxKrw?: number;
+  /** 절약액을 나눈 줄. 합이 savingsVsDirectKrw와 같다. */
+  savingsRows?: Array<{ label: string; cutKrw: number }>;
   originalPaidTotalKrw?: number;
 }
 

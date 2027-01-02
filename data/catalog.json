@@ -16,7 +16,11 @@
         "legalSharingAndWeb": 13
       },
       "officialUrl": "https://www.netflix.com/kr/",
-      "cancelUrl": "https://www.netflix.com/youraccount"
+      "cancelUrl": "https://www.netflix.com/youraccount",
+      "lowerTier": {
+        "label": "광고형",
+        "priceKrw": 7000
+      }
     },
     {
       "id": "tving",
@@ -33,7 +37,11 @@
         "legalSharingAndWeb": 13
       },
       "officialUrl": "https://www.tving.com/",
-      "cancelUrl": "https://www.tving.com/my/subscription"
+      "cancelUrl": "https://www.tving.com/my/subscription",
+      "lowerTier": {
+        "label": "광고형",
+        "priceKrw": 5500
+      }
     },
     {
       "id": "coupang-play",
@@ -49,7 +57,11 @@
         "legalSharingAndWeb": 14
       },
       "officialUrl": "https://www.coupangplay.com/",
-      "cancelUrl": "https://mc.coupang.com/ssr/desktop/member/wow"
+      "cancelUrl": "https://mc.coupang.com/ssr/desktop/member/wow",
+      "lowerTier": {
+        "label": "광고형 무료",
+        "priceKrw": 0
+      }
     },
     {
       "id": "disney-plus",
@@ -81,7 +93,11 @@
         "legalSharingAndWeb": 12
       },
       "officialUrl": "https://www.wavve.com/",
-      "cancelUrl": "https://www.wavve.com/my/voucher"
+      "cancelUrl": "https://www.wavve.com/my/voucher",
+      "lowerTier": {
+        "label": "광고형",
+        "priceKrw": 5500
+      }
     },
     {
       "id": "youtube-premium",
@@ -91,7 +107,7 @@
       "genrankSlug": "유튜브-프리미엄",
       "directPriceKrw": 14900,
       "iosPriceKrw": 19500,
-      "tierLabel": "웹(음악포함 · Lite 8,500)",
+      "tierLabel": "음악 포함(Lite 8,500)",
       "structuralFlex": {
         "routeOpenness": 24,
         "tierAndFlexibility": 18,
@@ -114,7 +130,11 @@
         "legalSharingAndWeb": 14
       },
       "officialUrl": "https://www.spotify.com/kr-ko/premium/",
-      "cancelUrl": "https://www.spotify.com/kr-ko/account/overview/"
+      "cancelUrl": "https://www.spotify.com/kr-ko/account/overview/",
+      "lowerTier": {
+        "label": "베이직",
+        "priceKrw": 8690
+      }
     },
     {
       "id": "youtube-music",
@@ -146,7 +166,11 @@
         "legalSharingAndWeb": 11
       },
       "officialUrl": "https://www.melon.com/buy/pamphlet/all.htm",
-      "cancelUrl": "https://www.melon.com/myinfo/product/index.htm"
+      "cancelUrl": "https://www.melon.com/myinfo/product/index.htm",
+      "lowerTier": {
+        "label": "모바일 전용",
+        "priceKrw": 7590
+      }
     },
     {
       "id": "apple-music",
@@ -178,7 +202,11 @@
         "legalSharingAndWeb": 11
       },
       "officialUrl": "https://www.genie.co.kr/buy/recommend",
-      "cancelUrl": "https://www.genie.co.kr/myMusic/myCharge"
+      "cancelUrl": "https://www.genie.co.kr/myMusic/myCharge",
+      "lowerTier": {
+        "label": "모바일 전용",
+        "priceKrw": 8140
+      }
     },
     {
       "id": "flo",
@@ -194,7 +222,11 @@
         "legalSharingAndWeb": 11
       },
       "officialUrl": "https://www.music-flo.com/",
-      "cancelUrl": "https://www.music-flo.com/purchase/voucher"
+      "cancelUrl": "https://www.music-flo.com/purchase/voucher",
+      "lowerTier": {
+        "label": "모바일 전용",
+        "priceKrw": 7590
+      }
     },
     {
       "id": "millie",
@@ -254,7 +286,7 @@
       "directPriceKrw": 31900,
       "usdPrice": 20,
       "iosPriceKrw": 33000,
-      "tierLabel": "Plus $20(VAT포함)",
+      "tierLabel": "Plus $20(부가세 포함)",
       "structuralFlex": {
         "routeOpenness": 6,
         "tierAndFlexibility": 12,
@@ -298,7 +330,7 @@
       "directPriceKrw": 31900,
       "usdPrice": 20,
       "iosPriceKrw": 33000,
-      "tierLabel": "Pro $20(VAT포함)",
+      "tierLabel": "Pro $20(부가세 포함)",
       "structuralFlex": {
         "routeOpenness": 5,
         "tierAndFlexibility": 11,
@@ -469,7 +501,7 @@
   "offers": [
     {
       "id": "direct-netflix-std",
-      "name": "넷플릭스 스탠다드 직구독",
+      "name": "넷플릭스 스탠다드",
       "hubName": "공식 웹",
       "covers": [
         "netflix"
@@ -503,11 +535,14 @@
       "checkedAt": "2026-12-28",
       "steps": [
         "넷플릭스 웹에서 광고형 스탠다드 선택"
+      ],
+      "lowerTierBrandIds": [
+        "netflix"
       ]
     },
     {
       "id": "direct-tving-std",
-      "name": "TVING 스탠다드 직구독",
+      "name": "TVING 스탠다드",
       "hubName": "공식 웹",
       "covers": [
         "tving"
@@ -521,7 +556,7 @@
       "sourceUrl": "https://www.tving.com/",
       "checkedAt": "2026-12-28",
       "steps": [
-        "티빙 웹에서 스탠다드 결제(앱 인앱보다 저렴)"
+        "티빙 웹에서 스탠다드 결제(앱스토어보다 싸요)"
       ]
     },
     {
@@ -541,11 +576,14 @@
       "checkedAt": "2026-12-28",
       "steps": [
         "티빙 웹에서 광고형 스탠다드 선택"
+      ],
+      "lowerTierBrandIds": [
+        "tving"
       ]
     },
     {
       "id": "coupang-play-avod",
-      "name": "쿠팡플레이 일반회원 무료(AVOD)",
+      "name": "쿠팡플레이 일반회원 무료",
       "hubName": "공식 무료",
       "covers": [
         "coupang-play"
@@ -558,14 +596,17 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.coupangplay.com/",
       "checkedAt": "2026-12-28",
-      "note": "와우 멤버십 없이 광고 포함 무료 시청",
+      "note": "와우 멤버십이 없어도 광고를 보며 무료로 봐요",
       "steps": [
-        "쿠팡 일반 계정으로 로그인해 광고형 무료 시청"
+        "쿠팡 계정으로 로그인해서 무료로 보기"
+      ],
+      "lowerTierBrandIds": [
+        "coupang-play"
       ]
     },
     {
       "id": "direct-disney-std",
-      "name": "디즈니+ 스탠다드 직구독",
+      "name": "디즈니+ 스탠다드",
       "hubName": "공식 웹",
       "covers": [
         "disney-plus"
@@ -584,7 +625,7 @@
     },
     {
       "id": "direct-wavve-std",
-      "name": "Wavve 스탠다드 직구독",
+      "name": "Wavve 스탠다드",
       "hubName": "공식 웹",
       "covers": [
         "wavve"
@@ -597,7 +638,7 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.wavve.com/",
       "checkedAt": "2026-12-28",
-      "note": "2026-12 공식 정가 10,900원 교정 반영",
+      "note": "2026년 12월에 확인한 정가예요",
       "steps": [
         "웨이브 웹에서 스탠다드 요금제 결제"
       ]
@@ -619,11 +660,14 @@
       "checkedAt": "2026-12-28",
       "steps": [
         "웨이브 웹에서 광고형 스탠다드 선택"
+      ],
+      "lowerTierBrandIds": [
+        "wavve"
       ]
     },
     {
       "id": "direct-youtube-premium",
-      "name": "YouTube Premium 웹 직구독",
+      "name": "YouTube Premium 웹 결제",
       "hubName": "공식 웹",
       "covers": [
         "youtube-premium",
@@ -637,9 +681,9 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.youtube.com/premium",
       "checkedAt": "2026-12-28",
-      "note": "iOS 인앱(19,500원) 대비 월 4,600원 절약",
+      "note": "아이폰 앱 결제(19,500원)보다 월 4,600원 싸요",
       "steps": [
-        "iOS 앱 결제 해지 후 PC/모바일 웹에서 구독"
+        "아이폰 앱 결제를 해지하고 웹에서 다시 구독"
       ]
     },
     {
@@ -659,11 +703,14 @@
       "checkedAt": "2026-12-28",
       "steps": [
         "Spotify 웹에서 오프라인 저장 제외 베이직 선택"
+      ],
+      "lowerTierBrandIds": [
+        "spotify"
       ]
     },
     {
       "id": "direct-youtube-music",
-      "name": "YouTube Music 웹 직구독",
+      "name": "YouTube Music 웹 결제",
       "hubName": "공식 웹",
       "covers": [
         "youtube-music"
@@ -697,6 +744,9 @@
       "checkedAt": "2026-12-28",
       "steps": [
         "멜론 웹에서 모바일 전용 스트리밍 이용권 결제"
+      ],
+      "lowerTierBrandIds": [
+        "melon"
       ]
     },
     {
@@ -735,6 +785,9 @@
       "checkedAt": "2026-12-28",
       "steps": [
         "지니 웹에서 모바일 전용 요금제 선택"
+      ],
+      "lowerTierBrandIds": [
+        "genie"
       ]
     },
     {
@@ -754,11 +807,14 @@
       "checkedAt": "2026-12-28",
       "steps": [
         "FLO 웹에서 모바일 무제한 듣기 정기결제"
+      ],
+      "lowerTierBrandIds": [
+        "flo"
       ]
     },
     {
       "id": "direct-millie",
-      "name": "밀리의 서재 웹 직구독",
+      "name": "밀리의 서재 웹 결제",
       "hubName": "공식 웹",
       "covers": [
         "millie"
@@ -771,14 +827,14 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.millie.co.kr/",
       "checkedAt": "2026-12-28",
-      "note": "iOS 인앱(14,900원) 대비 월 3,000원 절약",
+      "note": "아이폰 앱 결제(14,900원)보다 월 3,000원 싸요",
       "steps": [
         "앱스토어 결제 해지 후 밀리 웹에서 직접 결제"
       ]
     },
     {
       "id": "direct-willa",
-      "name": "윌라 통합 멤버십 직구독",
+      "name": "윌라 통합 멤버십",
       "hubName": "공식 웹",
       "covers": [
         "willa"
@@ -791,7 +847,7 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.welaaa.com/",
       "checkedAt": "2026-12-28",
-      "note": "2026-12 공식 정가 12,500원 교정 반영",
+      "note": "2026년 12월에 확인한 정가예요",
       "steps": [
         "윌라 웹에서 월 정기결제"
       ]
@@ -831,9 +887,9 @@
       "requiresStudent": false,
       "sourceUrl": "https://chatgpt.com/pricing",
       "checkedAt": "2026-12-28",
-      "note": "실시간 환율 + 부가세 10% 자동 반영",
+      "note": "오늘 환율과 부가세 10%를 넣은 값이에요",
       "steps": [
-        "iOS 앱 대신 chatgpt.com 웹에서 USD 직접 결제"
+        "아이폰 앱 대신 chatgpt.com에서 달러로 결제"
       ]
     },
     {
@@ -852,14 +908,14 @@
       "requiresStudent": false,
       "sourceUrl": "https://claude.ai/upgrade",
       "checkedAt": "2026-12-28",
-      "note": "실시간 환율 + 부가세 10% 자동 반영",
+      "note": "오늘 환율과 부가세 10%를 넣은 값이에요",
       "steps": [
-        "iOS 앱 대신 claude.ai 웹에서 USD 직접 결제"
+        "아이폰 앱 대신 claude.ai에서 달러로 결제"
       ]
     },
     {
       "id": "direct-gemini-pro",
-      "name": "Google AI Pro 직구독",
+      "name": "Google AI Pro",
       "hubName": "공식 웹",
       "covers": [
         "gemini"
@@ -892,9 +948,9 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.perplexity.ai/pro",
       "checkedAt": "2026-12-28",
-      "note": "실시간 환율 + 부가세 10% 자동 반영",
+      "note": "오늘 환율과 부가세 10%를 넣은 값이에요",
       "steps": [
-        "perplexity.ai 웹에서 직접 구독"
+        "perplexity.ai에서 달러로 결제"
       ]
     },
     {
@@ -921,7 +977,7 @@
     },
     {
       "id": "naver-membership-annual",
-      "name": "네이버 멤버십 연간(월환산)",
+      "name": "네이버 멤버십 연간",
       "hubName": "네이버 멤버십",
       "covers": [
         "naver-membership"
@@ -937,7 +993,7 @@
       "requiresStudent": false,
       "sourceUrl": "https://nid.naver.com/membership/join",
       "checkedAt": "2026-12-28",
-      "note": "연 46,800원 일시결제(월 3,900원 환산)",
+      "note": "1년치 46,800원을 한 번에 내요(한 달에 3,900원꼴)",
       "steps": [
         "네이버 멤버십 연간권(46,800원) 선택"
       ]
@@ -984,9 +1040,9 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.lguplus.com/pogg",
       "checkedAt": "2026-12-28",
-      "note": "타통신사·알뜰폰 OK / U+ VIP콕 적용 시 25,000원",
+      "note": "어느 통신사든 가입할 수 있어요. U+ VIP콕을 쓰면 25,000원",
       "steps": [
-        "기존 유튜브 프리미엄 직결제 해지",
+        "기존 유튜브 프리미엄 정기결제 해지",
         "유독에서 AI Pro + 유튜브 프리미엄 결합 가입",
         "Google 계정 연동 후 중복 청구 여부 확인"
       ]
@@ -1008,7 +1064,7 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.lguplus.com/pogg",
       "checkedAt": "2026-12-28",
-      "note": "타통신사 OK / U+ VIP콕 적용 시 15,800원",
+      "note": "어느 통신사든 가입할 수 있어요. U+ VIP콕을 쓰면 15,800원",
       "steps": [
         "기존 Google One AI Pro 해지(만료일 확인)",
         "유독 AI Pro + 도미노팩 가입 후 Google 계정 연동"
@@ -1032,7 +1088,7 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.lguplus.com/pogg",
       "checkedAt": "2026-12-28",
-      "note": "정가 합 27,400원 대비 -42%(1,000원 추가로 윌라 포함)",
+      "note": "따로 내면 27,400원이에요. 유튜브 정가에 1,000원만 더하면 윌라까지 써요",
       "steps": [
         "유튜브·윌라 개별 정기결제 해지",
         "유독에서 유튜브 프리미엄 + 윌라 결합 가입"
@@ -1054,7 +1110,7 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.lguplus.com/pogg",
       "checkedAt": "2026-12-28",
-      "note": "디즈니+ 스탠다드 인상 후에도 9,900원+추가쿠폰",
+      "note": "디즈니+ 요금이 오른 뒤에도 9,900원이고 쿠폰을 더 줘요",
       "steps": [
         "기존 디즈니+ 결제 해지 후 유독에서 재가입"
       ]
@@ -1077,9 +1133,12 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.lguplus.com/pogg",
       "checkedAt": "2026-12-28",
-      "note": "12개월 약정 필수(중도해지 시 위약금 주의)",
+      "note": "12개월 약정이 필요해요. 중간에 해지하면 위약금이 있어요",
       "steps": [
         "기존 넷플릭스·유튜브 해지 후 유독 더블 스트리밍 가입"
+      ],
+      "lowerTierBrandIds": [
+        "netflix"
       ]
     },
     {
@@ -1100,14 +1159,14 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.lguplus.com/pogg",
       "checkedAt": "2026-12-28",
-      "note": "타통신사 OK / U+ VIP콕 적용 시 9,900원",
+      "note": "어느 통신사든 가입할 수 있어요. U+ VIP콕을 쓰면 9,900원",
       "steps": [
         "기존 유튜브 프리미엄 해지 후 유독 Pick 가입"
       ]
     },
     {
       "id": "udok-tving-ad",
-      "name": "유독 티빙 광고형 단품",
+      "name": "유독 티빙 광고형",
       "hubName": "LG U+ 유독",
       "covers": [
         "tving"
@@ -1122,12 +1181,15 @@
       "sourceUrl": "https://www.lguplus.com/pogg",
       "checkedAt": "2026-12-28",
       "steps": [
-        "유독에서 티빙 광고형 단품 가입 및 계정 연동"
+        "유독에서 티빙 광고형 가입 및 계정 연동"
+      ],
+      "lowerTierBrandIds": [
+        "tving"
       ]
     },
     {
       "id": "udok-netflix-ad",
-      "name": "유독 넷플릭스 광고형 단품",
+      "name": "유독 넷플릭스 광고형",
       "hubName": "LG U+ 유독",
       "covers": [
         "netflix"
@@ -1143,6 +1205,9 @@
       "checkedAt": "2026-12-28",
       "steps": [
         "유독에서 넷플릭스 광고형 가입 및 기존 계정 연결"
+      ],
+      "lowerTierBrandIds": [
+        "netflix"
       ]
     },
     {
@@ -1161,7 +1226,7 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.tworld.co.kr/poc/html/product/TS4.html",
       "checkedAt": "2026-12-28",
-      "note": "통신사 무관 월 2,100원 상시 할인",
+      "note": "어느 통신사든 정가보다 월 2,100원 싸요",
       "steps": [
         "T우주에서 Google AI Pro 선택 후 Google 계정 연동"
       ]
@@ -1183,9 +1248,13 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.tworld.co.kr/poc/html/product/TS4.html",
       "checkedAt": "2026-12-28",
-      "note": "공식 더블 광고형(7,000원) 대비 500원 저렴",
+      "note": "공식 더블 광고형(7,000원)보다 500원 싸요",
       "steps": [
         "기존 티빙·웨이브 해지 후 T우주 결합 가입"
+      ],
+      "lowerTierBrandIds": [
+        "tving",
+        "wavve"
       ]
     },
     {
@@ -1205,14 +1274,14 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.tworld.co.kr/poc/html/product/TS4.html",
       "checkedAt": "2026-12-28",
-      "note": "공식 더블 스탠다드(15,000원) 대비 1,100원 저렴",
+      "note": "공식 더블 스탠다드(15,000원)보다 1,100원 싸요",
       "steps": [
         "기존 티빙·웨이브 해지 후 T우주 스탠다드 결합 가입"
       ]
     },
     {
       "id": "tups-tving-ad",
-      "name": "T우주 티빙 광고형 단품",
+      "name": "T우주 티빙 광고형",
       "hubName": "SKT T우주",
       "covers": [
         "tving"
@@ -1227,12 +1296,15 @@
       "sourceUrl": "https://www.tworld.co.kr/poc/html/product/TS4.html",
       "checkedAt": "2026-12-28",
       "steps": [
-        "T우주에서 티빙 광고형 단품 가입"
+        "T우주에서 티빙 광고형 가입"
+      ],
+      "lowerTierBrandIds": [
+        "tving"
       ]
     },
     {
       "id": "tups-tving-std",
-      "name": "T우주 티빙 스탠다드 단품",
+      "name": "T우주 티빙 스탠다드",
       "hubName": "SKT T우주",
       "covers": [
         "tving"
@@ -1247,7 +1319,7 @@
       "sourceUrl": "https://www.tworld.co.kr/poc/html/product/TS4.html",
       "checkedAt": "2026-12-28",
       "steps": [
-        "T우주에서 티빙 스탠다드 단품 가입"
+        "T우주에서 티빙 스탠다드 가입"
       ]
     },
     {
@@ -1266,9 +1338,12 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.ssg.com/",
       "checkedAt": "2026-12-28",
-      "note": "단독 티빙 광고형 최저가 + SSG 장보기 7% 적립",
+      "note": "SSG 장보기 7% 적립도 받아요",
       "steps": [
         "기존 티빙 해지 후 SSG 쓱7클럽 티빙형 가입"
+      ],
+      "lowerTierBrandIds": [
+        "tving"
       ]
     },
     {
@@ -1292,15 +1367,18 @@
       "requiresStudent": false,
       "sourceUrl": "https://nid.naver.com/membership/join",
       "checkedAt": "2026-12-28",
-      "note": "기본 디지털 슬롯 1택(스포티파이와 동시 무료 불가)",
+      "note": "콘텐츠 혜택은 하나만 고를 수 있어요. 스포티파이와 둘 다 무료로 쓸 수는 없어요",
       "steps": [
-        "기존 넷플릭스 직결제 해지",
+        "기존 넷플릭스 정기결제 해지",
         "네이버 멤버십 디지털 콘텐츠에서 넷플릭스 선택"
+      ],
+      "lowerTierBrandIds": [
+        "netflix"
       ]
     },
     {
       "id": "naver-netflix-ad-annual",
-      "name": "네이버 멤버십 넷플릭스 광고형(연간 환산)",
+      "name": "네이버 멤버십 넷플릭스 광고형(연간)",
       "hubName": "네이버 멤버십",
       "covers": [
         "naver-membership",
@@ -1319,9 +1397,12 @@
       "requiresStudent": false,
       "sourceUrl": "https://nid.naver.com/membership/join",
       "checkedAt": "2026-12-28",
-      "note": "연간권 월 3,900원 환산 기준",
+      "note": "1년치를 한 번에 내면 한 달에 3,900원꼴이에요",
       "steps": [
-        "네이버 멤버십 연간권 전환 후 넷플릭스 슬롯 연결"
+        "네이버 멤버십 연간권으로 바꾼 뒤 넷플릭스 선택"
+      ],
+      "lowerTierBrandIds": [
+        "netflix"
       ]
     },
     {
@@ -1345,15 +1426,15 @@
       "requiresStudent": false,
       "sourceUrl": "https://nid.naver.com/membership/join",
       "checkedAt": "2026-12-28",
-      "note": "무광고 조건에서도 정가 대비 월 2,100원 상시 절약",
+      "note": "광고 없이 봐도 정가보다 월 2,100원 싸요",
       "steps": [
-        "네이버 멤버십(4,900원) 가입 후 넷플릭스 슬롯 선택",
-        "업그레이드(+6,500원)로 스탠다드 무광고 전환"
+        "네이버 멤버십(4,900원) 가입 후 넷플릭스 선택",
+        "6,500원을 더 내고 광고 없는 스탠다드로 바꾸기"
       ]
     },
     {
       "id": "naver-netflix-std-annual",
-      "name": "네이버 넷플릭스 스탠다드 업그레이드(연간 환산)",
+      "name": "네이버 넷플릭스 스탠다드 업그레이드(연간)",
       "hubName": "네이버 멤버십",
       "covers": [
         "naver-membership",
@@ -1372,14 +1453,14 @@
       "requiresStudent": false,
       "sourceUrl": "https://nid.naver.com/membership/join",
       "checkedAt": "2026-12-28",
-      "note": "연간 멤버십(3,900)+업그레이드(6,500)=월 10,400원",
+      "note": "연간 멤버십 3,900원에 스탠다드 6,500원을 더한 값이에요",
       "steps": [
         "네이버 연간권 가입 후 넷플릭스 스탠다드 업그레이드"
       ]
     },
     {
       "id": "naver-spotify-slot-monthly",
-      "name": "네이버 멤버십 Spotify 베이직 슬롯(월간)",
+      "name": "네이버 멤버십 Spotify 베이직(월간)",
       "hubName": "네이버 멤버십",
       "covers": [
         "naver-membership",
@@ -1398,15 +1479,18 @@
       "requiresStudent": false,
       "sourceUrl": "https://nid.naver.com/membership/join",
       "checkedAt": "2026-12-28",
-      "note": "기본 디지털 슬롯 1택(넷플릭스와 동시 무료 불가)",
+      "note": "콘텐츠 혜택은 하나만 고를 수 있어요. 넷플릭스와 둘 다 무료로 쓸 수는 없어요",
       "steps": [
         "기존 Spotify 정기결제 해지",
         "네이버 멤버십 디지털 콘텐츠에서 Spotify 선택"
+      ],
+      "lowerTierBrandIds": [
+        "spotify"
       ]
     },
     {
       "id": "naver-spotify-slot-annual",
-      "name": "네이버 멤버십 Spotify 베이직 슬롯(연간 환산)",
+      "name": "네이버 멤버십 Spotify 베이직(연간)",
       "hubName": "네이버 멤버십",
       "covers": [
         "naver-membership",
@@ -1426,7 +1510,10 @@
       "sourceUrl": "https://nid.naver.com/membership/join",
       "checkedAt": "2026-12-28",
       "steps": [
-        "네이버 멤버십 연간권 가입 후 Spotify 슬롯 선택"
+        "네이버 멤버십 연간권 가입 후 Spotify 선택"
+      ],
+      "lowerTierBrandIds": [
+        "spotify"
       ]
     },
     {
@@ -1475,8 +1562,11 @@
       "note": "2004~2008년생, 계정당 한 번. 1년 뒤에는 월 4,900원이 더 나가요.",
       "steps": [
         "네이버 마이 멤버십의 슈퍼클럽에서 스무살클럽 1년 무료 이용권 받기",
-        "기존 넷플릭스 직결제 해지",
+        "기존 넷플릭스 정기결제 해지",
         "네이버 멤버십 디지털 콘텐츠에서 넷플릭스 선택"
+      ],
+      "lowerTierBrandIds": [
+        "netflix"
       ]
     },
     {
@@ -1503,7 +1593,7 @@
       "steps": [
         "네이버 마이 멤버십의 슈퍼클럽에서 스무살클럽 1년 무료 이용권 받기",
         "디지털 콘텐츠에서 넷플릭스 선택",
-        "업그레이드(+6,500원)로 스탠다드 무광고 전환"
+        "6,500원을 더 내고 광고 없는 스탠다드로 바꾸기"
       ]
     },
     {
@@ -1531,6 +1621,9 @@
         "네이버 마이 멤버십의 슈퍼클럽에서 스무살클럽 1년 무료 이용권 받기",
         "기존 Spotify 정기결제 해지",
         "네이버 멤버십 디지털 콘텐츠에서 Spotify 선택"
+      ],
+      "lowerTierBrandIds": [
+        "spotify"
       ]
     },
     {
@@ -1561,10 +1654,13 @@
       "requiresStudent": false,
       "sourceUrl": "https://nid.naver.com/membership/join",
       "checkedAt": "2026-12-28",
-      "note": "넷플릭스를 기본 슬롯으로 쓰면서 Spotify를 +5,900원에 동시 추가",
+      "note": "넷플릭스를 그대로 쓰면서 Spotify를 5,900원에 더해요",
       "steps": [
-        "네이버 멤버십 디지털 슬롯(넷플릭스 등) 활성화 확인",
+        "네이버 멤버십에서 넷플릭스를 고른 상태인지 확인",
         "네이버 추가구독 메뉴에서 Spotify 베이직(+5,900원) 추가"
+      ],
+      "lowerTierBrandIds": [
+        "spotify"
       ]
     },
     {
@@ -1640,7 +1736,7 @@
       "checkedAt": "2027-01-02",
       "note": "네이버 멤버십을 쓰면 추가 구독료 없음",
       "steps": [
-        "요기패스X 직결제 해지",
+        "요기패스X 정기결제 해지",
         "요기요 앱에서 네이버 멤버십 연결"
       ]
     },
@@ -1662,7 +1758,7 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.baemin.com/",
       "checkedAt": "2027-01-02",
-      "note": "유튜브 단독(14,900원)보다 저렴 + 배민 무료배달 포함",
+      "note": "유튜브만 쓸 때(14,900원)보다 싸고 배민 무료배달도 받아요",
       "steps": [
         "기존 유튜브 프리미엄 해지 후 배민클럽 유튜브팩 가입"
       ]
@@ -1686,8 +1782,11 @@
       "checkedAt": "2027-01-02",
       "note": "신규 가입 기준(배민클럽 3,990원 + 티빙 3,500원). 배민클럽을 월 1,990원에 쓰던 회원은 5,490원",
       "steps": [
-        "기존 티빙 직결제 해지",
+        "기존 티빙 정기결제 해지",
         "배민 앱 배민클럽에서 티빙 결합 상품으로 변경"
+      ],
+      "lowerTierBrandIds": [
+        "tving"
       ]
     },
     {
@@ -1709,7 +1808,7 @@
       "requiresStudent": false,
       "sourceUrl": "https://product.kt.com/",
       "checkedAt": "2026-12-28",
-      "note": "KT 고객 전용(월 2,000원 할인 + 클라우드 5TB)",
+      "note": "KT 고객만 가입할 수 있어요. 월 2,000원 싸고 저장 공간 5TB를 줘요",
       "steps": [
         "KT 마이케이티 구독에서 Google AI Pro 신청"
       ]
@@ -1733,7 +1832,7 @@
       "requiresStudent": false,
       "sourceUrl": "https://product.kt.com/",
       "checkedAt": "2026-12-28",
-      "note": "밀리 정가로 더중앙플러스까지 추가 제공",
+      "note": "밀리의 서재 정가로 더중앙플러스까지 써요",
       "steps": [
         "기존 밀리의 서재 해지 후 KT구독 팩 가입"
       ]
@@ -1756,7 +1855,7 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.tving.com/",
       "checkedAt": "2026-12-28",
-      "note": "개별 스탠다드 합 35,900원 대비 -40%",
+      "note": "따로 내면 35,900원이에요",
       "steps": [
         "개별 티빙·디즈니+·웨이브 해지 후 공식 3PACK 가입"
       ]
@@ -1778,7 +1877,7 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.disneyplus.com/ko-kr",
       "checkedAt": "2026-12-28",
-      "note": "개별 합 25,000원 대비 -28%",
+      "note": "따로 내면 25,000원이에요",
       "steps": [
         "디즈니+·티빙 기존 구독 해지 후 공식 번들 가입"
       ]
@@ -1802,6 +1901,10 @@
       "checkedAt": "2026-12-28",
       "steps": [
         "티빙 또는 웨이브에서 더블 광고형 요금제 가입"
+      ],
+      "lowerTierBrandIds": [
+        "tving",
+        "wavve"
       ]
     },
     {
@@ -1827,7 +1930,7 @@
     },
     {
       "id": "annual-tving-ad",
-      "name": "TVING 광고형 연간권(월환산)",
+      "name": "TVING 광고형 연간권",
       "hubName": "공식 연간권",
       "covers": [
         "tving"
@@ -1841,14 +1944,17 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.tving.com/",
       "checkedAt": "2026-12-28",
-      "note": "연 49,900원 일시결제",
+      "note": "1년치 49,900원을 한 번에 내요",
       "steps": [
         "티빙 웹에서 광고형 연간권 선택"
+      ],
+      "lowerTierBrandIds": [
+        "tving"
       ]
     },
     {
       "id": "annual-wavve-std",
-      "name": "Wavve 스탠다드 연간권(월환산)",
+      "name": "Wavve 스탠다드 연간권",
       "hubName": "공식 연간권",
       "covers": [
         "wavve"
@@ -1862,14 +1968,14 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.wavve.com/",
       "checkedAt": "2026-12-28",
-      "note": "연 109,000원 일시결제",
+      "note": "1년치 109,000원을 한 번에 내요",
       "steps": [
         "웨이브 웹에서 스탠다드 연간권 선택"
       ]
     },
     {
       "id": "wavve-yearend-annual",
-      "name": "Wavve 연말 특가 연간권(월환산)",
+      "name": "Wavve 연말 특가 연간권",
       "hubName": "공식 특가",
       "covers": [
         "wavve"
@@ -1884,14 +1990,14 @@
       "expiresAt": "2026-12-31",
       "sourceUrl": "https://www.wavve.com/",
       "checkedAt": "2026-12-28",
-      "note": "2026-12-31 만료 예정(공정위 요금유지 의무 종료 시점)",
+      "note": "2026년 12월 31일에 끝나요",
       "steps": [
         "만료일(2026-12-31) 전 웨이브 연말 연간 프로모션 확인"
       ]
     },
     {
       "id": "annual-disney-std",
-      "name": "디즈니+ 스탠다드 연간권(월환산)",
+      "name": "디즈니+ 스탠다드 연간권",
       "hubName": "공식 연간권",
       "covers": [
         "disney-plus"
@@ -1905,14 +2011,14 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.disneyplus.com/ko-kr",
       "checkedAt": "2026-12-28",
-      "note": "연 115,000원 일시결제",
+      "note": "1년치 115,000원을 한 번에 내요",
       "steps": [
         "디즈니+ 웹에서 연간 결제 선택"
       ]
     },
     {
       "id": "annual-millie",
-      "name": "밀리의 서재 연간권(월환산)",
+      "name": "밀리의 서재 연간권",
       "hubName": "공식 연간권",
       "covers": [
         "millie"
@@ -1926,7 +2032,7 @@
       "requiresStudent": false,
       "sourceUrl": "https://www.millie.co.kr/",
       "checkedAt": "2026-12-28",
-      "note": "연 119,000원 일시결제(웹)",
+      "note": "1년치 119,000원을 웹에서 한 번에 내요",
       "steps": [
         "밀리의 서재 웹에서 연간 정기구독 선택"
       ]
@@ -1947,7 +2053,7 @@
       "requiresStudent": true,
       "sourceUrl": "https://one.google.com/about/plans",
       "checkedAt": "2026-12-28",
-      "note": "정가 29,000원 대비 -74%(재학 인증 필요)",
+      "note": "재학 인증이 필요해요",
       "steps": [
         "대학 이메일/SheerID로 학생 신분 인증 후 신청"
       ]
@@ -1969,7 +2075,7 @@
       "requiresStudent": true,
       "sourceUrl": "https://www.perplexity.ai/pro",
       "checkedAt": "2026-12-28",
-      "note": "SheerID 인증 시 정가 대비 -50%",
+      "note": "SheerID로 학생 인증을 하면 절반 값이에요",
       "steps": [
         "SheerID 학생 인증 완료 후 웹 구독"
       ]
@@ -2010,7 +2116,7 @@
       "requiresStudent": true,
       "sourceUrl": "https://www.apple.com/kr/apple-music/",
       "checkedAt": "2026-12-28",
-      "note": "UNiDAYS 인증 시 Apple TV+ 무료 포함",
+      "note": "UNiDAYS로 학생 인증을 하면 Apple TV+도 무료예요",
       "steps": [
         "UNiDAYS 대학생 인증 완료 후 애플뮤직 학생 요금제 가입"
       ]
@@ -2264,10 +2370,10 @@
       "name": "하나 MOVING ONLINE모드",
       "issuer": "하나카드",
       "category": "both",
-      "benefitSummary": "AI(ChatGPT·Claude·Perplexity) 50% 월 1만 + OTT/멤버십 50% 월 5천",
+      "benefitSummary": "ChatGPT, Claude, Perplexity 50%(월 1만 원까지), OTT와 멤버십 50%(월 5천 원까지)",
       "monthlyCapKrw": 15000,
       "minSpendKrw": 500000,
-      "note": "전월 실적 50만 원, 간편결제·인앱 제외 여부 확인",
+      "note": "지난달 50만 원을 써야 해요. 간편결제와 앱 결제는 빠질 수 있어요",
       "sourceUrl": "https://www.hanacard.co.kr/",
       "checkedAt": "2026-12-28"
     },
@@ -2276,10 +2382,10 @@
       "name": "신한 구독 좋아요",
       "issuer": "신한카드",
       "category": "ott",
-      "benefitSummary": "15개 디지털구독 100% 할인(월 최대 1.2만~2만)",
+      "benefitSummary": "구독 15가지 100% 할인(월 1만 2천 원에서 2만 원까지)",
       "monthlyCapKrw": 20000,
       "minSpendKrw": 400000,
-      "note": "전월 실적 40만~80만 원 구간별 한도 적용",
+      "note": "지난달에 쓴 금액(40만~80만 원)에 따라 한도가 달라요",
       "sourceUrl": "https://www.shinhancard.com/",
       "checkedAt": "2026-12-28"
     },
@@ -2288,10 +2394,10 @@
       "name": "KB국민 My WE:SH",
       "issuer": "KB국민카드",
       "category": "ott",
-      "benefitSummary": "OTT 30% 할인(월 최대 5천)",
+      "benefitSummary": "OTT 30% 할인(월 5천 원까지)",
       "monthlyCapKrw": 5000,
       "minSpendKrw": 400000,
-      "note": "넷플릭스·웨이브·티빙·디즈니+ 공식 웹 결제 대상",
+      "note": "넷플릭스, 웨이브, 티빙, 디즈니+를 웹에서 결제할 때만 돼요",
       "sourceUrl": "https://card.kbcard.com/",
       "checkedAt": "2026-12-28"
     },
@@ -2300,10 +2406,10 @@
       "name": "삼성 iD SELECT ALL / ON",
       "issuer": "삼성카드",
       "category": "ott",
-      "benefitSummary": "디지털구독 최대 50% 할인",
+      "benefitSummary": "구독 최대 50% 할인",
       "monthlyCapKrw": 10000,
       "minSpendKrw": 400000,
-      "note": "선택 옵션별 전월 실적 및 통합 한도 확인",
+      "note": "고른 옵션마다 지난달에 써야 하는 금액과 한도가 달라요",
       "sourceUrl": "https://www.samsungcard.com/",
       "checkedAt": "2026-12-28"
     },
@@ -2312,10 +2418,10 @@
       "name": "우리 카드의정석2 ROUTINE",
       "issuer": "우리카드",
       "category": "ai",
-      "benefitSummary": "ChatGPT 30% 할인(월 최대 5천)",
+      "benefitSummary": "ChatGPT 30% 할인(월 5천 원까지)",
       "monthlyCapKrw": 5000,
       "minSpendKrw": 400000,
-      "note": "해외 직접 결제·수수료 조건 확인",
+      "note": "해외 결제 수수료를 확인하세요",
       "sourceUrl": "https://pc.wooricard.com/",
       "checkedAt": "2026-12-28"
     },
@@ -2324,28 +2430,28 @@
       "name": "카카오뱅크 착붙 신한카드",
       "issuer": "신한카드",
       "category": "ai",
-      "benefitSummary": "ChatGPT·Claude 10% 캐시백",
+      "benefitSummary": "ChatGPT와 Claude 10% 돌려받기",
       "monthlyCapKrw": 5000,
       "minSpendKrw": 300000,
-      "note": "웹 직접 결제 건 적용 권장",
+      "note": "웹에서 결제해야 받기 쉬워요",
       "sourceUrl": "https://www.shinhancard.com/",
       "checkedAt": "2026-12-28"
     }
   ],
   "mvnoGuides": {
     "millie": {
-      "title": "KT망 알뜰폰 밀리의 서재 평생 0원 요금제",
-      "summary": "KT M모바일·스카이라이프·핀다이렉트 등에서 월 16,300~19,500원 요금제에 밀리(11,900원)가 평생 포함됩니다. 공공 전자도서관(0원)도 대안입니다.",
+      "title": "밀리의 서재가 들어 있는 알뜰폰 요금제",
+      "summary": "KT M모바일, 스카이라이프, 핀다이렉트에는 밀리의 서재(11,900원)가 계속 들어 있는 월 16,300~19,500원 요금제가 있어요. 공공 전자도서관은 무료예요.",
       "sourceUrl": "https://www.ktmmobile.com/"
     },
     "melon": {
-      "title": "알뜰폰 멜론 FREE / 멜론캐시 요금제",
-      "summary": "KT M모바일 멜론 FREE, 이야기모바일 멜론캐시 6,900원 요금제로 통신비와 음원비를 함께 줄일 수 있습니다.",
+      "title": "멜론이 들어 있는 알뜰폰 요금제",
+      "summary": "KT M모바일 멜론 FREE나 이야기모바일 멜론캐시(6,900원) 요금제를 쓰면 통신비와 음악 구독료를 같이 줄여요.",
       "sourceUrl": "https://www.ktmmobile.com/"
     },
     "genie": {
-      "title": "알뜰폰 지니뮤직 평생 요금제",
-      "summary": "KT망 알뜰폰(더원모바일 등)에서 월 8,000P 상당 지니뮤직 혜택이 포함된 요금제를 비교해 보세요.",
+      "title": "지니뮤직이 들어 있는 알뜰폰 요금제",
+      "summary": "더원모바일 같은 KT망 알뜰폰에는 매달 8,000포인트어치 지니뮤직이 들어 있는 요금제가 있어요.",
       "sourceUrl": "https://www.ktmmobile.com/"
     }
   }

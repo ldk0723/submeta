@@ -14,7 +14,7 @@ import type {
 export type BudgetCategory = Exclude<UiCategory, 'membership'>;
 
 export interface BudgetRecommendation {
-  badge: '밸런스 1순위' | 'AI·인기 중심' | '극강 알뜰';
+  badge: '고루 좋은 조합' | 'AI가 많이 추천' | '가장 싼 조합';
   brandIds: string[];
   brandNames: string[];
   result: OptimizeResult;
@@ -204,9 +204,9 @@ export function recommendByBudget(args: {
     }
   };
 
-  takeBest('밸런스 1순위', (a, b) => b.balanceScore - a.balanceScore);
-  takeBest('AI·인기 중심', (a, b) => b.aiScore - a.aiScore || a.result.optimalTotalKrw - b.result.optimalTotalKrw);
-  takeBest('극강 알뜰', (a, b) => a.result.optimalTotalKrw - b.result.optimalTotalKrw || b.aiScore - a.aiScore);
+  takeBest('고루 좋은 조합', (a, b) => b.balanceScore - a.balanceScore);
+  takeBest('AI가 많이 추천', (a, b) => b.aiScore - a.aiScore || a.result.optimalTotalKrw - b.result.optimalTotalKrw);
+  takeBest('가장 싼 조합', (a, b) => a.result.optimalTotalKrw - b.result.optimalTotalKrw || b.aiScore - a.aiScore);
 
   return { recommendations: picked, cheapestFallback: null };
 }

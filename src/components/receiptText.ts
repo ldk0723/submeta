@@ -15,7 +15,7 @@ export function describeLine(line: RedPenLineItem, result: OptimizeResult): Line
   if (offer.isCurrentPayment) return { reason: '지금 결제 그대로', tags: [] };
 
   const tags = [
-    offer.hasAds && '광고형',
+    line.lowerTierLabel ?? (offer.hasAds && '광고형'),
     offer.requiresContract && '12개월 약정',
     offer.requiresAnnual && '연간 결제',
     // 한 상품이 두 줄에 걸쳐도 추가 금액은 한 번만 적는다.
@@ -32,7 +32,8 @@ export function describeLine(line: RedPenLineItem, result: OptimizeResult): Line
 export function buildShareText(args: {
   beforeKrw: number;
   afterKrw: number;
-  includesAds: boolean;
+  /** 낮은 요금제로 바꾼 구독. 예: "넷플릭스 광고형". 없으면 빈 문자열 */
+  lowerTiers: string;
   url: string;
 }): string {
   const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
@@ -42,7 +43,7 @@ export function buildShareText(args: {
       ? `내 구독 감자 깎았더니 월 ${won(args.beforeKrw)}이 ${won(args.afterKrw)} 됐어요. 1년이면 ${won(savedKrw * 12)} 덜 내요.`
       : `내 구독은 이미 알감자예요. 월 ${won(args.afterKrw)}.`;
   return [
-    args.includesAds ? `${headline} (광고형 요금 포함)` : headline,
+    args.lowerTiers ? `${headline} (${args.lowerTiers} 요금 기준)` : headline,
     args.url,
     '출처: GenRank.com',
   ].join('\n');

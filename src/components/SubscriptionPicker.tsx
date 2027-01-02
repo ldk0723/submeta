@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { genrankEntityUrl, genrankQuestionUrl } from '../engine/aiTax';
 import { findHigherPlan } from '../engine/aiPlans';
 import { BRANDS, calcDynamicKrw, CATEGORY_META, DEFAULT_FX_RATE } from '../engine/catalog';
@@ -13,6 +13,8 @@ import type {
 } from '../engine/types';
 import { buildBrandPath } from '../router';
 import { describeRankMove, getSproutTrend, Sprout } from './Sprout';
+import { MiniPotato } from './MiniPotato';
+import { handleNavClick } from './navClick';
 
 export interface SubscriptionPickerProps {
   selectedBrandIds: string[];
@@ -60,26 +62,6 @@ const FRONT_ROW_IDS = [
 ];
 
 const won = (value: number) => value.toLocaleString('ko-KR');
-
-function handleNavClick(
-  event: MouseEvent<HTMLAnchorElement>,
-  href: string,
-  onNavigate?: (href: string) => void,
-) {
-  if (
-    !onNavigate ||
-    event.defaultPrevented ||
-    event.button !== 0 ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  ) {
-    return;
-  }
-  event.preventDefault();
-  onNavigate(href);
-}
 
 export function SubscriptionPicker({
   selectedBrandIds,
@@ -154,6 +136,13 @@ export function SubscriptionPicker({
   const pickedAi = brands.filter(
     (brand) => brand.higherPlans?.length && selectedBrandIds.includes(brand.id),
   );
+
+  const hasAiPlans = onChangeAiPlan !== undefined && pickedAi.length > 0;
+  const hasNaverClub =
+    onToggleNaverClub !== undefined &&
+    (naverClub ||
+      selectedBrandIds.includes('naver-membership') ||
+      Boolean(activePreset?.constraints.naverClub));
 
   const replantAll = () => selectedBrandIds.forEach(onToggleBrand);
 
@@ -233,7 +222,7 @@ export function SubscriptionPicker({
                 type="button"
                 onClick={() => onToggleBrand(brand.id)}
                 aria-pressed={picked}
-                className={`plant-button block h-[calc(100%-44px)] w-full cursor-pointer rounded-[18px] px-1 pb-2.5 text-center leading-snug ${
+                className={`plant-button flex h-[calc(100%-44px)] flex-col justify-start w-full cursor-pointer rounded-[18px] px-1 pb-2.5 text-center leading-snug ${
                   picked ? 'bg-[#85562F]' : 'hover:bg-[#764B27]'
                 }`}
               >
@@ -311,102 +300,105 @@ export function SubscriptionPicker({
         )}
       </div>
 
-      {onChangeAiPlan && pickedAi.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
-          {pickedAi.map((brand) => (
-            <label key={brand.id} className="flex max-w-full items-center gap-2.5">
-              <span className="shrink-0 font-semibold">{brand.name} 요금제</span>
-              <select
-                value={aiPlans?.[brand.id] ?? ''}
-                onChange={(event) =>
-                  onChangeAiPlan(brand.id, (event.target.value || null) as AiPlanLevel | null)
-                }
-                className="tap-target min-w-0 cursor-pointer rounded-full bg-[#FCF5E3] px-4 text-base text-[#3A2415] tabular-nums"
+      <div className="mt-4 grid gap-x-14 gap-y-5 lg:grid-cols-[repeat(auto-fit,minmax(26rem,1fr))]">
+        <div>
+          <div className="flex flex-wrap items-center gap-2 text-[15px]">
+            <span className="mr-1 font-semibold">한 번에 캐기</span>
+            {presets.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={activePreset === preset}
+                onClick={() => onApplyPreset(preset)}
+                className={`tap-target cursor-pointer rounded-full px-4 font-medium whitespace-nowrap ${
+                  activePreset === preset
+                    ? 'bg-[#FCF5E3] text-[#3A2415]'
+                    : 'bg-[#563519] hover:bg-[#4A2D14]'
+                }`}
               >
-                <option value="">기본 {won(planPriceKrw(brand))}원</option>
-                {brand.higherPlans?.map((plan) => (
-                  <option key={plan.level} value={plan.level}>
-                    {plan.label} {won(planPriceKrw(plan))}원
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-        </div>
-      )}
+                {preset.label}
+              </button>
+            ))}
+          </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-[14px]">
-        <span className="mr-1">한 번에 캐기</span>
-        {presets.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            aria-pressed={activePreset === preset}
-            onClick={() => onApplyPreset(preset)}
-            className={`tap-target cursor-pointer rounded-full px-4 font-medium whitespace-nowrap ${
-              activePreset === preset
-                ? 'bg-[#FCF5E3] text-[#3A2415]'
-                : 'bg-[#563519] hover:bg-[#4A2D14]'
-            }`}
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
-
-      {activePreset && (
-        <div className="mt-4 max-w-[46em] text-[15px] leading-relaxed break-keep">
-          <p className="font-semibold">{activePreset.description}</p>
-          {activePreset.evidence.length > 0 && (
-            <>
-              <ul className="mt-1">
-                {activePreset.evidence.map((item) => (
-                  <li key={item.brandId}>
-                    {brands.find((brand) => brand.id === item.brandId)?.name}
-                    {item.mentionedAs && `(${item.mentionedAs} 기준)`}:{' '}
-                    <a
-                      href={genrankQuestionUrl(item.questionSlug)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="underline underline-offset-4"
-                    >
-                      {item.questionText}
-                    </a>{' '}
-                    답변 {item.trials}개 중 {item.mentions}개
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-1 text-sm">
-                최근 4주 GenRank 답변에 많이 나온 구독이에요. 질문은 감자 깎기가 골랐고, 이용자
-                수는 아니에요.
-              </p>
-            </>
+          {activePreset && (
+            <div className="mt-3 max-w-[46em] text-[15px] leading-relaxed break-keep">
+              <p className="font-semibold">{activePreset.description}</p>
+              {activePreset.evidence.length > 0 && (
+                <>
+                  <ul className="mt-1">
+                    {activePreset.evidence.map((item) => (
+                      <li key={item.brandId}>
+                        {brands.find((brand) => brand.id === item.brandId)?.name}
+                        {item.mentionedAs && `(${item.mentionedAs} 기준)`}:{' '}
+                        <a
+                          href={genrankQuestionUrl(item.questionSlug)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="underline underline-offset-4"
+                        >
+                          {item.questionText}
+                        </a>{' '}
+                        답변 {item.trials}개 중 {item.mentions}개
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 text-sm">
+                    최근 4주 GenRank 답변에 많이 나온 구독이에요. 질문은 감자 깎기가 골랐고, 이용자
+                    수는 아니에요.
+                  </p>
+                </>
+              )}
+              {activePreset.note && <p className="mt-1 text-sm">{activePreset.note}</p>}
+            </div>
           )}
-          {activePreset.note && <p className="mt-1 text-sm">{activePreset.note}</p>}
         </div>
-      )}
-
-      {onToggleNaverClub &&
-        (naverClub ||
-          selectedBrandIds.includes('naver-membership') ||
-          activePreset?.constraints.naverClub) && (
-          <div className="mt-4 max-w-[46em] text-[15px] leading-relaxed break-keep">
-            <label className="tap-target inline-flex cursor-pointer items-center gap-2.5 font-semibold">
-              <input
-                type="checkbox"
-                checked={naverClub}
-                onChange={(e) => onToggleNaverClub(e.target.checked)}
-                className="h-5 w-5 shrink-0 accent-[#FCF5E3]"
-              />
-              2004~2008년생이라 네이버 멤버십이 1년 무료예요
-            </label>
-            <p className="text-sm">
-              스무살클럽에서 계정당 한 번 받고, 1년 뒤에는 월 4,900원이 더 나가요.
-              {peeledTotalKrw !== undefined &&
-                ` 지금 조건으로 다 깎으면 월 ${peeledTotalKrw.toLocaleString('ko-KR')}원이에요.`}
-            </p>
+        {(hasAiPlans || hasNaverClub) && (
+          <div className="space-y-4">
+          {hasAiPlans && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
+              {pickedAi.map((brand) => (
+                <label key={brand.id} className="flex max-w-full items-center gap-2.5">
+                  <span className="shrink-0 font-semibold">{brand.name} 요금제</span>
+                  <select
+                    value={aiPlans?.[brand.id] ?? ''}
+                    onChange={(event) =>
+                      onChangeAiPlan(brand.id, (event.target.value || null) as AiPlanLevel | null)
+                    }
+                    className="tap-target min-w-0 cursor-pointer rounded-full bg-[#FCF5E3] px-4 text-base text-[#3A2415] tabular-nums"
+                  >
+                    <option value="">기본 {won(planPriceKrw(brand))}원</option>
+                    {brand.higherPlans?.map((plan) => (
+                      <option key={plan.level} value={plan.level}>
+                        {plan.label} {won(planPriceKrw(plan))}원
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          )}
+          {hasNaverClub && (
+              <div className="text-[15px] leading-relaxed break-keep">
+                <label className="tap-target inline-flex cursor-pointer items-center gap-2.5 font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={naverClub}
+                    onChange={(e) => onToggleNaverClub(e.target.checked)}
+                    className="h-5 w-5 shrink-0 accent-[#FCF5E3]"
+                  />
+                  2004~2008년생이라 네이버 멤버십이 1년 무료예요
+                </label>
+                <p className="text-sm">
+                  스무살클럽에서 계정당 한 번 받고, 1년 뒤에는 월 4,900원이 더 나가요.
+                  {peeledTotalKrw !== undefined &&
+                    ` 지금 조건으로 다 깎으면 월 ${peeledTotalKrw.toLocaleString('ko-KR')}원이에요.`}
+                </p>
+              </div>
+            )}
           </div>
         )}
+      </div>
 
       <p className="mt-4 pb-6 text-sm">
         순위는 월요일마다 바뀌어요. 측정 주: {weekStart} (GenRank v{methodologyVersion}){' '}
@@ -423,20 +415,10 @@ export function SubscriptionPicker({
       <div className="field-bar sticky bottom-0 z-20 -mx-4 flex items-center gap-3 bg-[#3A2415] px-4 py-3 sm:-mx-8 sm:rounded-b-[28px] sm:px-8">
         <span className="flex h-12 w-14 shrink-0 items-center justify-center" aria-hidden="true">
           {count > 0 && (
-            <svg
-              viewBox="12 48 100 72"
-              className="h-full w-full transition-transform duration-300"
-              style={{ transform: `scale(${Math.min(1, 0.4 + count * 0.1).toFixed(2)})` }}
-            >
-              <path
-                d="M14 84 C12 62 34 50 62 52 C90 50 110 64 108 86 C106 108 84 116 58 116 C32 116 16 106 14 84 Z"
-                fill="#DDB27C"
-              />
-              <path
-                d="M20 97 C42 112 86 110 105 94 C100 110 82 116 58 116 C38 116 25 110 20 97 Z"
-                fill="#B9854D"
-              />
-            </svg>
+            <MiniPotato
+              className="transition-[width] duration-300"
+              style={{ width: `${Math.min(100, 40 + count * 10)}%` }}
+            />
           )}
         </span>
         <p aria-live="polite" className="min-w-0 flex-1 text-sm leading-tight">

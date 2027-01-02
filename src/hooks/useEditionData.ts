@@ -51,7 +51,7 @@ export function useEditionData(
   );
   const [fetchError, setFetchError] = useState<string | null>(
     initialState.editionSource === 'fallback'
-      ? '실시간 응답을 받지 못해 서버 저장 측정본을 표시합니다.'
+      ? '최신 순위를 받지 못해 저장해 둔 순위를 보여 줘요.'
       : null,
   );
   const [rankChangeNotice, setRankChangeNotice] = useState<string | null>(null);
@@ -71,7 +71,7 @@ export function useEditionData(
         ).length;
         if (changedCount > 0) {
           setRankChangeNotice(
-            `지난 방문 이후 주요 순위 ${changedCount}건이 변동되었습니다.`,
+            `지난번에 왔을 때와 순위가 달라진 구독이 ${changedCount}개 있어요.`,
           );
         }
       }
@@ -123,10 +123,10 @@ export function useEditionData(
         if (reqIdRef.current !== reqId) return;
 
         if (!editionRes.ok) {
-          throw new Error(`측정 데이터 응답 오류 (HTTP ${editionRes.status})`);
+          throw new Error(`순위를 받지 못했어요 (오류 ${editionRes.status})`);
         }
         if (!catalogRes.ok) {
-          throw new Error(`요금 원장 응답 오류 (HTTP ${catalogRes.status})`);
+          throw new Error(`요금을 받지 못했어요 (오류 ${catalogRes.status})`);
         }
 
         const editionData = (await editionRes.json()) as EditionApiResponse;
@@ -135,7 +135,7 @@ export function useEditionData(
         if (reqIdRef.current !== reqId) return;
 
         if (!editionData || !editionData.categories || !editionData.weekStart) {
-          throw new Error('측정 데이터 형식이 올바르지 않습니다.');
+          throw new Error('받은 순위를 읽을 수 없어요.');
         }
 
         const categoryValues = Object.values(editionData.categories);
@@ -153,7 +153,7 @@ export function useEditionData(
             slowTimerRef.current = null;
           }
           setFetchStatus('empty');
-          setFetchError('불러온 측정 회차에 표시할 브랜드·질문 데이터가 없습니다.');
+          setFetchError('이번에 받은 순위에 구독이나 질문이 없어요.');
           return;
         }
 
@@ -181,7 +181,7 @@ export function useEditionData(
             ).length;
             if (changedCount > 0) {
               setRankChangeNotice(
-                `지난 방문 이후 주요 순위 ${changedCount}건이 변동되었습니다.`,
+                `지난번에 왔을 때와 순위가 달라진 구독이 ${changedCount}개 있어요.`,
               );
             }
           }
@@ -197,14 +197,14 @@ export function useEditionData(
 
         if (nextEditionSource === 'fallback') {
           setFetchStatus('fallback');
-          setFetchError('실시간 응답을 받지 못해 서버 저장 측정본을 표시합니다.');
+          setFetchError('최신 순위를 받지 못해 저장해 둔 순위를 보여 줘요.');
         } else {
           setFetchStatus('ready');
           setFetchError(null);
         }
 
         if (isRetry) {
-          onNotify('최신 측정 데이터를 다시 확인했습니다.');
+          onNotify('최신 순위를 다시 확인했어요.');
         }
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') return;

@@ -40,17 +40,17 @@ export interface SampleStatementDef {
 export const SAMPLE_STATEMENTS: SampleStatementDef[] = [
   {
     id: 'month-end-ios',
-    label: '월말 7.3만(iOS 2건)',
+    label: '앱스토어 결제 2개',
     text: 'Apple.com/bill ChatGPT 33,000원 / 넷플릭스 13,500원 / Spotify 11,900원 / 앱스토어 밀리의 서재 14,900원',
   },
   {
     id: 'ott-4-stack',
-    label: 'OTT 4종 동시결제',
+    label: 'OTT 4개',
     text: '넷플릭스 13,500원 · 티빙 13,500원 · 웨이브 10,900원 · 디즈니+ 11,500원',
   },
   {
     id: 'office-ai-yt',
-    label: '직장인 AI+유튜브',
+    label: 'AI와 유튜브',
     text: 'OpenAI 31,900원 / App Store YouTube Premium 19,500원 / 네이버플러스 4,900원',
   },
 ];

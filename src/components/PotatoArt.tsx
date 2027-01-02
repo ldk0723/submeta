@@ -1,14 +1,15 @@
 import { useId } from 'react';
+import {
+  FLESH_STOPS,
+  PEEL,
+  peelArc,
+  POTATO_BODY,
+  POTATO_EYES,
+  SKIN_STOPS,
+  unpeeledPath,
+} from '../engine/potatoShape';
 
-const CX = 204;
-const TOP = 27;
-const BOTTOM = 291;
-const RX = 178;
-const RY = 132;
-
-const BODY_PATH =
-  'M46 176 C34 112 84 52 160 46 C206 42 232 54 270 52 C330 50 372 100 364 166 C358 226 312 270 240 268 C206 267 184 276 150 272 C92 268 54 230 46 176 Z';
-
+const { cx: CX, top: TOP, rx: RX } = PEEL;
 /** 서버와 브라우저가 같은 점을 그리도록 고정 시드를 쓴다. */
 function buildDots(count: number, radius: number, seed: number): string {
   let a = seed;
@@ -24,13 +25,8 @@ function buildDots(count: number, radius: number, seed: number): string {
 const SPECKS = buildDots(120, 1.5, 7);
 const LIGHTS = buildDots(60, 1.3, 91);
 
-function arc(v: number, back: boolean): string {
-  const rx = Math.max(0.1, Math.abs(v) * RX).toFixed(1);
-  return `A${rx} ${RY} 0 0 ${v > 0 !== back ? 1 : 0} ${CX} ${back ? TOP : BOTTOM}`;
-}
-
 function band(a: number, b: number): string {
-  return `M${CX} ${TOP}${arc(a, false)}${arc(b, true)}Z`;
+  return `M${CX} ${TOP}${peelArc(a, false)}${peelArc(b, true)}Z`;
 }
 
 export interface PotatoArtProps {
@@ -51,25 +47,18 @@ export function PotatoArt({ pct, layerCount, subscriptionCount }: PotatoArtProps
   const rollEdge = Math.min(1.06, u + 0.05 + 0.2 * Math.sqrt(Math.max(0, 1 - u * u)));
   const scale = Math.min(1.05, 0.84 + 0.03 * subscriptionCount);
 
-  const skinClip =
-    p <= 0.01
-      ? 'M0 0H420V320H0Z'
-      : `M${CX} ${TOP}${arc(u, false)}L420 ${BOTTOM}V${TOP}Z`;
-
   return (
     <svg viewBox="0 0 400 350" aria-hidden="true" className="block h-auto w-full overflow-visible">
       <defs>
         <radialGradient id={`${uid}-skin`} cx="34%" cy="24%" r="82%">
-          <stop offset="0" stopColor="#DDB27C" />
-          <stop offset="0.42" stopColor="#B9854D" />
-          <stop offset="0.8" stopColor="#8A5A33" />
-          <stop offset="1" stopColor="#633C20" />
+          {SKIN_STOPS.map(([offset, color]) => (
+            <stop key={offset} offset={offset} stopColor={color} />
+          ))}
         </radialGradient>
         <radialGradient id={`${uid}-flesh`} cx="36%" cy="26%" r="84%">
-          <stop offset="0" stopColor="#FFFBE2" />
-          <stop offset="0.5" stopColor="#FBE8A6" />
-          <stop offset="0.84" stopColor="#EDCB71" />
-          <stop offset="1" stopColor="#D3A64C" />
+          {FLESH_STOPS.map(([offset, color]) => (
+            <stop key={offset} offset={offset} stopColor={color} />
+          ))}
         </radialGradient>
         <linearGradient id={`${uid}-roll`} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#E9CF94" />
@@ -88,10 +77,10 @@ export function PotatoArt({ pct, layerCount, subscriptionCount }: PotatoArtProps
           <stop offset="1" stopColor="#6B4322" stopOpacity="0" />
         </radialGradient>
         <clipPath id={`${uid}-body`}>
-          <path d={BODY_PATH} />
+          <path d={POTATO_BODY} />
         </clipPath>
         <clipPath id={`${uid}-unpeeled`}>
-          <path d={skinClip} />
+          <path d={unpeeledPath(pct)} />
         </clipPath>
       </defs>
 
@@ -141,11 +130,16 @@ export function PotatoArt({ pct, layerCount, subscriptionCount }: PotatoArtProps
               <path d={SPECKS} fill="#5A361B" opacity="0.34" />
               <path d={LIGHTS} fill="#F3D2A0" opacity="0.38" />
               <g fill="#5A361B" opacity="0.62">
-                <ellipse cx="112" cy="146" rx="13" ry="5.5" transform="rotate(-18 112 146)" />
-                <ellipse cx="226" cy="94" rx="12" ry="5" transform="rotate(10 226 94)" />
-                <ellipse cx="304" cy="150" rx="13" ry="5.5" transform="rotate(24 304 150)" />
-                <ellipse cx="196" cy="214" rx="14" ry="5.5" transform="rotate(-6 196 214)" />
-                <ellipse cx="282" cy="224" rx="9" ry="4" transform="rotate(16 282 224)" />
+                {POTATO_EYES.map(([x, y, rx, ry, tilt]) => (
+                  <ellipse
+                    key={x}
+                    cx={x}
+                    cy={y}
+                    rx={rx}
+                    ry={ry}
+                    transform={`rotate(${tilt} ${x} ${y})`}
+                  />
+                ))}
               </g>
               <g
                 fill="none"

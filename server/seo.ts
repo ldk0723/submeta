@@ -1,12 +1,11 @@
 import {
-  computeAiModelProfiles,
-  extractCrossDataDiscoveries,
   genrankCategoryUrl,
   genrankEntityUrl,
   genrankQuestionUrl,
 } from '../src/engine/aiTax';
 import { getBrandDirectPriceKrw, optimizeBundle } from '../src/engine/optimizer';
 import { getDefaultBrandIds } from '../src/engine/presets';
+import { getLowerTierLabel } from '../src/engine/savingsSplit';
 import type {
   CatalogLedger,
   GenRankCategoryKey,
@@ -34,19 +33,10 @@ export interface PageMeta {
   jsonLd: Record<string, unknown>[];
 }
 
-const TOOL_LABELS: Record<ToolKey, { name: string; shortTitle: string }> = {
-  budget: {
-    name: '월 예산별 공식 구독 조합 탐색기',
-    shortTitle: '예산별 구독 조합',
-  },
-  benefits: {
-    name: '통신사·멤버십 숨은 혜택 대조표',
-    shortTitle: '숨은 혜택 대조',
-  },
-  split: {
-    name: '가족·공식 추가회원 정산 계산기',
-    shortTitle: '공식 정산 계산기',
-  },
+const TOOL_LABELS: Record<ToolKey, { name: string; title: string }> = {
+  budget: { name: '예산 맞추기', title: '월 예산으로 구독 고르기, AI·OTT·음악 조합 찾기' },
+  benefits: { name: '숨은 혜택', title: '통신사·네이버 멤버십 구독 할인 찾기' },
+  split: { name: '나눠 내기', title: '구독료 나눠 내기 계산기, 가족 한 사람 몫은?' },
 };
 
 function stripTrailingSlash(value: string): string {
@@ -110,7 +100,6 @@ function buildBreadcrumbList(
 function summarizeCategoryAudit(category: SnapshotCategoryData): {
   totalResponses: number;
   officialMentions: number;
-  officialRatePct: number;
 } {
   let totalResponses = 0;
   let officialMentions = 0;
@@ -120,11 +109,7 @@ function summarizeCategoryAudit(category: SnapshotCategoryData): {
     totalResponses += audit.totalResponses;
     officialMentions += audit.officialRouteMentions;
   }
-  const officialRatePct =
-    totalResponses > 0
-      ? Math.round((officialMentions / totalResponses) * 1000) / 10
-      : 0;
-  return { totalResponses, officialMentions, officialRatePct };
+  return { totalResponses, officialMentions };
 }
 
 function findQuestionWithCategory(
@@ -146,8 +131,8 @@ function buildNotFoundMeta(
 ): PageMeta {
   const safePath = pathname.startsWith('/') ? pathname : `/${pathname}`;
   return {
-    title: '페이지를 찾을 수 없습니다 | 감자 깎기',
-    description: `요청한 경로가 존재하지 않습니다. 측정 주 ${snapshot.weekStart} 기준 ${catalog.brands.length}개 브랜드와 ${snapshot.totalQuestions}개 질문 감사 결과를 첫 화면에서 확인할 수 있습니다.`,
+    title: '없는 화면이에요 | 감자 깎기',
+    description: `주소가 바뀌었거나 잘못 적혔을 수 있어요. 첫 화면에서 구독 ${catalog.brands.length}개의 요금과 GenRank 질문 ${snapshot.totalQuestions}개를 볼 수 있어요.`,
     canonicalUrl: `${cleanOrigin}${safePath}`,
     ogImageUrl: `${cleanOrigin}/og.png`,
     ogType: 'website',
@@ -246,22 +231,10 @@ export function buildPageMeta(args: {
         catalog,
         snapshot,
       );
-      const cross = extractCrossDataDiscoveries(
-        snapshot,
-        constraints,
-        catalog,
-      );
-      const directKrw = formatKrw(basic.directTotalKrw);
-      const optimalKrw = formatKrw(basic.optimalTotalKrw);
-      const taxKrw = formatKrw(basic.directTotalKrw - basic.optimalTotalKrw);
-      const topCliff = cross.coMentionBundleCliffs[0];
-      const cliffPhrase = topCliff
-        ? ` 동반추천 ${topCliff.brandAName}+${topCliff.brandBName}는 공식 결합 시 -${topCliff.savingsPct}%입니다.`
-        : '';
-      const description = `측정 주 ${snapshot.weekStart} 기준 영상·음악·멤버십·AI 기본 조합 ${directKrw}을 깎아 알감자 최적 ${optimalKrw}(결합 누락 껍질 ${taxKrw}/월)로 줄이고 6개 AI 모델 추천과 3개월 구독 로테이션을 비교합니다.${cliffPhrase}`;
+      const description = `영상, 음악, 멤버십, AI 구독을 월 ${formatKrw(basic.directTotalKrw)}에서 ${formatKrw(basic.optimalTotalKrw)}으로 줄이는 예시부터 보여 드려요. 넷플릭스, 유튜브, ChatGPT 등 구독 ${catalog.brands.length}개의 공식 할인을 내 통신사에 맞춰 무료로 계산해 보세요.`;
 
       return {
-        title: `감자 깎기 — ${directKrw} → 알감자 최적 ${optimalKrw} 구독료 깎기`,
+        title: '구독료 줄이기, 넷플릭스·유튜브 할인 비교 | 감자 깎기',
         description,
         canonicalUrl: `${cleanOrigin}/`,
         ogImageUrl: `${cleanOrigin}/og.png`,
@@ -289,12 +262,11 @@ export function buildPageMeta(args: {
 
     case 'categories': {
       const categoryCount = Object.keys(snapshot.categories).length;
-      const audit = snapshot.globalAudit;
-      const description = `측정 주 ${snapshot.weekStart} 기준 GenRank ${categoryCount}개 구독 분야, ${snapshot.totalQuestions}개 질문, 감사 응답 ${audit.totalAuditedResponses}건의 공식 할인 언급률(${audit.officialRouteRatePct}%)과 브랜드 순위를 정리했습니다.`;
+      const description = `AI가 ${snapshot.weekStart} 주에 가장 많이 추천한 AI, 영상, 음악, 독서, 멤버십 구독 순위예요. 질문 ${snapshot.totalQuestions}개로 낸 GenRank 순위와 구독마다 가장 싼 공식 가격을 같이 보고 골라 보세요.`;
       const canonicalUrl = `${cleanOrigin}/categories`;
 
       return {
-        title: `구독 분야 ${categoryCount}개 · 질문 ${snapshot.totalQuestions}개 AI 추천 감사 | 감자 깎기`,
+        title: `AI가 추천한 구독 순위, ${categoryCount}개 분야 비교 | 감자 깎기`,
         description,
         canonicalUrl,
         ogImageUrl: `${cleanOrigin}/og/categories.png`,
@@ -303,14 +275,14 @@ export function buildPageMeta(args: {
           {
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
-            name: `구독 분야 ${categoryCount}개 감사 색인`,
+            name: `AI가 추천한 구독 순위 ${categoryCount}개 분야`,
             url: canonicalUrl,
             description,
             inLanguage: 'ko-KR',
           },
           buildBreadcrumbList([
             { name: '감자 깎기', url: `${cleanOrigin}/` },
-            { name: '분야', url: canonicalUrl },
+            { name: '분야별 순위', url: canonicalUrl },
           ]),
         ],
       };
@@ -332,17 +304,18 @@ export function buildPageMeta(args: {
       }
       const category = snapshot.categories[route.categoryKey];
       const audit = summarizeCategoryAudit(category);
-      const top1Name = category.rankings[0]?.name ?? '상위 브랜드';
+      const top1Name = category.rankings[0]?.name ?? '없음';
+      const missedAnswers = audit.totalResponses - audit.officialMentions;
       const auditPhrase =
         audit.totalResponses > 0
-          ? `응답 ${audit.totalResponses}건 중 공식 경유 언급 ${audit.officialMentions}건(${audit.officialRatePct}%)`
-          : `상위 ${category.rankings.length}개 브랜드 순위 수록`;
-      const description = `${category.nameKo} 측정 주 ${snapshot.weekStart} 기준 질문 ${category.questionsTotal}개, 1위 ${top1Name}, ${auditPhrase}. 모델별 언급 매트릭스와 인용 도메인을 확인하세요.`;
+          ? ` AI 답변 ${audit.totalResponses}개 중 ${missedAnswers}개는 공식 할인을 알려주지 않았어요.`
+          : '';
+      const description = `${category.nameKo} 분야에서 AI가 가장 많이 추천한 구독은? ${snapshot.weekStart} 주 1위는 ${top1Name}. 질문 ${category.questionsTotal}개로 낸 순위와 한 달 요금을 비교해요.${auditPhrase}`;
       const canonicalUrl = `${cleanOrigin}${buildCategoryPath(route.categoryKey)}`;
       const ogImageUrl = `${cleanOrigin}/og/category/${encodeURIComponent(route.categoryKey)}.png`;
 
       return {
-        title: `${category.nameKo} AI 추천 순위·공식 할인 감사 (${snapshot.weekStart}) | 감자 깎기`,
+        title: `${category.nameKo} 추천 순위와 요금 비교 | 감자 깎기`,
         description,
         canonicalUrl,
         ogImageUrl,
@@ -351,7 +324,7 @@ export function buildPageMeta(args: {
           {
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
-            name: `${category.nameKo} AI 추천 순위 및 공식 할인 감사`,
+            name: `${category.nameKo} 추천 순위와 요금 비교`,
             url: canonicalUrl,
             description,
             inLanguage: 'ko-KR',
@@ -359,7 +332,7 @@ export function buildPageMeta(args: {
           },
           buildBreadcrumbList([
             { name: '감자 깎기', url: `${cleanOrigin}/` },
-            { name: '분야', url: `${cleanOrigin}/categories` },
+            { name: '분야별 순위', url: `${cleanOrigin}/categories` },
             { name: category.nameKo, url: canonicalUrl },
           ]),
         ],
@@ -368,10 +341,10 @@ export function buildPageMeta(args: {
 
     case 'brands': {
       const canonicalUrl = `${cleanOrigin}/brands`;
-      const description = `측정 주 ${snapshot.weekStart} 기준 한국 구독 브랜드 ${catalog.brands.length}종의 직구독 정가와 공식 할인 경로 ${catalog.offers.length}개, GenRank 주간 순위 변동을 대조합니다.`;
+      const description = `넷플릭스, 티빙, 유튜브, 멜론, ChatGPT 등 구독 ${catalog.brands.length}개의 정가와 공식 할인 상품 ${catalog.offers.length}개를 비교해요. 통신사 할인, 묶음 할인, 학생 할인까지 넣으면 한 달에 얼마인지 확인해 보세요.`;
 
       return {
-        title: `구독 브랜드 ${catalog.brands.length}종 공식 최저가·AI 순위 비교 | 감자 깎기`,
+        title: `구독료 비교, 넷플릭스부터 ChatGPT까지 ${catalog.brands.length}개 | 감자 깎기`,
         description,
         canonicalUrl,
         ogImageUrl: `${cleanOrigin}/og.png`,
@@ -380,14 +353,14 @@ export function buildPageMeta(args: {
           {
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
-            name: `구독 브랜드 ${catalog.brands.length}종 비교`,
+            name: `구독 ${catalog.brands.length}개 요금 비교`,
             url: canonicalUrl,
             description,
             inLanguage: 'ko-KR',
           },
           buildBreadcrumbList([
             { name: '감자 깎기', url: `${cleanOrigin}/` },
-            { name: '브랜드', url: canonicalUrl },
+            { name: '구독별 요금', url: canonicalUrl },
           ]),
         ],
       };
@@ -423,17 +396,28 @@ export function buildPageMeta(args: {
       );
       const optimalPriceKrw = optimized.optimalTotalKrw;
       const savingsKrw = Math.max(0, directPriceKrw - optimalPriceKrw);
-      const rankPhrase = ranking ? `AI #${ranking.rank}` : 'AI 집계 대상';
+      const lowerTier = optimized.chosenOffers
+        .map(({ offer }) => getLowerTierLabel(offer, brand))
+        .find(Boolean);
+      const pricePhrase =
+        savingsKrw > 0
+          ? `정가 월 ${formatKrw(directPriceKrw)}, 한 달씩 결제할 때 가장 싼 공식 가격은 월 ${formatKrw(optimalPriceKrw)}이에요${lowerTier ? `(${lowerTier} 요금제)` : ''}.`
+          : `정가는 월 ${formatKrw(directPriceKrw)}이고, 한 달씩 결제할 때는 공식 홈페이지가 가장 싸요.`;
       const iosExtra =
         brand.iosPriceKrw && brand.iosPriceKrw > directPriceKrw
-          ? ` iOS 인앱 결제 차액은 +${formatKrw(brand.iosPriceKrw - directPriceKrw)}입니다.`
+          ? ` 아이폰 앱에서 결제하면 ${formatKrw(brand.iosPriceKrw - directPriceKrw)}을 더 내요.`
           : '';
-      const description = `${brand.name} 측정 주 ${snapshot.weekStart} ${rankPhrase}(${supportedModels}/${totalModels} 모델 지지). 웹 직구독 ${formatKrw(directPriceKrw)} 대비 공식 최저 ${formatKrw(optimalPriceKrw)}(월 ${formatKrw(savingsKrw)} 절약).${iosExtra}`;
+      const rankPhrase = ranking
+        ? ` AI ${totalModels}개 중 ${supportedModels}개가 추천했고 ${category.nameKo} 분야 ${ranking.rank}위예요.`
+        : '';
+      const description = `${brand.name} ${pricePhrase}${iosExtra}${rankPhrase}`;
       const canonicalUrl = `${cleanOrigin}${buildBrandPath(brand.id)}`;
       const ogImageUrl = `${cleanOrigin}/og/brand/${encodeURIComponent(brand.id)}.png`;
 
       return {
-        title: `${brand.name} 구독 최저가 ${formatKrw(optimalPriceKrw)} · ${rankPhrase} | 감자 깎기`,
+        title: savingsKrw > 0
+            ? `${brand.name} 구독료 할인, 월 ${formatKrw(optimalPriceKrw)}(월간 결제) | 감자 깎기`
+            : `${brand.name} 구독료 월 ${formatKrw(optimalPriceKrw)}, 할인 확인 | 감자 깎기`,
         description,
         canonicalUrl,
         ogImageUrl,
@@ -457,7 +441,7 @@ export function buildPageMeta(args: {
           },
           buildBreadcrumbList([
             { name: '감자 깎기', url: `${cleanOrigin}/` },
-            { name: '브랜드', url: `${cleanOrigin}/brands` },
+            { name: '구독별 요금', url: `${cleanOrigin}/brands` },
             { name: brand.name, url: canonicalUrl },
           ]),
         ],
@@ -467,10 +451,10 @@ export function buildPageMeta(args: {
     case 'questions': {
       const canonicalUrl = `${cleanOrigin}/questions`;
       const audit = snapshot.globalAudit;
-      const description = `측정 주 ${snapshot.weekStart} 기준 GenRank 질문 ${snapshot.totalQuestions}개와 감사 응답 ${audit.totalAuditedResponses}건의 공식 경유 언급 ${audit.officialRouteMentions}건(${audit.officialRouteRatePct}%), 가격 언급 ${audit.priceMentionRatePct}% 결과를 공개합니다.`;
+      const description = `구독 추천을 물은 AI 답변 ${audit.totalAuditedResponses}개를 읽어 보니 ${audit.totalAuditedResponses - audit.officialRouteMentions}개는 통신사나 묶음 할인을 알려주지 않았어요. GenRank 질문 ${snapshot.totalQuestions}개와 답변마다 빠뜨린 할인을 확인해 보세요.`;
 
       return {
-        title: `GenRank 질문 ${snapshot.totalQuestions}개 응답 감사 목록 | 감자 깎기`,
+        title: `AI가 빠뜨린 구독 할인, 답변 ${audit.totalAuditedResponses}개 확인 | 감자 깎기`,
         description,
         canonicalUrl,
         ogImageUrl: `${cleanOrigin}/og/questions.png`,
@@ -479,14 +463,14 @@ export function buildPageMeta(args: {
           {
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
-            name: `GenRank 질문 ${snapshot.totalQuestions}개 응답 감사 목록`,
+            name: `GenRank 질문 ${snapshot.totalQuestions}개와 AI 답변 확인 결과`,
             url: canonicalUrl,
             description,
             inLanguage: 'ko-KR',
           },
           buildBreadcrumbList([
             { name: '감자 깎기', url: `${cleanOrigin}/` },
-            { name: '질문', url: canonicalUrl },
+            { name: 'AI 답변 확인', url: canonicalUrl },
           ]),
         ],
       };
@@ -504,16 +488,16 @@ export function buildPageMeta(args: {
       }
       const { category, question } = found;
       const audit = question.audit;
-      const auditSummary =
+      const answerSummary =
         audit && audit.totalResponses > 0
-          ? `응답 ${audit.totalResponses}건 중 공식 경유 언급 ${audit.officialRouteMentions}건(${audit.officialRouteRatePct}%), 가격 언급 ${audit.priceMentionRatePct}%, 인앱 경고 ${audit.inAppWarningRatePct}%, 비공식 도메인 ${audit.unofficialDomainHits}건.`
-          : `${category.nameKo} 분야 측정 ${question.weeks_measured}주차 질문(점수 ${question.score}).`;
-      const description = `${question.text} — 측정 주 ${snapshot.weekStart} 감사 결과: ${auditSummary}`;
+          ? `AI 답변 ${audit.totalResponses}개 중 ${audit.officialRouteMentions}개가 공식 할인 상품을, ${audit.priceMentions}개가 가격을 말했어요.`
+          : `GenRank가 ${question.weeks_measured}주 동안 AI에게 물은 ${category.nameKo} 분야 질문이에요.`;
+      const description = `“${question.text}” ${answerSummary} 이 분야에서 AI가 많이 추천한 구독과 가장 싼 공식 가격을 ${snapshot.weekStart} 주 순위로 확인해 보세요.`;
       const canonicalUrl = `${cleanOrigin}${buildQuestionPath(question.slug)}`;
       const ogImageUrl = `${cleanOrigin}/og/question/${encodeURIComponent(question.slug)}.png`;
 
       return {
-        title: `${question.text} — 공식 할인 언급 감사 | 감자 깎기`,
+        title: `${question.text} | 감자 깎기`,
         description,
         canonicalUrl,
         ogImageUrl,
@@ -532,14 +516,14 @@ export function buildPageMeta(args: {
               answerCount: 1,
               acceptedAnswer: {
                 '@type': 'Answer',
-                text: auditSummary,
+                text: answerSummary,
                 url: canonicalUrl,
               },
             },
           },
           buildBreadcrumbList([
             { name: '감자 깎기', url: `${cleanOrigin}/` },
-            { name: '질문', url: `${cleanOrigin}/questions` },
+            { name: 'AI 답변 확인', url: `${cleanOrigin}/questions` },
             { name: question.text, url: canonicalUrl },
           ]),
         ],
@@ -550,23 +534,19 @@ export function buildPageMeta(args: {
       const toolInfo = TOOL_LABELS[route.tool];
       const canonicalUrl = `${cleanOrigin}${buildToolPath(route.tool)}`;
       const ogImageUrl = `${cleanOrigin}/og/tool/${route.tool}.png`;
-      const consensus = computeAiModelProfiles(
-        snapshot,
-        constraints,
-        catalog,
-      )[0];
 
       let description: string;
       if (route.tool === 'budget') {
-        description = `측정 주 ${snapshot.weekStart} 기준 브랜드 ${catalog.brands.length}종과 공식 경로 ${catalog.offers.length}개로 월 예산 안에 들어오는 구독 조합을 찾습니다. AI 1위 4분야 공식 최저 기준은 ${formatKrw(consensus.optimalResult.optimalTotalKrw)}입니다.`;
+        description = `한 달 예산을 정하면 AI가 많이 추천한 구독 ${catalog.brands.length}개 중에서 그 안에 들어오는 조합을 찾아 줘요. 1만 원부터 20만 원까지, AI와 영상, 음악, 독서 구독을 할인 가격으로 맞춰 보세요.`;
       } else if (route.tool === 'benefits') {
-        description = `측정 주 ${snapshot.weekStart} 기준 ${catalog.offers.length}개 공식 결합·할인 경로와 ${catalog.brands.length}개 구독 브랜드의 통신사·멤버십 중복 혜택을 대조해 추가 절감액을 계산합니다.`;
+        description = `SKT, KT, LG U+, 알뜰폰과 네이버 멤버십, 쿠팡 와우, 대학생 할인으로 싸지는 구독을 찾아 줘요. 공식 할인 상품 ${catalog.offers.length}개를 내 조건에 맞춰 많이 아끼는 순서로 보여 드려요.`;
       } else {
-        description = `측정 주 ${snapshot.weekStart} 기준 ${catalog.brands.length}개 브랜드의 공식 가족·추가회원 요금과 추천 카드 ${catalog.advisoryCards.length}종 혜택을 반영해 1인당 월 정산액을 계산합니다.`;
+        description =
+          '넷플릭스, 티빙, 웨이브, 디즈니+처럼 가족이 함께 볼 수 있는 구독료를 2명이 나누면 한 사람이 얼마를 내는지 계산해요. 혼자 쓰는 구독은 나누지 않고, 단톡방에 보낼 글도 만들어 드려요.';
       }
 
       return {
-        title: `${toolInfo.name} (${snapshot.weekStart}) | 감자 깎기`,
+        title: `${toolInfo.title} | 감자 깎기`,
         description,
         canonicalUrl,
         ogImageUrl,
@@ -575,7 +555,7 @@ export function buildPageMeta(args: {
           {
             '@context': 'https://schema.org',
             '@type': 'WebApplication',
-            name: `${toolInfo.name} — 감자 깎기`,
+            name: `${toolInfo.name}, 감자 깎기`,
             url: canonicalUrl,
             description,
             applicationCategory: 'FinanceApplication',
@@ -590,7 +570,7 @@ export function buildPageMeta(args: {
           },
           buildBreadcrumbList([
             { name: '감자 깎기', url: `${cleanOrigin}/` },
-            { name: toolInfo.shortTitle, url: canonicalUrl },
+            { name: toolInfo.name, url: canonicalUrl },
           ]),
         ],
       };

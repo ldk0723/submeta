@@ -1,8 +1,11 @@
-import type { MouseEvent } from 'react';
+import type { ReactNode } from 'react';
 import { BudgetRoom } from '../components/BudgetRoom';
 import { HiddenBenefitsRoom } from '../components/HiddenBenefitsRoom';
+import { MiniPotato } from '../components/MiniPotato';
+import { handleNavClick } from '../components/navClick';
+import { PageHeader } from '../components/PageHeader';
 import { SplitRoom } from '../components/SplitRoom';
-import { genrankCategoryUrl } from '../engine/aiTax';
+import { GENRANK_BASE_URL } from '../engine/aiTax';
 import type { AiPlans, CatalogLedger, SnapshotData, UserConstraints } from '../engine/types';
 import { buildToolPath, type ToolKey } from '../router';
 
@@ -23,46 +26,34 @@ export interface ToolPageProps {
 
 const TOOL_META: Record<
   ToolKey,
-  { label: string; title: string; description: string }
+  { label: string; title: string; description: string; art: ReactNode }
 > = {
   budget: {
-    label: '예산 설계',
-    title: '월 예산 맞춤 설계',
-    description: '설정한 월 예산 안에서 모델 지지도가 높은 공식 구독 조합을 찾습니다.',
+    label: '예산 맞추기',
+    title: '한 달 예산 안에서 고르기',
+    description: '예산을 정하면 AI가 많이 추천한 구독 중에서 그 안에 들어오는 조합을 찾아요.',
+    art: <MiniPotato peeledPct={100} face />,
   },
   benefits: {
     label: '숨은 혜택',
-    title: '숨은 혜택 찾기',
-    description: '통신사·멤버십·대학생 조건으로 즉시 절감되는 미선택 구독을 정리합니다.',
+    title: '내가 이미 받을 수 있는 할인 찾기',
+    description: '쓰는 통신사와 멤버십을 고르면, 아직 담지 않은 구독 중 싸지는 것을 보여 줘요.',
+    art: <MiniPotato peeledPct={35} />,
   },
   split: {
-    label: '공동·분담',
-    title: '공식 공동·분담 정산',
-    description: '동일 가구 동시접속 상한과 1인 전용 제한을 기준으로 1인 실부담액을 계산합니다.',
+    label: '나눠 내기',
+    title: '가족과 나눠 내면 한 사람 몫은?',
+    description: '공식으로 함께 볼 수 있는 구독만 나누고, 혼자 쓰는 구독은 나누지 않아요.',
+    art: (
+      <div className="flex">
+        <MiniPotato className="w-1/2" />
+        <MiniPotato peeledPct={100} className="w-1/2" />
+      </div>
+    ),
   },
 };
 
 const TOOL_ORDER: readonly ToolKey[] = ['budget', 'benefits', 'split'];
-
-function handleNavClick(
-  event: MouseEvent<HTMLAnchorElement>,
-  href: string,
-  onNavigate?: (href: string) => void,
-) {
-  if (
-    !onNavigate ||
-    event.defaultPrevented ||
-    event.button !== 0 ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  ) {
-    return;
-  }
-  event.preventDefault();
-  onNavigate(href);
-}
 
 export function ToolPage({
   tool,
@@ -81,72 +72,37 @@ export function ToolPage({
   const meta = TOOL_META[tool];
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl bg-[#FFFDF7] p-5 sm:p-7">
-        <nav aria-label="현재 위치" className="text-[13px] text-[#6B4B2E]">
-          <a
-            href="/"
-            onClick={(e) => handleNavClick(e, '/', onNavigate)}
-            className="font-semibold hover:text-[#3A2415] hover:underline"
-          >
-            홈
-          </a>
-          <span className="mx-1.5">/</span>
-          <span className="font-bold text-[#3A2415]">{meta.label}</span>
-        </nav>
-
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="font-serif-kr mt-1 text-2xl font-bold tracking-tight text-[#3A2415] sm:text-3xl">
-              {meta.title}
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-base text-[#6B4B2E] break-keep">
-              {meta.description}
-            </p>
-          </div>
-          <div className="flex flex-col items-start gap-1 text-[13px] sm:items-end tabular-nums">
-            <span className="font-semibold text-[#3A2415]">
-              측정 주: {snapshot.weekStart} (GenRank v{snapshot.methodologyVersion})
-            </span>
-            <span className="text-[#6B4B2E]">
-              요금 확인일: {catalog.catalogCheckedAt}
-            </span>
-            <a
-              href={genrankCategoryUrl('software-ai-assistants')}
-              target="_blank"
-              rel="noreferrer"
-              className="font-bold text-[#3A2415] underline underline-offset-2"
-            >
-              GenRank 원본 순위 보기 ↗
-            </a>
-          </div>
-        </div>
-
-        <nav
-          aria-label="도구 전환"
-          className="mt-4 flex min-w-0 max-w-full flex-nowrap gap-2 overflow-x-auto no-scrollbar border-t border-[#E6D6B8] pt-4"
+    <div className="space-y-8">
+      <div>
+        <PageHeader
+          here={meta.label}
+          title={meta.title}
+          weekStart={snapshot.weekStart}
+          methodologyVersion={snapshot.methodologyVersion}
+          catalogCheckedAt={catalog.catalogCheckedAt}
+          genrankHref={GENRANK_BASE_URL}
+          art={meta.art}
+          onNavigate={onNavigate}
         >
+          <p>{meta.description}</p>
+        </PageHeader>
+        <nav aria-label="다른 계산 도구" className="mt-5 flex flex-wrap gap-2">
           {TOOL_ORDER.map((key) => {
-            const active = key === tool;
             const href = buildToolPath(key);
             return (
               <a
                 key={key}
                 href={href}
-                aria-current={active ? 'page' : undefined}
+                aria-current={key === tool ? 'page' : undefined}
                 onClick={(e) => handleNavClick(e, href, onNavigate)}
-                className={`tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-[13px] font-bold transition-colors ${
-                  active
-                    ? 'border-[#3A2415] bg-[#3A2415] text-[#FCF5E3]'
-                    : 'border-[#E6D6B8] bg-[#FFFDF7] text-[#6B4B2E] hover:border-[#80603F] hover:text-[#3A2415]'
-                }`}
+                className="chip"
               >
                 {TOOL_META[key].label}
               </a>
             );
           })}
         </nav>
-      </section>
+      </div>
 
       {tool === 'budget' && (
         <BudgetRoom
@@ -182,27 +138,13 @@ export function ToolPage({
         />
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] px-5 py-3.5 text-[13px]">
-        <span className="text-[#6B4B2E] break-keep">
-          선택한 조합을 영수증으로 저장하거나 공유 링크로 보내려면 홈 계산기를 이용하세요.
-        </span>
-        <div className="flex flex-nowrap items-center gap-3 whitespace-nowrap">
-          <a
-            href="/"
-            onClick={(e) => handleNavClick(e, '/', onNavigate)}
-            className="shrink-0 whitespace-nowrap font-bold text-[#3A2415] underline underline-offset-4 hover:text-[#80603F]"
-          >
-            홈 계산기로 이동 →
-          </a>
-          <a
-            href="/categories"
-            onClick={(e) => handleNavClick(e, '/categories', onNavigate)}
-            className="shrink-0 whitespace-nowrap font-bold text-[#3A2415] underline underline-offset-4"
-          >
-            분야별 순위 →
-          </a>
-        </div>
-      </div>
+      <p className="section-rule text-base break-keep">
+        고른 구독을 영수증으로 저장하거나 친구에게 보내려면{' '}
+        <a href="/" onClick={(e) => handleNavClick(e, '/', onNavigate)} className="text-link">
+          내 구독료 계산하기
+        </a>
+        로 가세요.
+      </p>
     </div>
   );
 }

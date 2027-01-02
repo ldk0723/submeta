@@ -1,11 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
-import {
-  computeAiModelProfiles,
-  extractCrossDataDiscoveries,
-} from '../src/engine/aiTax';
 import { getBrandDirectPriceKrw, optimizeBundle } from '../src/engine/optimizer';
+import {
+  FLESH_STOPS,
+  POTATO_BODY,
+  POTATO_EYES,
+  SKIN_STOPS,
+  unpeeledPath,
+} from '../src/engine/potatoShape';
 import { getDefaultBrandIds } from '../src/engine/presets';
 import type {
   CatalogLedger,
@@ -28,28 +31,20 @@ export type OgKind =
   | 'tool';
 
 export interface OgPayload {
-  eyebrow: string;
   title: string;
   metric: string;
   metricSub: string;
   footerLine: string;
+  /** 그림 속 감자가 벗겨진 정도(0~100). 할인율이나 비율에 맞춘다. */
+  peeledPct?: number;
 }
 
 const VALID_TOOLS = new Set<ToolKey>(['budget', 'benefits', 'split']);
 
-const TOOL_TITLES: Record<ToolKey, { eyebrow: string; title: string }> = {
-  budget: {
-    eyebrow: '보조 도구 · 예산 탐색',
-    title: '월 예산별 공식 구독 조합 탐색기',
-  },
-  benefits: {
-    eyebrow: '보조 도구 · 혜택 대조',
-    title: '통신사·멤버십 숨은 혜택 대조표',
-  },
-  split: {
-    eyebrow: '보조 도구 · 정산 계산',
-    title: '가족·공식 추가회원 정산 계산기',
-  },
+const TOOL_TITLES: Record<ToolKey, string> = {
+  budget: '한 달 예산 안에서 구독 고르기',
+  benefits: '내가 이미 받을 수 있는 할인 찾기',
+  split: '가족과 나눠 내면 한 사람 몫은?',
 };
 
 function escapeXml(value: string): string {
@@ -166,6 +161,10 @@ function resolveFontFiles(explicitFiles?: string[]): string[] {
   return candidates.filter((filePath) => fs.existsSync(filePath));
 }
 
+function getCutPct(beforeKrw: number, afterKrw: number): number {
+  return beforeKrw > 0 ? Math.max(0, (1 - afterKrw / beforeKrw) * 100) : 0;
+}
+
 function buildOgPayload(args: {
   kind: OgKind;
   slug?: string;
@@ -176,7 +175,7 @@ function buildOgPayload(args: {
 }): OgPayload | null {
   const { kind, slug, snapshot, catalog, fxRate, referenceDate } = args;
   const constraints = buildDefaultConstraints(fxRate, referenceDate);
-  const footerLine = `출처: GenRank.com · 측정 주 ${snapshot.weekStart} · 환율 ${Math.round(fxRate).toLocaleString('ko-KR')}원/$`;
+  const footerLine = `출처: GenRank.com, 측정 주 ${snapshot.weekStart}. 요금 계산: 감자 깎기`;
 
   if (kind === 'home') {
     const basic = optimizeBundle(
@@ -185,52 +184,45 @@ function buildOgPayload(args: {
       catalog,
       snapshot,
     );
-    const cross = extractCrossDataDiscoveries(
-      snapshot,
-      constraints,
-      catalog,
-    );
-    const maxCliffPct = Math.max(
-      0,
-      ...cross.coMentionBundleCliffs.map((c) => c.savingsPct),
-    );
     return {
-      eyebrow: '구독료 깎기',
       title: '내 구독료, 껍질만 깎아요',
       metric: `월 -${formatKrw(basic.directTotalKrw - basic.optimalTotalKrw)}`,
-      metricSub: `직구독 ${formatKrw(basic.directTotalKrw)} → 알감자 ${formatKrw(basic.optimalTotalKrw)} · 동반추천 최대 -${maxCliffPct}%`,
+      metricSub: `예시 조합 ${formatKrw(basic.directTotalKrw)}을 ${formatKrw(basic.optimalTotalKrw)}으로`,
       footerLine,
+      peeledPct: getCutPct(basic.directTotalKrw, basic.optimalTotalKrw),
     };
   }
+
+  const audit = snapshot.globalAudit;
+  const missedAnswers = audit.totalAuditedResponses - audit.officialRouteMentions;
 
   if (kind === 'categories') {
     const catCount = Object.keys(snapshot.categories).length;
     return {
-      eyebrow: `분야 감사 색인 · ${catCount}개 분야`,
-      title: `구독 분야 ${catCount}개 AI 추천 순위 감사`,
-      metric: `질문 ${snapshot.totalQuestions}개`,
-      metricSub: `감사 응답 ${snapshot.globalAudit.totalAuditedResponses}건 · 공식 언급률 ${snapshot.globalAudit.officialRouteRatePct}%`,
+      title: 'AI는 어떤 구독을 가장 많이 추천할까요?',
+      metric: `${catCount}개 분야 순위`,
+      metricSub: `AI에게 물은 질문 ${snapshot.totalQuestions}개로 낸 순위예요`,
       footerLine,
+      peeledPct: 0,
     };
   }
 
   if (kind === 'brands') {
     return {
-      eyebrow: `브랜드 비교 색인 · ${catalog.brands.length}종`,
-      title: `한국 구독 브랜드 ${catalog.brands.length}종 최저가 비교`,
-      metric: `공식 경로 ${catalog.offers.length}개`,
-      metricSub: `직구독 정가 대비 결합·통신사 할인 경로 대조`,
+      title: `구독 ${catalog.brands.length}개, 얼마까지 깎일까요?`,
+      metric: `공식 상품 ${catalog.offers.length}개 비교`,
+      metricSub: '정가와 통신사, 묶음, 학생 할인을 같이 봐요',
       footerLine,
     };
   }
 
   if (kind === 'questions') {
     return {
-      eyebrow: `질문 응답 감사 · ${snapshot.totalQuestions}개 문항`,
-      title: 'AI 6모델 구독 질문 응답 감사 목록',
-      metric: `공식 누락 ${Math.max(0, 100 - snapshot.globalAudit.officialRouteRatePct)}%`,
-      metricSub: `응답 ${snapshot.globalAudit.totalAuditedResponses}건 · 인앱 경고 ${snapshot.globalAudit.inAppWarningRatePct}% · 비공식 인용 ${snapshot.globalAudit.unofficialCitationCount}건`,
+      title: 'AI가 빠뜨린 구독 할인',
+      metric: `${audit.totalAuditedResponses}개 중 ${missedAnswers}개`,
+      metricSub: '공식 할인을 알려주지 않은 AI 답변이에요',
       footerLine,
+      peeledPct: audit.officialRouteRatePct,
     };
   }
 
@@ -254,22 +246,19 @@ function buildOgPayload(args: {
     );
     const optimalPriceKrw = optimized.optimalTotalKrw;
     const savingsKrw = Math.max(0, directPriceKrw - optimalPriceKrw);
-    const rankLabel = ranking ? `AI #${ranking.rank}` : 'AI 집계';
-
-    const iosSuffix =
-      brand.iosPriceKrw && brand.iosPriceKrw > directPriceKrw
-        ? ` · iOS 인앱 +${formatKrw(brand.iosPriceKrw - directPriceKrw)}`
-        : '';
+    const rankPhrase = ranking
+      ? `${category.nameKo} AI 추천 ${ranking.rank}위`
+      : '이번 주 순위 없음';
 
     return {
-      eyebrow: `${category?.nameKo ?? brand.uiCategory} · ${rankLabel}`,
-      title: `${brand.name} 공식 최저 결제 경로`,
-      metric:
+      title: `${brand.name} 구독료, 얼마까지 깎일까요?`,
+      metric: savingsKrw > 0 ? `월 -${formatKrw(savingsKrw)}` : `월 ${formatKrw(optimalPriceKrw)}`,
+      metricSub:
         savingsKrw > 0
-          ? `월 -${formatKrw(savingsKrw)}`
-          : formatKrw(optimalPriceKrw),
-      metricSub: `직구독 ${formatKrw(directPriceKrw)} → 공식 최저 ${formatKrw(optimalPriceKrw)}${iosSuffix}`,
+          ? `정가 ${formatKrw(directPriceKrw)}을 ${formatKrw(optimalPriceKrw)}으로. ${rankPhrase}`
+          : `공식 홈페이지가 가장 싸요. ${rankPhrase}`,
       footerLine,
+      peeledPct: getCutPct(directPriceKrw, optimalPriceKrw),
     };
   }
 
@@ -285,24 +274,17 @@ function buildOgPayload(args: {
       totalResponses += q.audit.totalResponses;
       officialMentions += q.audit.officialRouteMentions;
     }
-    const ratePct =
-      totalResponses > 0
-        ? Math.round((officialMentions / totalResponses) * 1000) / 10
-        : 0;
-    const top1Name = category.rankings[0]?.name ?? '상위 브랜드';
+    const top1Name = category.rankings[0]?.name ?? '순위 없음';
 
     return {
-      eyebrow: `분야 감사 · 질문 ${category.questionsTotal}개`,
-      title: `${category.nameKo} AI 추천 순위`,
-      metric:
-        totalResponses > 0
-          ? `공식 언급 ${ratePct}%`
-          : `상위 ${category.rankings.length}개 순위`,
+      title: `${category.nameKo}, AI가 가장 많이 추천한 구독은?`,
+      metric: top1Name,
       metricSub:
         totalResponses > 0
-          ? `1위 ${top1Name} · 감사 응답 ${totalResponses}건 중 ${officialMentions}건`
-          : `1위 ${top1Name} · 주간 모델 지지 비교`,
+          ? `답변 ${totalResponses}개 중 ${officialMentions}개만 공식 할인을 알려줬어요`
+          : `이번 주 순위 ${category.rankings.length}개를 볼 수 있어요`,
       footerLine,
+      peeledPct: totalResponses > 0 ? (officialMentions / totalResponses) * 100 : 0,
     };
   }
 
@@ -310,38 +292,30 @@ function buildOgPayload(args: {
     const found = findQuestion(snapshot, slug);
     if (!found) return null;
     const { category, question } = found;
-    const audit = question.audit;
+    const answers = question.audit;
 
     return {
-      eyebrow: `${category.nameKo} · 질문 감사`,
       title: question.text,
       metric:
-        audit && audit.totalResponses > 0
-          ? `공식 언급 ${audit.officialRouteRatePct}%`
-          : `점수 ${question.score}`,
+        answers && answers.totalResponses > 0
+          ? `${answers.totalResponses}개 중 ${answers.officialRouteMentions}개`
+          : category.nameKo,
       metricSub:
-        audit && audit.totalResponses > 0
-          ? `응답 ${audit.totalResponses}건 · 가격 언급 ${audit.priceMentionRatePct}% · 인앱 경고 ${audit.inAppWarningRatePct}%`
-          : `${question.weeks_measured}주차 측정 · 공식 할인 경로 대조`,
+        answers && answers.totalResponses > 0
+          ? '공식 할인을 알려준 AI 답변이에요'
+          : `${question.weeks_measured}주 동안 AI에게 물은 질문이에요`,
       footerLine,
+      peeledPct: answers?.officialRouteRatePct ?? 0,
     };
   }
 
   if (kind === 'tool') {
     if (!VALID_TOOLS.has(slug as ToolKey)) return null;
     const tool = slug as ToolKey;
-    const info = TOOL_TITLES[tool];
-    const consensus = computeAiModelProfiles(
-      snapshot,
-      constraints,
-      catalog,
-    )[0];
-
     return {
-      eyebrow: info.eyebrow,
-      title: info.title,
-      metric: `공식 경로 ${catalog.offers.length}개`,
-      metricSub: `브랜드 ${catalog.brands.length}종 · AI 1위 조합 최저 ${formatKrw(consensus.optimalResult.optimalTotalKrw)}`,
+      title: TOOL_TITLES[tool],
+      metric: `공식 상품 ${catalog.offers.length}개`,
+      metricSub: `구독 ${catalog.brands.length}개의 요금으로 계산해요`,
       footerLine,
     };
   }
@@ -349,49 +323,63 @@ function buildOgPayload(args: {
   return null;
 }
 
+/** 화면과 같은 감자. pct만큼 껍질이 벗겨져 있다. */
+function renderPotato(x: number, y: number, width: number, pct: number, id: string): string {
+  const scale = (width / 340).toFixed(3);
+  return [
+    `<g transform="translate(${x}, ${y}) scale(${scale}) translate(-30, -38)">`,
+    `<clipPath id="${id}"><path d="${unpeeledPath(pct)}" /></clipPath>`,
+    `<path d="${POTATO_BODY}" fill="url(#flesh)" />`,
+    `<g clip-path="url(#${id})">`,
+    `<path d="${POTATO_BODY}" fill="url(#skin)" />`,
+    ...POTATO_EYES.map(
+      ([cx, cy, rx, ry, tilt]) =>
+        `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#5A361B" opacity="0.62" transform="rotate(${tilt} ${cx} ${cy})" />`,
+    ),
+    '</g></g>',
+  ].join('');
+}
+
+function renderGradient(id: string, stops: Array<[number, string]>): string {
+  return `<radialGradient id="${id}" cx="34%" cy="24%" r="82%">${stops
+    .map(([offset, color]) => `<stop offset="${offset}" stop-color="${color}" />`)
+    .join('')}</radialGradient>`;
+}
+
 export function buildOgSvg(payload: OgPayload): string {
   const fontFamily = 'Pretendard, Noto Sans CJK KR, Noto Sans KR, sans-serif';
-  const titleLines = wrapTitleLines(payload.title);
-  const titleSize = titleLines.length > 1 ? 46 : 52;
-  const titleBlock = titleLines
-    .map(
-      (line, index) =>
-        `<tspan x="100" dy="${index === 0 ? 0 : 62}">${escapeXml(line)}</tspan>`,
-    )
-    .join('');
+  const text = (x: number, y: number, size: number, weight: number, color: string, body: string) =>
+    `  <text x="${x}" y="${y}" font-family="${fontFamily}" font-size="${size}" font-weight="${weight}" fill="${color}">${body}</text>`;
+  const lines = (values: string[], x: number, gap: number) =>
+    values
+      .map((line, index) => `<tspan x="${x}" dy="${index === 0 ? 0 : gap}">${escapeXml(line)}</tspan>`)
+      .join('');
 
-  const metricBoxY = titleLines.length > 1 ? 336 : 316;
-  const metricTextY = metricBoxY + 72;
-  const metricSubY = metricBoxY + 114;
+  const titleLines = wrapTitleLines(payload.title, 38);
+  const metricSize = estimateDisplayWidth(payload.metric) > 20 ? 54 : 76;
   // 라임은 깎인 금액에만 쓴다.
-  const showsSaving = /-[\d,.]+(원|%)/.test(payload.metric);
+  const showsSaving = /-[\d,.]+원/.test(payload.metric);
+  const metricWidth = estimateDisplayWidth(payload.metric) * metricSize * 0.52 + 44;
+  const pct = payload.peeledPct ?? 45;
 
   return [
     '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">',
+    `  <defs>${renderGradient('skin', SKIN_STOPS)}${renderGradient('flesh', FLESH_STOPS)}</defs>`,
     '  <rect width="1200" height="630" fill="#FCF5E3" />',
-    '  <g transform="translate(100, 98)">',
-    '    <rect x="0" y="0" width="44" height="44" rx="10" fill="#F1E2C3" stroke="#3A2415" stroke-width="2" />',
-    '    <path d="M11 26c-2-5.8 1.7-12 7.8-12.8 6.4-.8 11.4 4.4 10.3 11.1-1 6-5.7 9.2-11 8.8-3.5-.2-5.9-3-7.1-7.1Z" fill="#F5C748" stroke="#9C6B14" stroke-width="1.5" />',
-    '    <path d="M11 26c-2-5.8 1.7-12 7.8-12.8 2-.2 3.8.2 5.2 1-3 2.2-5 5.4-5.6 9.8-.4 3.2.1 6.1 1.2 8.4-4.2-.6-7.3-2.6-8.6-6.4Z" fill="#6E3C1B" />',
-    '    <path d="M22.2 12.6c0-3.4 2.1-5.5 5.1-5.8-.2 2.9-2 5.1-5.1 5.8Z" fill="#8FA64A" />',
-    '  </g>',
-    `  <text x="160" y="131" font-family="${fontFamily}" font-size="30" font-weight="700" fill="#3A2415">감자 깎기</text>`,
-    `  <text x="1100" y="128" text-anchor="end" font-family="${fontFamily}" font-size="20" font-weight="600" fill="#6B4B2E">${escapeXml(payload.eyebrow)}</text>`,
-    '  <line x1="100" y1="164" x2="1100" y2="164" stroke="#E6D6B8" stroke-width="2" />',
-    `  <text x="100" y="240" font-family="${fontFamily}" font-size="${titleSize}" font-weight="700" fill="#3A2415">${titleBlock}</text>`,
-    `  <rect x="100" y="${metricBoxY}" width="1000" height="142" rx="12" fill="${showsSaving ? '#C9F24B' : '#F1E2C3'}" />`,
-    `  <text x="132" y="${metricTextY}" font-family="${fontFamily}" font-size="58" font-weight="700" fill="#3A2415">${escapeXml(payload.metric)}</text>`,
-    `  <text x="132" y="${metricSubY}" font-family="${fontFamily}" font-size="24" font-weight="600" fill="#3A2415">${escapeXml(payload.metricSub)}</text>`,
-    `  <g transform="translate(940, ${metricBoxY + 14})">`,
-    '    <ellipse cx="64" cy="96" rx="46" ry="9" fill="#3A2415" opacity="0.18" />',
-    '    <path d="M18 62c-5-24 14-46 44-47 29-1 51 13 54 39 2 25-17 40-50 40-29 0-43-9-48-32Z" fill="#F5C748" stroke="#9C6B14" stroke-width="2.5" />',
-    '    <path d="M18 62c-5-24 14-46 44-47 9-.5 17 1 24 4-12 9-23 20-30 36-5 13-5 27-1 37-19-2-32-10-37-30Z" fill="#6E3C1B" stroke="#3D1E0A" stroke-width="2" />',
-    '    <path d="M62 15c0-10 8-17 18-18-1 10-8 17-18 18Z" fill="#8FA64A" />',
-    '  </g>',
-    '  <line x1="100" y1="518" x2="1100" y2="518" stroke="#E6D6B8" stroke-width="1.5" />',
-    `  <text x="100" y="552" font-family="${fontFamily}" font-size="20" font-weight="500" fill="#6B4B2E">${escapeXml(payload.footerLine)}</text>`,
+    `  ${renderPotato(80, 62, 62, 55, 'logo')}`,
+    text(158, 97, 32, 700, '#3A2415', '감자 깎기'),
+    text(80, 212, 54, 700, '#3A2415', lines(titleLines, 80, 68)),
+    showsSaving
+      ? `  <rect x="80" y="348" width="${metricWidth.toFixed(0)}" height="102" rx="20" fill="#C9F24B" />`
+      : '',
+    text(showsSaving ? 102 : 80, 426, metricSize, 700, '#3A2415', escapeXml(payload.metric)),
+    text(80, 498, 28, 600, '#6B4B2E', lines(wrapTitleLines(payload.metricSub, 46), 80, 38)),
+    `  ${renderPotato(762, 300, 360, pct, 'hero')}`,
+    text(80, 590, 20, 500, '#80603F', escapeXml(payload.footerLine)),
     '</svg>',
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 export function createOgRenderer(options?: {
