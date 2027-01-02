@@ -12,7 +12,7 @@ import type {
   UserConstraints,
 } from './types';
 
-const GENRANK_BASE_URL = 'https://www.genrank.com/ko-kr';
+export const GENRANK_BASE_URL = 'https://www.genrank.com/ko-kr';
 
 const ALL_UI_CATEGORIES: UiCategory[] = [
   'ott',

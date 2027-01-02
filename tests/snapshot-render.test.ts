@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import App from '../src/App';
 import { DEFAULT_CATALOG } from '../src/engine/catalog';
 import type { SnapshotData } from '../src/engine/types';
+import { CategoriesPage } from '../src/pages/CategoriesPage';
 import { parseRoute } from '../src/router';
 import type { InitialSsrState } from '../src/types/ssr';
 
@@ -265,5 +266,21 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
     expect(appSource).toContain("if (nextRoute.kind === 'home' && !target.search)");
     expect(appSource).toContain('hasUserInteractedRef.current = false;');
     expect(appSource).toMatch(/onClick=\{\(\) => setRankChangeNotice\(null\)\}\s+className="tap-target /);
+  });
+});
+
+describe('심사 지적 사항', () => {
+  it('분야별 순위의 모든 1~3위는 클릭할 수 있고, 비공식 인용은 어디인지 설명한다', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(CategoriesPage, {
+        snapshot: loadRealSnapshot(),
+        catalog: DEFAULT_CATALOG,
+      }),
+    );
+    const rows = html.match(/<li.*?<\/li>/g) ?? [];
+    expect(rows).toHaveLength(15);
+    for (const row of rows) expect(row).toContain('<a href=');
+    expect(html).toContain('pickle.plus');
+    expect(html).not.toContain('측정 규모 비교');
   });
 });

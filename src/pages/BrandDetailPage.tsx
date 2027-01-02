@@ -285,7 +285,7 @@ export function BrandDetailPage({
           {rankDelta !== 0 && (
             <p
               className={`mt-0.5 text-[13px] font-bold ${
-                rankDelta > 0 ? 'text-[#3A2415]' : 'text-[#A9311D]'
+                rankDelta > 0 ? 'text-[#4B6F1B]' : 'text-[#A9311D]'
               }`}
             >
               지난주 대비 {rankDelta > 0 ? `↑${rankDelta}` : `↓${Math.abs(rankDelta)}`}

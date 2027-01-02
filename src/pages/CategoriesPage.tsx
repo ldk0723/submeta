@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { genrankCategoryUrl } from '../engine/aiTax';
+import { GENRANK_BASE_URL, genrankCategoryUrl, genrankEntityUrl } from '../engine/aiTax';
 import { isUnofficialDomain } from '../engine/audit';
 import type {
   CatalogLedger,
@@ -85,12 +85,12 @@ export function CategoriesPage({
               측정 주: {snapshot.weekStart} (GenRank v{snapshot.methodologyVersion})
             </span>
             <a
-              href={genrankCategoryUrl('software-ai-assistants')}
+              href={GENRANK_BASE_URL}
               target="_blank"
               rel="noreferrer"
               className="font-bold text-[#3A2415] underline underline-offset-2"
             >
-              GenRank 원본 순위 보기 ↗
+              출처 GenRank.com ↗
             </a>
           </div>
         </div>
@@ -98,24 +98,24 @@ export function CategoriesPage({
 
       <section
         aria-label="분야 목록"
-        className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+        className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6"
       >
-        {categories.map((cat) => {
+        {categories.map((cat, index) => {
           const catHref = buildCategoryPath(cat.key);
           const auditedQuestions = cat.questions.filter((q) => Boolean(q.audit));
-          const unofficialHits = cat.citations.domains
-            .filter((d) => isUnofficialDomain(d.domain))
-            .reduce((sum, d) => sum + d.responses, 0);
+          const unofficial = cat.citations.domains.filter((d) => isUnofficialDomain(d.domain));
+          const unofficialHits = unofficial.reduce((sum, d) => sum + d.responses, 0);
           const topRankings = cat.rankings.slice(0, 3);
 
           return (
             <article
               key={cat.key}
-              className="flex flex-col justify-between rounded-2xl bg-[#FFFDF7] p-5"
+              className={`flex flex-col justify-between rounded-2xl bg-[#FFFDF7] p-5 ${
+                index < 2 ? 'lg:col-span-3' : 'lg:col-span-2'
+              } ${index === 0 ? 'md:max-lg:col-span-2' : ''}`}
             >
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
+                <div>
                     <h2 className="font-serif-kr text-lg font-bold text-[#3A2415]">
                       <a
                         href={catHref}
@@ -128,12 +128,12 @@ export function CategoriesPage({
                     <p className="mt-0.5 text-[13px] text-[#6B4B2E] tabular-nums">
                       문항 {cat.questionsTotal}개 · 감사 {auditedQuestions.length}개 · 인용 답변 {cat.citations.answers}건
                     </p>
-                  </div>
-                  {unofficialHits > 0 && (
-                    <span className="shrink-0 rounded border border-[#E9BFAE] bg-[#FBE6DC] px-2 py-0.5 text-[13px] font-bold text-[#A9311D] tabular-nums">
-                      비공식 {unofficialHits}건
-                    </span>
-                  )}
+                    {unofficialHits > 0 && (
+                      <p className="mt-1 text-[13px] text-[#A9311D] break-keep">
+                        답변 {unofficialHits}개가 공식 판매처가 아닌{' '}
+                        {unofficial.map((d) => d.domain).join(', ')}를 근거로 들었어요.
+                      </p>
+                    )}
                 </div>
 
                 <ol className="mt-4 divide-y divide-[#E6D6B8] rounded-xl border border-[#E6D6B8] bg-[#FFFDF7]">
@@ -163,15 +163,20 @@ export function CategoriesPage({
                               {matched.name}
                             </a>
                           ) : (
-                            <span className="truncate font-semibold text-[#3A2415]">
-                              {entry.name}
-                            </span>
+                            <a
+                              href={genrankEntityUrl(entry.slug)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="truncate font-bold text-[#3A2415] hover:text-[#80603F] hover:underline"
+                            >
+                              {entry.name} ↗
+                            </a>
                           )}
                         </div>
                         {delta !== 0 ? (
                           <span
                             className={`shrink-0 font-bold tabular-nums ${
-                              delta > 0 ? 'text-[#3A2415]' : 'text-[#A9311D]'
+                              delta > 0 ? 'text-[#4B6F1B]' : 'text-[#A9311D]'
                             }`}
                           >
                             {delta > 0 ? `↑${delta}` : `↓${Math.abs(delta)}`}
@@ -205,62 +210,6 @@ export function CategoriesPage({
             </article>
           );
         })}
-      </section>
-
-      <section className="rounded-2xl bg-[#FFFDF7] p-5 sm:p-6">
-        <h2 className="font-serif-kr text-lg font-bold text-[#3A2415]">
-          5개 분야 측정 규모 비교
-        </h2>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[600px] border-collapse text-left text-[13px] sm:text-sm">
-            <thead>
-              <tr className="border-b-2 border-[#3A2415] text-[13px] font-bold text-[#6B4B2E]">
-                <th className="py-2.5 pr-4">분야</th>
-                <th className="py-2.5 pr-4">측정 모델</th>
-                <th className="py-2.5 pr-4">질문 수</th>
-                <th className="py-2.5 pr-4">감사 완료</th>
-                <th className="py-2.5 pr-4">인용 분석 답변</th>
-                <th className="py-2.5 text-right">원본</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E6D6B8] tabular-nums">
-              {categories.map((cat) => {
-                const auditedCount = cat.questions.filter((q) => Boolean(q.audit)).length;
-                return (
-                  <tr key={cat.key}>
-                    <td className="py-3 pr-4 font-bold text-[#3A2415]">
-                      <a
-                        href={buildCategoryPath(cat.key)}
-                        onClick={(e) =>
-                          handleNavClick(e, buildCategoryPath(cat.key), onNavigate)
-                        }
-                        className="hover:text-[#80603F] hover:underline"
-                      >
-                        {cat.nameKo}
-                      </a>
-                    </td>
-                    <td className="py-3 pr-4 text-[#6B4B2E]">
-                      {cat.matrix.surfaces.length}종
-                    </td>
-                    <td className="py-3 pr-4 text-[#3A2415]">{cat.questionsTotal}개</td>
-                    <td className="py-3 pr-4 text-[#3A2415]">{auditedCount}개</td>
-                    <td className="py-3 pr-4 text-[#3A2415]">{cat.citations.answers}건</td>
-                    <td className="py-3 text-right">
-                      <a
-                        href={genrankCategoryUrl(cat.key)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-bold text-[#3A2415] hover:underline"
-                      >
-                        GenRank ↗
-                      </a>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
       </section>
     </div>
   );

@@ -200,7 +200,7 @@ export function DataStatusBanner({
                   <span className="whitespace-nowrap">{mover.brandName}</span>
                   <span
                     className={`whitespace-nowrap font-bold ${
-                      improved ? 'text-[#3A2415]' : 'text-[#A9311D]'
+                      improved ? 'text-[#4B6F1B]' : 'text-[#A9311D]'
                     }`}
                   >
                     {improved ? `↑${mover.delta}` : `↓${Math.abs(mover.delta)}`}

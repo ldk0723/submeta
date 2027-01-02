@@ -619,6 +619,43 @@ summary::-webkit-details-marker {
   font-size: 23px;
 }
 
+/* 깎여 떨어진 껍질. 어떤 구독에서 얼마가 깎였는지 적혀 있다. */
+.peel-curls {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 6px;
+  pointer-events: none;
+}
+
+.peel-curl {
+  padding: 3px 11px;
+  border: 2px solid #f2d89c;
+  border-radius: 16px 9px 16px 9px;
+  background: #7a4c29;
+  color: #fff6df;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  transform: rotate(-2deg);
+  animation: peelCurlDrop 320ms var(--ease-out) backwards;
+}
+
+.peel-curl:nth-child(even) {
+  border-radius: 9px 16px 9px 16px;
+  transform: rotate(1.5deg);
+}
+
+@keyframes peelCurlDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) rotate(-16deg);
+  }
+}
+
 @keyframes peelStampPop {
   from {
     opacity: 0;
@@ -697,6 +734,7 @@ summary::-webkit-details-marker {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .peel-curl,
   .peel-stamp {
     animation: none;
   }

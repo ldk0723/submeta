@@ -46,7 +46,7 @@ export const CATEGORY_META: Record<
       'https://www.genrank.com/ko-kr/c/software-entertainment-videostreaming',
   },
   music: {
-    label: '영상·음악',
+    label: '음악',
     genrankKey: 'software-entertainment-musicstreaming',
     genrankUrl:
       'https://www.genrank.com/ko-kr/c/software-entertainment-musicstreaming',

@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { getLayerShare } from './peelProgress';
 
 const CX = 204;
 const TOP = 27;
@@ -56,12 +55,6 @@ export function PotatoArt({ pct, layerCount, subscriptionCount }: PotatoArtProps
     p <= 0.01
       ? 'M0 0H420V320H0Z'
       : `M${CX} ${TOP}${arc(u, false)}L420 ${BOTTOM}V${TOP}Z`;
-
-  const curls = Array.from({ length: layerCount }, (_, i) => {
-    if (getLayerShare(pct, i, layerCount) < 1) return '';
-    const x = layerCount > 1 ? Math.round(26 + (i * 292) / (layerCount - 1)) : 172;
-    return `M${x} ${i % 2 ? 314 : 318}c6 -26 46 -28 52 -3c3 18 -25 21 -26 5`;
-  }).join('');
 
   return (
     <svg viewBox="0 0 400 350" aria-hidden="true" className="block h-auto w-full overflow-visible">
@@ -202,20 +195,6 @@ export function PotatoArt({ pct, layerCount, subscriptionCount }: PotatoArtProps
           </g>
         )}
       </g>
-
-      {curls && (
-        <>
-          <path d={curls} fill="none" stroke="#8A5A33" strokeWidth="12" strokeLinecap="round" />
-          <path
-            d={curls}
-            fill="none"
-            stroke="#F2D89C"
-            strokeWidth="5.5"
-            strokeLinecap="round"
-            transform="translate(0 2.5)"
-          />
-        </>
-      )}
     </svg>
   );
 }

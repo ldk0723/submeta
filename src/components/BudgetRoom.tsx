@@ -18,7 +18,7 @@ const BUDGET_PRESETS = [15000, 25000, 35000, 50000];
 const CATEGORY_OPTIONS: Array<{ key: BudgetCategory; label: string }> = [
   { key: 'ai', label: 'AI 어시스턴트' },
   { key: 'ott', label: 'OTT' },
-  { key: 'music', label: '영상·음악' },
+  { key: 'music', label: '음악' },
   { key: 'reading', label: '독서' },
 ];
 

@@ -10,7 +10,7 @@ import {
   type ParsedStatementResult,
 } from '../engine/statementParser';
 import type { OptimizeResult, SwapSuggestion } from '../engine/types';
-import { computePeelView } from './peelProgress';
+import { computePeelView, getLayerShare } from './peelProgress';
 import { PotatoArt } from './PotatoArt';
 
 export interface PotatoPeelBoardProps {
@@ -35,6 +35,8 @@ export interface PotatoPeelBoardProps {
 /** 첫 방문에서 깎을 수 있다는 것을 보여주려고 살짝 깎아 두는 정도 */
 const INTRO_PCT = 30;
 const TAP_DISTANCE_PX = 8;
+/** 떨어진 껍질이 감자를 덮지 않는 개수. 넘치면 마지막 하나로 묶는다. */
+const MAX_PEEL_LABELS = 4;
 
 const won = (value: number) => value.toLocaleString('ko-KR');
 
@@ -75,6 +77,12 @@ export function PotatoPeelBoard({
   const peel = computePeelView(diagnosis.lineItems, savingsView, pct);
   const layerCount =
     peel.layers.length > 0 ? peel.layers.length : savingsView.totalSavingsVsAnchorKrw > 0 ? 1 : 0;
+  // 대안 교체 뒤에는 최초 지출 기준이 고정돼 구독별 금액의 합이 총 절약액과 달라서 적지 않는다.
+  const fallenPeels = savingsView.hasSwapBaseline
+    ? []
+    : peel.layers.filter((_, i) => getLayerShare(pct, i, layerCount) >= 1);
+  const shownPeels = fallenPeels.length > MAX_PEEL_LABELS ? MAX_PEEL_LABELS - 1 : MAX_PEEL_LABELS;
+  const morePeels = fallenPeels.slice(shownPeels);
   const hasSubscriptions = result.selectedBrandIds.length > 0;
   const canPeel = layerCount > 0;
   const isDone = !canPeel || pct >= 100;
@@ -277,6 +285,23 @@ export function PotatoPeelBoard({
               layerCount={layerCount}
               subscriptionCount={result.selectedBrandIds.length}
             />
+            {fallenPeels.length > 0 && (
+              <ul aria-label="깎은 껍질" className="peel-curls">
+                {fallenPeels.slice(0, shownPeels).map((layer) => (
+                  <li key={layer.brandId} className="peel-curl">
+                    {layer.brandName} <b className="tabular-nums">-{won(layer.cutKrw)}원</b>
+                  </li>
+                ))}
+                {morePeels.length > 0 && (
+                  <li className="peel-curl">
+                    그 외 {morePeels.length}개{' '}
+                    <b className="tabular-nums">
+                      -{won(morePeels.reduce((sum, layer) => sum + layer.cutKrw, 0))}원
+                    </b>
+                  </li>
+                )}
+              </ul>
+            )}
             {isDone && hasSubscriptions && (
               <div className="peel-stamp">
                 {!canPeel ? '이미' : savingsView.hasSwapBaseline ? '대안 교체' : '공식 최저가'}

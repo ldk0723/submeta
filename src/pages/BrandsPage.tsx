@@ -20,7 +20,7 @@ const FILTERS: Array<{ key: 'all' | UiCategory; label: string }> = [
   { key: 'all', label: '전체' },
   { key: 'ai', label: 'AI' },
   { key: 'ott', label: 'OTT' },
-  { key: 'music', label: '영상·음악' },
+  { key: 'music', label: '음악' },
   { key: 'reading', label: '독서' },
   { key: 'membership', label: '멤버십' },
 ];

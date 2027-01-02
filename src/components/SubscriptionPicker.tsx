@@ -34,7 +34,7 @@ export interface SubscriptionPickerProps {
 const FILTER_TABS: Array<{ key: 'all' | UiCategory; label: string }> = [
   { key: 'all', label: '전체' },
   { key: 'ott', label: 'OTT' },
-  { key: 'music', label: '영상·음악' },
+  { key: 'music', label: '음악' },
   { key: 'reading', label: '독서' },
   { key: 'ai', label: 'AI' },
   { key: 'membership', label: '멤버십' },

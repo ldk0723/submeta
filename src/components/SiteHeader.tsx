@@ -186,14 +186,7 @@ export function SiteHeader({
         <div className="sitemap-panel overflow-y-auto bg-[#FFFDF7] p-5">
           <div>
             <div className="flex items-center justify-between border-b border-[#E6D6B8] pb-4">
-              <div>
-                <p className="font-mono-label text-[13px] font-bold text-[#80603F]">
-                  전체 메뉴
-                </p>
-                <p className="font-serif-kr mt-0.5 text-lg font-bold text-[#3A2415]">
-                  전체 메뉴
-                </p>
-              </div>
+              <p className="font-serif-kr text-lg font-bold text-[#3A2415]">전체 메뉴</p>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
