@@ -79,7 +79,7 @@ export function RouteAndSwapPanel({
                   <button
                     type="button"
                     onClick={onFillAiRank1}
-                    className="tap-target shrink-0 cursor-pointer rounded-lg bg-[#C43A24] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#A9311D]"
+                    className="tap-target shrink-0 cursor-pointer rounded-xl bg-[#1A5E36] px-4 py-2 text-[13px] font-bold text-[#FFFDF7] transition-colors hover:bg-[#144B2B]"
                   >
                     AI 1위 조합 채우기
                   </button>
@@ -98,43 +98,43 @@ export function RouteAndSwapPanel({
                     key={item.offer.id}
                     className={`gogung-row py-4 transition-all duration-300 first:pt-5 last:pb-1 ${
                       result.chosenOffers.length >= 2
-                        ? '2xl:rounded-xl 2xl:border 2xl:border-[#DCD5C9] 2xl:bg-white 2xl:p-5 2xl:first:pt-5 2xl:last:pb-5'
+                        ? '2xl:rounded-xl 2xl:border 2xl:border-[#D8CCB6] 2xl:bg-white 2xl:p-5 2xl:first:pt-5 2xl:last:pb-5'
                         : ''
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar">
-                          <span className="shrink-0 whitespace-nowrap rounded bg-[#191715] px-2 py-0.5 text-[11px] font-bold text-[#F7F3EC]">
+                          <span className="shrink-0 whitespace-nowrap rounded bg-[#1E150F] px-2 py-0.5 text-xs font-bold text-[#F6F1E3]">
                             {item.offer.hubName}
                           </span>
                           {item.offer.hasAds && (
-                            <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-[#59534B]">
+                            <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#5E5348]">
                               · 광고 포함
                             </span>
                           )}
                           {item.offer.requiresContract && (
-                            <span className="shrink-0 whitespace-nowrap text-[11px] font-bold text-[#9A5200]">
+                            <span className="shrink-0 whitespace-nowrap text-xs font-bold text-[#B8381E]">
                               · 12개월 약정
                             </span>
                           )}
                           {item.offer.requiresAnnual && (
-                            <span className="shrink-0 whitespace-nowrap text-[11px] font-bold text-[#C43A24]">
+                            <span className="shrink-0 whitespace-nowrap text-xs font-bold text-[#B8381E]">
                               · 연간 환산
                             </span>
                           )}
                           {item.offer.expiresAt &&
                             item.daysUntilExpiry !== null &&
                             item.daysUntilExpiry <= 7 && (
-                              <span className="shrink-0 whitespace-nowrap rounded border border-[#E5B0A8] bg-[#FAEAE7] px-1.5 py-0.5 text-[11px] font-extrabold text-[#C43A24] tabular-nums">
+                              <span className="shrink-0 whitespace-nowrap rounded border border-[#E2C2B9] bg-[#FCECE8] px-1.5 py-0.5 text-xs font-extrabold text-[#B8381E] tabular-nums">
                                 D-{item.daysUntilExpiry} 만료 임박
                               </span>
                             )}
                         </div>
-                        <h3 className="mt-1.5 text-base font-extrabold text-[#191715] break-keep">
+                        <h3 className="mt-1.5 text-base font-extrabold text-[#1E150F] break-keep">
                           {item.offer.name}
                         </h3>
-                        <p className="mt-0.5 text-xs text-[#59534B] break-keep">
+                        <p className="mt-0.5 text-[13px] text-[#5E5348] break-keep">
                           포함:{' '}
                           {item.coveredBrands.map((id, idx) => {
                             const href = buildBrandPath(id);
@@ -145,7 +145,7 @@ export function RouteAndSwapPanel({
                                 <a
                                   href={href}
                                   onClick={(e) => handleNavClick(e, href, onNavigate)}
-                                  className="font-semibold text-[#191715] underline decoration-[#DCD5C9] underline-offset-2 hover:text-[#C43A24] hover:decoration-[#C43A24]"
+                                  className="font-semibold text-[#1E150F] underline decoration-[#D8CCB6] underline-offset-2 hover:text-[#1A5E36] hover:decoration-[#1A5E36]"
                                 >
                                   {name}
                                 </a>
@@ -156,22 +156,22 @@ export function RouteAndSwapPanel({
                         </p>
                       </div>
                       <div className="shrink-0 text-right tabular-nums">
-                        <div className="font-display whitespace-nowrap text-xl font-bold text-[#146B4A] sm:text-2xl">
+                        <div className="font-display whitespace-nowrap text-xl font-bold text-[#1A5E36] sm:text-2xl">
                           월 {item.effectivePriceKrw.toLocaleString('ko-KR')}원
                         </div>
                         {item.appliedVipDiscount && (
-                          <div className="whitespace-nowrap text-[11px] font-semibold text-[#C43A24]">
+                          <div className="whitespace-nowrap text-xs font-semibold text-[#1A5E36]">
                             VIP콕 -4,000원
                           </div>
                         )}
                         {item.appliedOwnedDiscountKrw > 0 && (
-                          <div className="whitespace-nowrap text-[11px] font-semibold text-[#146B4A]">
+                          <div className="whitespace-nowrap text-xs font-semibold text-[#1A5E36]">
                             보유 -{item.appliedOwnedDiscountKrw.toLocaleString('ko-KR')}원
                           </div>
                         )}
                       </div>
                     </div>
-                    <div className="mt-2.5 flex flex-nowrap items-center justify-between gap-2 text-xs text-[#59534B]">
+                    <div className="mt-2.5 flex flex-nowrap items-center justify-between gap-2 text-[13px] text-[#5E5348]">
                       <span className="shrink-0 whitespace-nowrap tabular-nums">
                         확인일 {item.offer.checkedAt}
                       </span>
@@ -179,7 +179,7 @@ export function RouteAndSwapPanel({
                         href={item.offer.sourceUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="shrink-0 whitespace-nowrap font-bold text-[#C43A24] underline underline-offset-2 hover:text-[#A9311D]"
+                        className="shrink-0 whitespace-nowrap font-bold text-[#1A5E36] underline underline-offset-2 hover:text-[#144B2B]"
                       >
                         공식 안내 확인 ↗
                       </a>

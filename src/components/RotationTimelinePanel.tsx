@@ -54,49 +54,46 @@ export function RotationTimelinePanel({
 
   return (
     <ScrollRevealSection id="sec-rotation" ariaLabel="04 3개월 구독 로테이션">
-      <div className="gogung-panel rounded-2xl p-5 sm:p-6">
-        <div className="space-y-1 border-b border-[#DCD5C9] pb-4">
+      <div className="space-y-4 text-[#1E150F]">
+        <div className="space-y-1 border-b border-[#E5DAC6] pb-3.5">
           <div className="flex flex-nowrap items-center justify-between gap-2">
-            <p className="font-mono-label shrink-0 whitespace-nowrap text-[10px] font-bold text-[#A9311D]">
-              04 / 3-MONTH ROTATION
-            </p>
-            <span className="shrink-0 whitespace-nowrap rounded-full border border-[#DCD5C9] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#191715] sm:px-3 sm:py-1">
+            <h2 className="font-serif-kr text-xl font-bold tracking-tight text-[#1E150F]">
+              3개월 구독 로테이션 시간표
+            </h2>
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#F6F1E3] px-3 py-0.5 text-xs font-bold text-[#4A2C17]">
               {MODE_LABELS[plan.mode]}
             </span>
           </div>
-          <h2 className="font-serif-kr text-xl font-bold tracking-tight text-[#191715]">
-            3개월 구독 로테이션 시간표
-          </h2>
-          <p className="text-xs leading-relaxed text-[#59534B] break-keep">
+          <p className="text-[13px] leading-relaxed text-[#5E5348] break-keep sm:text-sm">
             {plan.summaryText}
           </p>
         </div>
 
         {/* 3-Month Comparison Strip */}
-        <div className="mt-4 flex flex-col gap-1.5 rounded-xl border border-[#DCD5C9] bg-[#EFECE7] px-3.5 py-2.5 text-xs tabular-nums sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
+        <div className="flex flex-col gap-1.5 rounded-xl border border-[#D8CCB6] bg-[#F6F1E3] px-4 py-3 text-[13px] tabular-nums sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-nowrap items-baseline justify-between gap-2 whitespace-nowrap sm:justify-start sm:gap-2.5">
-            <span className="shrink-0 text-[#59534B]">
+            <span className="shrink-0 text-[#5E5348]">
               동시 유지 3개월{' '}
-              <strong className="text-[#191715]">
+              <strong className="text-[#1E150F]">
                 {plan.simultaneous3MonthKrw.toLocaleString('ko-KR')}원
               </strong>
             </span>
-            <span aria-hidden="true" className="hidden text-[#59534B] sm:inline">
+            <span aria-hidden="true" className="hidden text-[#5E5348] sm:inline">
               →
             </span>
           </div>
           <div className="flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap sm:gap-3">
-            <span className="shrink-0 whitespace-nowrap font-bold text-[#146B4A]">
+            <span className="shrink-0 whitespace-nowrap font-bold text-[#1A5E36]">
               <span aria-hidden="true" className="mr-1 sm:hidden">
                 →
               </span>
               로테이션 3개월{' '}
-              <strong className="font-display text-[15px] sm:text-base">
+              <strong className="font-display text-base">
                 {plan.rotation3MonthKrw.toLocaleString('ko-KR')}원
               </strong>
             </span>
             {plan.extra3MonthSavingsKrw > 0 && (
-              <span className="shrink-0 whitespace-nowrap rounded border border-[#E5B0A8] bg-[#FAEAE7] px-2 py-0.5 text-[11px] font-extrabold text-[#A9311D] sm:px-2.5 sm:py-1 sm:text-xs">
+              <span className="shrink-0 whitespace-nowrap rounded border border-[#A5D1BE] bg-[#E3F1E8] px-2.5 py-0.5 text-xs font-extrabold text-[#1A5E36]">
                 추가 -{plan.extra3MonthSavingsKrw.toLocaleString('ko-KR')}원
               </span>
             )}

@@ -418,6 +418,7 @@ describe('v5.0 SSR-safe core UI components', () => {
       }),
     );
 
+    expect(html).toContain('내 구독료 계산하기');
     expect(html).toContain('구독 감자 깎기 도마');
     expect(html).toContain('69,200');
     expect(html).toContain('54,600');
@@ -427,6 +428,97 @@ describe('v5.0 SSR-safe core UI components', () => {
     expect(html).toContain('입력한 내용에서 구독 브랜드를 찾지 못했습니다.');
     expect(html).toContain('샘플 명세서 바로 올리기');
     expect(html).not.toMatch(EMOJI_PATTERN);
+  });
+
+  it('PotatoPeelBoard and ReceiptSidebar render locked baseline and swap callout when preSwapBaseline is active', () => {
+    const snapshot = loadRealSnapshot();
+    const swappedResult = optimizeBundle(
+      ['gemini', 'netflix', 'spotify', 'millie'],
+      baseConstraints,
+      DEFAULT_CATALOG,
+      snapshot,
+    );
+    const swappedSwaps = findSwapSuggestions(
+      ['gemini', 'netflix', 'spotify', 'millie'],
+      baseConstraints,
+      snapshot,
+      DEFAULT_CATALOG,
+    );
+    const swappedDiagnosis = buildRedPenDiagnosis({
+      result: swappedResult,
+      swaps: swappedSwaps,
+      detectedIosBrandIds: [],
+      snapshot,
+      catalog: DEFAULT_CATALOG,
+      fxRate: 1450,
+    });
+    const baseline = {
+      brandIds: ['chatgpt', 'netflix', 'spotify', 'millie'],
+      originalPaidTotalKrw: 69200,
+      directTotalKrw: 69200,
+      optimalBeforeSwapKrw: 54600,
+      swapsApplied: [
+        {
+          fromBrandName: 'ChatGPT',
+          toBrandName: 'Google Gemini',
+          extraSavingsKrw: Math.max(0, 54600 - swappedResult.optimalTotalKrw),
+        },
+      ],
+    };
+
+    const boardHtml = renderToStaticMarkup(
+      React.createElement(PotatoPeelBoard, {
+        weekStart: snapshot.weekStart,
+        methodologyVersion: snapshot.methodologyVersion,
+        diagnosis: swappedDiagnosis,
+        result: swappedResult,
+        swaps: swappedSwaps,
+        preSwapBaseline: baseline,
+        onApplyStatementText: () => ({
+          items: [],
+          brandIds: [],
+          detectedIosBrandIds: [],
+          pastedAmountsByBrand: {},
+          unrecognizedLines: [],
+          totalDetectedKrw: 0,
+        }),
+        lastParseResult: null,
+        onApplySwap: () => {},
+        onUndoSwap: () => {},
+        canUndoSwap: true,
+        detectedIosBrandIds: [],
+        onToggleIosBrand: () => {},
+        onResetToConsensus: () => {},
+      }),
+    );
+    expect(boardHtml).toContain('최초 지출 기준 (고정)');
+    expect(boardHtml).toContain('69,200');
+    expect(boardHtml).toContain('대안 교체 반영');
+    expect(boardHtml).toContain('ChatGPT → Google Gemini');
+    expect(boardHtml).toContain(
+      swappedDiagnosis.originalPaidTotalKrw.toLocaleString('ko-KR'),
+    );
+
+    const receiptHtml = renderToStaticMarkup(
+      React.createElement(ReceiptSidebar, {
+        result: swappedResult,
+        constraints: baseConstraints,
+        weekStart: snapshot.weekStart,
+        methodologyVersion: snapshot.methodologyVersion,
+        fxRate: 1450,
+        checkedSteps: {},
+        onToggleStep: () => {},
+        onSaveCombo: () => {},
+        onCopyLink: () => {},
+        actionMessage: null,
+        diagnosis: swappedDiagnosis,
+        preSwapBaseline: baseline,
+      }),
+    );
+    expect(receiptHtml).toContain('최초 지출 기준 (고정)');
+    expect(receiptHtml).toContain('69,200');
+    expect(receiptHtml).toContain('대안 교체 후 정가');
+    expect(receiptHtml).toContain('대안 교체 절감');
   });
 
   it('AiPotatoScale and WeeklySproutAlert render GenRank audit headline, explicit links, and DataStatusBanner empty status', () => {

@@ -82,6 +82,7 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
     expect(html).toContain('2026-12-27');
     expect(html).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
     expect(html).toContain('월말 카드 명세서');
+    expect(html).toContain('내 구독료 계산하기');
     expect(html).toContain('도마에 올려 깎기');
     expect(html).toContain('id="potato-board"');
     expect(html).toContain('id="sec-ai-scale"');
@@ -101,6 +102,12 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
     expect(html).toContain('/tools/budget');
     expect(html).toContain('/tools/benefits');
     expect(html).toContain('/tools/split');
+    expect(html.indexOf('id="potato-board"')).toBeLessThan(
+      html.indexOf('id="diagnostic-workspace"'),
+    );
+    expect(html.indexOf('id="diagnostic-workspace"')).toBeLessThan(
+      html.indexOf('id="sec-ai-scale"'),
+    );
     expect(html.indexOf('id="diagnostic-workspace"')).toBeLessThan(
       html.indexOf('id="cross-discoveries"'),
     );

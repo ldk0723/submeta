@@ -77,14 +77,12 @@ export function AiPotatoScale({
     <section
       id="sec-ai-scale"
       aria-labelledby="ai-scale-heading"
-      className="scroll-mt-20 space-y-4 rounded-2xl border border-[#D8CCB6] bg-[#FFFDF7] p-4 text-[#1F1A16] sm:p-6"
+      className="scroll-mt-20 space-y-4 text-[#1E150F]"
     >
       {/* Top News-Worthy GenRank Audit Headline */}
       <div className="rounded-xl border border-[#E2C2B9] bg-[#FCECE8] p-4 text-[#4A2016]">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
-          <span className="font-mono-label text-[#B83B22]">
-            GENRANK AUDIT · 6-MODEL SCALE
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+          <span className="text-[#B8381E]">6모델 응답 감사</span>
           <span className="tabular-nums text-[#5E5348]">
             측정 주: {weekStart} (GenRank v{methodologyVersion})
           </span>
@@ -92,14 +90,14 @@ export function AiPotatoScale({
 
         <h2
           id="ai-scale-heading"
-          className="font-serif-kr mt-1.5 text-lg font-bold leading-snug text-[#1F1A16] break-keep sm:text-xl"
+          className="font-serif-kr mt-1.5 text-lg font-bold leading-snug text-[#1E150F] break-keep sm:text-xl"
         >
           한국 AI 6모델 응답 {totalResp}건 중 {missedOfficialPct}%({missedOfficialCount}건)가
           공식 결합을 누락했고, {missedInAppPct}%({missedInAppCount}건)가 인앱 통행세를
           경고하지 않았습니다
         </h2>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
           <p className="font-semibold text-[#5E5348] tabular-nums break-keep">
             멤버십 상위 25위 내 통신사 공식 허브{' '}
             <strong className="text-[#1F1A16]">
@@ -238,10 +236,10 @@ export function AiPotatoScale({
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[#5E5348] tabular-nums">
-                    <span className="font-semibold text-[#1F1A16]">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#5E5348] tabular-nums">
+                    <span className="font-semibold text-[#1E150F]">
                       {profile.directTotalKrw.toLocaleString('ko-KR')}원 →{' '}
-                      <strong className="text-[#235D3A]">
+                      <strong className="text-[#1A5E36]">
                         {profile.afterSwapTotalKrw.toLocaleString('ko-KR')}원
                       </strong>
                     </span>
@@ -254,7 +252,7 @@ export function AiPotatoScale({
                           onClick={(e) =>
                             handleNavClick(e, buildBrandPath(pick.brandId), onNavigate)
                           }
-                          className="font-semibold text-[#1F1A16] hover:text-[#7A4B2A] hover:underline"
+                          className="font-semibold text-[#1E150F] hover:text-[#7A4B2A] hover:underline"
                         >
                           {pick.brandName}
                         </a>
@@ -262,7 +260,7 @@ export function AiPotatoScale({
                           href={genrankEntityUrl(pick.genrankSlug)}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[10.5px] font-bold text-[#235D3A] hover:underline"
+                          className="text-xs font-bold text-[#1A5E36] hover:underline"
                         >
                           GenRank ↗
                         </a>
@@ -275,9 +273,9 @@ export function AiPotatoScale({
                 <button
                   type="button"
                   onClick={() => onSelectModelPotato(profile)}
-                  className={`tap-target peel-press shrink-0 cursor-pointer whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-bold ${
+                  className={`tap-target peel-press shrink-0 cursor-pointer whitespace-nowrap rounded-xl border px-3.5 py-2 text-[13px] font-bold ${
                     isSelected
-                      ? 'border-[#235D3A] bg-[#235D3A] text-[#FFFDF7]'
+                      ? 'border-[#1A5E36] bg-[#1A5E36] text-[#FFFDF7]'
                       : 'border-[#7A4B2A] bg-[#FFFDF7] text-[#4A2C17] hover:bg-[#F3E5D5]'
                   }`}
                 >

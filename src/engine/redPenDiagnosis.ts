@@ -48,6 +48,72 @@ export interface RedPenDiagnosis {
   persona: PersonaStamp;
 }
 
+export interface AppliedSwapRecord {
+  fromBrandName: string;
+  toBrandName: string;
+  extraSavingsKrw: number;
+}
+
+export interface SwapBaselineSnapshot {
+  brandIds: string[];
+  originalPaidTotalKrw: number;
+  directTotalKrw: number;
+  optimalBeforeSwapKrw: number;
+  swapsApplied: AppliedSwapRecord[];
+}
+
+export interface LockedSavingsView {
+  hasSwapBaseline: boolean;
+  anchorOriginalKrw: number;
+  currentDirectKrw: number;
+  currentOptimalKrw: number;
+  totalSavingsVsAnchorKrw: number;
+  annualSavingsVsAnchorKrw: number;
+  swapExtraSavingsKrw: number;
+  baselineShiftKrw: number;
+  swapsApplied: AppliedSwapRecord[];
+}
+
+export function computeLockedSavingsView(
+  diagnosis: RedPenDiagnosis,
+  result: OptimizeResult,
+  baseline: SwapBaselineSnapshot | null | undefined,
+): LockedSavingsView {
+  if (!baseline) {
+    return {
+      hasSwapBaseline: false,
+      anchorOriginalKrw: diagnosis.originalPaidTotalKrw,
+      currentDirectKrw: diagnosis.originalPaidTotalKrw,
+      currentOptimalKrw: diagnosis.optimalTotalKrw,
+      totalSavingsVsAnchorKrw: diagnosis.totalHeadlineCutKrw,
+      annualSavingsVsAnchorKrw: diagnosis.totalHeadlineCutKrw * 12,
+      swapExtraSavingsKrw: 0,
+      baselineShiftKrw: 0,
+      swapsApplied: [],
+    };
+  }
+
+  const totalSavingsVsAnchorKrw = Math.max(
+    0,
+    baseline.originalPaidTotalKrw - result.optimalTotalKrw,
+  );
+  return {
+    hasSwapBaseline: true,
+    anchorOriginalKrw: baseline.originalPaidTotalKrw,
+    currentDirectKrw: diagnosis.originalPaidTotalKrw,
+    currentOptimalKrw: result.optimalTotalKrw,
+    totalSavingsVsAnchorKrw,
+    annualSavingsVsAnchorKrw: totalSavingsVsAnchorKrw * 12,
+    swapExtraSavingsKrw: Math.max(
+      0,
+      baseline.optimalBeforeSwapKrw - result.optimalTotalKrw,
+    ),
+    baselineShiftKrw:
+      baseline.originalPaidTotalKrw - diagnosis.originalPaidTotalKrw,
+    swapsApplied: baseline.swapsApplied,
+  };
+}
+
 function allocateOptimalByBrand(
   result: OptimizeResult,
   fxRate: number,

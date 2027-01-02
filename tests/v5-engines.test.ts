@@ -9,7 +9,11 @@ import { calcDynamicKrw, DEFAULT_CATALOG } from '../src/engine/catalog';
 import { generateRotationIcs, generateWeeklyCheckIcs } from '../src/engine/ics';
 import { optimizeBundle } from '../src/engine/optimizer';
 import { generateReceiptSvg } from '../src/engine/receipt';
-import { buildRedPenDiagnosis } from '../src/engine/redPenDiagnosis';
+import {
+  buildRedPenDiagnosis,
+  computeLockedSavingsView,
+  type SwapBaselineSnapshot,
+} from '../src/engine/redPenDiagnosis';
 import { buildRotationPlan } from '../src/engine/rotation';
 import { parseShareQuery, serializeShareQuery } from '../src/engine/shareState';
 import {
@@ -436,5 +440,67 @@ describe('Task 2: rotation, multi-event ICS, cross-data discoveries, weekly impa
     expect(ics).toContain('DTSTART;VALUE=DATE:20270104');
     expect(ics).toContain('Spotify #2→#1');
     expect(ics).toContain('END:VCALENDAR');
+  });
+
+  it('locks initial 69,200 baseline and exposes direct shift when swapping ChatGPT to Google Gemini', () => {
+    const snapshot = loadRealSnapshot();
+    const beforeBrands = ['chatgpt', 'netflix', 'spotify', 'millie'];
+    const beforeResult = optimizeBundle(beforeBrands, baseConstraints, DEFAULT_CATALOG, snapshot);
+    const beforeSwaps = findSwapSuggestions(beforeBrands, baseConstraints, snapshot, DEFAULT_CATALOG);
+    const beforeDiagnosis = buildRedPenDiagnosis({
+      result: beforeResult,
+      swaps: beforeSwaps,
+      detectedIosBrandIds: [],
+      snapshot,
+      catalog: DEFAULT_CATALOG,
+      fxRate: 1450,
+    });
+
+    const topSwap = beforeSwaps[0];
+    expect(topSwap).toBeDefined();
+
+    const baseline: SwapBaselineSnapshot = {
+      brandIds: beforeBrands,
+      originalPaidTotalKrw: beforeDiagnosis.originalPaidTotalKrw,
+      directTotalKrw: beforeResult.directTotalKrw,
+      optimalBeforeSwapKrw: beforeResult.optimalTotalKrw,
+      swapsApplied: [
+        {
+          fromBrandName: topSwap.fromBrandName,
+          toBrandName: topSwap.toBrandName,
+          extraSavingsKrw: topSwap.extraSavingsKrw,
+        },
+      ],
+    };
+
+    const afterResult = optimizeBundle(
+      topSwap.nextBrandIds,
+      baseConstraints,
+      DEFAULT_CATALOG,
+      snapshot,
+    );
+    const afterSwaps = findSwapSuggestions(
+      topSwap.nextBrandIds,
+      baseConstraints,
+      snapshot,
+      DEFAULT_CATALOG,
+    );
+    const afterDiagnosis = buildRedPenDiagnosis({
+      result: afterResult,
+      swaps: afterSwaps,
+      detectedIosBrandIds: [],
+      snapshot,
+      catalog: DEFAULT_CATALOG,
+      fxRate: 1450,
+    });
+
+    const view = computeLockedSavingsView(afterDiagnosis, afterResult, baseline);
+    expect(view.hasSwapBaseline).toBe(true);
+    expect(view.anchorOriginalKrw).toBe(69200);
+    expect(view.currentDirectKrw).toBe(afterDiagnosis.originalPaidTotalKrw);
+    expect(view.baselineShiftKrw).toBe(69200 - afterDiagnosis.originalPaidTotalKrw);
+    expect(view.totalSavingsVsAnchorKrw).toBe(69200 - afterResult.optimalTotalKrw);
+    expect(view.annualSavingsVsAnchorKrw).toBe(view.totalSavingsVsAnchorKrw * 12);
+    expect(view.swapExtraSavingsKrw).toBeGreaterThan(0);
   });
 });

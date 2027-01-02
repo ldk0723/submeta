@@ -2,6 +2,7 @@ import type { MouseEvent } from 'react';
 import { AiPotatoScale } from '../components/AiPotatoScale';
 import { CrossDataDiscoveries } from '../components/CrossDataDiscoveries';
 import { DataStatusBanner, type FetchStatus } from '../components/DataStatusBanner';
+import { EvidenceDisclosure } from '../components/EvidenceDisclosure';
 import { PotatoPeelBoard } from '../components/PotatoPeelBoard';
 import { ReceiptSidebar } from '../components/ReceiptSidebar';
 import { RotationTimelinePanel } from '../components/RotationTimelinePanel';
@@ -14,7 +15,11 @@ import type {
   WeeklyMover,
   WeeklyReceiptImpact,
 } from '../engine/aiTax';
-import type { RedPenDiagnosis } from '../engine/redPenDiagnosis';
+import {
+  computeLockedSavingsView,
+  type RedPenDiagnosis,
+  type SwapBaselineSnapshot,
+} from '../engine/redPenDiagnosis';
 import type { RotationPlan } from '../engine/rotation';
 import type { ParsedStatementResult } from '../engine/statementParser';
 import type {
@@ -74,6 +79,7 @@ export interface HomePageProps {
   swaps: SwapSuggestion[];
   onApplySwap: (swap: SwapSuggestion) => void;
   swapAppliedBanner: string | null;
+  preSwapBaseline: SwapBaselineSnapshot | null;
   onUndoSwap: (() => void) | null;
   checkedSteps: Record<string, boolean>;
   onToggleStep: (stepKey: string) => void;
@@ -161,6 +167,7 @@ export function HomePage({
   swaps,
   onApplySwap,
   swapAppliedBanner,
+  preSwapBaseline,
   onUndoSwap,
   checkedSteps,
   onToggleStep,
@@ -177,6 +184,12 @@ export function HomePage({
       ? aiModelProfiles.find((p) => p.id === activeModelId)?.label ?? null
       : null;
 
+  const savingsView = computeLockedSavingsView(
+    diagnosis,
+    result,
+    preSwapBaseline,
+  );
+
   const sampleQuestions = categoryList
     .flatMap((cat) => cat.questions.slice(0, 1))
     .slice(0, 4);
@@ -185,8 +198,25 @@ export function HomePage({
     catalog.brands.find((b) => b.id === id),
   ).filter((b): b is NonNullable<typeof b> => Boolean(b));
 
+  const missedOfficialPct = Math.max(
+    0,
+    100 - snapshot.globalAudit.officialRouteRatePct,
+  );
+  const topMoversSummary = movers
+    .slice(0, 2)
+    .map((m) => `${m.brandName} ${m.delta > 0 ? `↑${m.delta}` : `↓${Math.abs(m.delta)}`}`)
+    .join(' · ');
+  const topCliffPct = Math.max(
+    0,
+    ...crossDiscoveries.coMentionBundleCliffs.map((c) => c.savingsPct),
+  );
+  const topRatio = Math.max(
+    0,
+    ...crossDiscoveries.rankPriceInversions.map((i) => i.ratio),
+  );
+
   return (
-    <div className="space-y-4 pb-24 lg:space-y-7 lg:pb-0">
+    <div className="space-y-4 pb-24 lg:space-y-6 lg:pb-0">
       <DataStatusBanner
         status={fetchStatus}
         errorMessage={fetchError}
@@ -205,6 +235,7 @@ export function HomePage({
         diagnosis={diagnosis}
         result={result}
         swaps={swaps}
+        preSwapBaseline={preSwapBaseline}
         onApplyStatementText={onApplyStatementText}
         lastParseResult={lastParseResult}
         onApplySwap={onApplySwap}
@@ -223,55 +254,31 @@ export function HomePage({
       >
         <a
           href="#potato-board"
-          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#7A4B2A] bg-[#7A4B2A] px-3.5 py-1.5 text-xs font-bold text-[#FFFDF7]"
+          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#4A2C17] bg-[#4A2C17] px-3.5 text-[13px] font-bold text-[#FFFDF7]"
         >
-          도마·깎기
+          계산·도마
         </a>
         <a
-          href="#sec-ai-scale"
-          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 py-1.5 text-xs font-bold text-[#1F1A16]"
+          href="#diagnostic-workspace"
+          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#1E150F]"
         >
-          AI 감자 저울
+          구독·조건
         </a>
         <a
           href="#receipt-panel"
-          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 py-1.5 text-xs font-bold text-[#1F1A16]"
+          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#1E150F]"
         >
-          알감자 영수증
+          절약 영수증
         </a>
         <a
-          href="#sec-weekly-sprout"
-          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 py-1.5 text-xs font-bold text-[#1F1A16]"
+          href="#evidence-section"
+          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#1E150F]"
         >
-          주간 싹·발견
+          상세 근거
         </a>
       </nav>
 
-      {/* Hero Data Story: GenRank 6-Model Potato Weight Scale & 60-Response Audit */}
-      <AiPotatoScale
-        profiles={aiModelProfiles}
-        globalAudit={snapshot.globalAudit}
-        sampleQuestionSlug={sampleQuestion}
-        weekStart={snapshot.weekStart}
-        methodologyVersion={snapshot.methodologyVersion}
-        activeModelId={activeModelId}
-        onSelectModelPotato={onSelectModelPotato}
-        onNavigate={onNavigate}
-      />
-
-      {/* Weekly Return Trigger */}
-      <WeeklySproutAlert
-        movers={movers}
-        weeklyImpact={weeklyImpact}
-        rankChangeNotice={rankChangeNotice}
-        weekStart={snapshot.weekStart}
-        methodologyVersion={snapshot.methodologyVersion}
-        selectedBrandIds={selectedBrandIds}
-        onAddOrFocusBrand={onToggleBrand}
-        onNavigate={onNavigate}
-      />
-
-      {/* 2-Column Diagnostic Workspace with Desktop Sticky Receipt Sidebar */}
+      {/* Core Flow First: 구독 선택 → 조건 설정 → 절약 결과·영수증 */}
       <div
         id="diagnostic-workspace"
         className="scroll-mt-20 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-start lg:gap-7"
@@ -304,15 +311,6 @@ export function HomePage({
             onFillAiRank1={onFillAiRank1}
             onNavigate={onNavigate}
           />
-
-          <RotationTimelinePanel
-            plan={rotationPlan}
-            billingDay={billingDay}
-            onBillingDayChange={onBillingDayChange}
-            weekStart={snapshot.weekStart}
-            methodologyVersion={snapshot.methodologyVersion}
-            onFillAiRank1={onFillAiRank1}
-          />
         </div>
 
         <aside
@@ -336,124 +334,199 @@ export function HomePage({
             onApplyPreset={onApplyDefaultPreset}
             onNavigate={onNavigate}
             diagnosis={diagnosis}
+            preSwapBaseline={preSwapBaseline}
             detectedIosBrandIds={detectedIosBrandIds}
             onToggleIosBrand={onToggleIosBrand}
           />
         </aside>
       </div>
 
-      {/* Cross-Data 3 Findings */}
-      <div id="cross-discoveries" data-proof="true" className="scroll-mt-20">
-        <CrossDataDiscoveries
-          discoveries={crossDiscoveries}
-          weekStart={snapshot.weekStart}
-          methodologyVersion={snapshot.methodologyVersion}
-          onApplyPair={onApplyPair}
-          onNavigate={onNavigate}
-        />
-      </div>
-
-      {/* SEO Directory Index: Categories, Individual Brands, Sample Questions & Tools */}
+      {/* Folded Evidence & Analysis Disclosures (Zero data deleted, 100% SSR HTML intact) */}
       <section
-        aria-labelledby="directory-index-heading"
-        className="space-y-4 rounded-2xl border border-[#D8CCB6] bg-[#FFFDF7] p-5 text-[#1F1A16]"
+        id="evidence-section"
+        aria-label="상세 근거 및 추가 분석"
+        className="scroll-mt-20 space-y-3"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8CCB6] pb-3">
-          <h2
-            id="directory-index-heading"
-            className="font-serif-kr text-lg font-bold tracking-tight text-[#1F1A16]"
+        <h2 className="font-serif-kr px-0.5 text-lg font-extrabold tracking-tight text-[#1E150F] sm:text-xl">
+          자세한 근거와 추가 분석
+        </h2>
+
+        <EvidenceDisclosure
+          eyebrow="ROTATION"
+          title="3개월 구독 로테이션 (.ics)"
+          summaryLine={`${rotationPlan.simultaneous3MonthKrw.toLocaleString('ko-KR')}원 → ${rotationPlan.rotation3MonthKrw.toLocaleString('ko-KR')}원`}
+          badgeText={
+            rotationPlan.extra3MonthSavingsKrw > 0
+              ? `-${rotationPlan.extra3MonthSavingsKrw.toLocaleString('ko-KR')}원`
+              : '유지'
+          }
+          badgeTone={rotationPlan.extra3MonthSavingsKrw > 0 ? 'green' : 'neutral'}
+        >
+          <RotationTimelinePanel
+            plan={rotationPlan}
+            billingDay={billingDay}
+            onBillingDayChange={onBillingDayChange}
+            weekStart={snapshot.weekStart}
+            methodologyVersion={snapshot.methodologyVersion}
+            onFillAiRank1={onFillAiRank1}
+          />
+        </EvidenceDisclosure>
+
+        <EvidenceDisclosure
+          eyebrow="AUDIT"
+          title="AI 6모델 감자 무게 비교"
+          summaryLine={`${snapshot.globalAudit.totalAuditedResponses}건 응답 감사`}
+          badgeText={`결합 누락 ${missedOfficialPct}%`}
+          badgeTone="red"
+        >
+          <AiPotatoScale
+            profiles={aiModelProfiles}
+            globalAudit={snapshot.globalAudit}
+            sampleQuestionSlug={sampleQuestion}
+            weekStart={snapshot.weekStart}
+            methodologyVersion={snapshot.methodologyVersion}
+            activeModelId={activeModelId}
+            onSelectModelPotato={onSelectModelPotato}
+            onNavigate={onNavigate}
+          />
+        </EvidenceDisclosure>
+
+        <EvidenceDisclosure
+          eyebrow="WEEKLY"
+          title="주간 순위 변동 · 알림"
+          summaryLine={topMoversSummary || `측정 주 ${snapshot.weekStart}`}
+          badgeText={`변동 ${movers.length}건`}
+          badgeTone="neutral"
+        >
+          <WeeklySproutAlert
+            movers={movers}
+            weeklyImpact={weeklyImpact}
+            rankChangeNotice={rankChangeNotice}
+            weekStart={snapshot.weekStart}
+            methodologyVersion={snapshot.methodologyVersion}
+            selectedBrandIds={selectedBrandIds}
+            onAddOrFocusBrand={onToggleBrand}
+            onNavigate={onNavigate}
+          />
+        </EvidenceDisclosure>
+
+        <div id="cross-discoveries" data-proof="true" className="scroll-mt-20">
+          <EvidenceDisclosure
+            eyebrow="FINDINGS"
+            title="교차 데이터 3대 발견"
+            summaryLine={`결합 절벽 · 실체감가 최대 ${topRatio}배 역전`}
+            badgeText={`최대 -${topCliffPct}%`}
+            badgeTone="green"
           >
-            분야·브랜드·질문별 개별 페이지 색인
-          </h2>
-          <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap text-xs font-bold">
-            <a
-              href="/categories"
-              onClick={(e) => handleNavClick(e, '/categories', onNavigate)}
-              className="shrink-0 whitespace-nowrap text-[#235D3A] hover:underline"
-            >
-              분야 {categoryList.length}개 →
-            </a>
-            <a
-              href="/brands"
-              onClick={(e) => handleNavClick(e, '/brands', onNavigate)}
-              className="shrink-0 whitespace-nowrap text-[#235D3A] hover:underline"
-            >
-              브랜드 {catalog.brands.length}종 →
-            </a>
-            <a
-              href="/questions"
-              onClick={(e) => handleNavClick(e, '/questions', onNavigate)}
-              className="shrink-0 whitespace-nowrap text-[#235D3A] hover:underline"
-            >
-              질문·근거 {snapshot.totalQuestions}개 →
-            </a>
+            <CrossDataDiscoveries
+              discoveries={crossDiscoveries}
+              weekStart={snapshot.weekStart}
+              methodologyVersion={snapshot.methodologyVersion}
+              onApplyPair={onApplyPair}
+              onNavigate={onNavigate}
+            />
+          </EvidenceDisclosure>
+        </div>
+
+        <EvidenceDisclosure
+          titleId="directory-index-heading"
+          eyebrow="INDEX"
+          title="분야·브랜드·질문 색인"
+          summaryLine={`분야 ${categoryList.length} · 브랜드 ${catalog.brands.length} · 질문 ${snapshot.totalQuestions}`}
+        >
+          <div className="space-y-4 text-[#1E150F]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DAC6] pb-3">
+              <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap text-[13px] font-bold">
+                <a
+                  href="/categories"
+                  onClick={(e) => handleNavClick(e, '/categories', onNavigate)}
+                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap text-[#1A5E36] hover:underline"
+                >
+                  분야 {categoryList.length}개 →
+                </a>
+                <a
+                  href="/brands"
+                  onClick={(e) => handleNavClick(e, '/brands', onNavigate)}
+                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap text-[#1A5E36] hover:underline"
+                >
+                  브랜드 {catalog.brands.length}종 →
+                </a>
+                <a
+                  href="/questions"
+                  onClick={(e) => handleNavClick(e, '/questions', onNavigate)}
+                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap text-[#1A5E36] hover:underline"
+                >
+                  질문·근거 {snapshot.totalQuestions}개 →
+                </a>
+              </div>
+            </div>
+
+            <div className="flex min-w-0 max-w-full flex-nowrap gap-2 overflow-x-auto no-scrollbar sm:flex-wrap">
+              {categoryList.map((cat) => {
+                const href = buildCategoryPath(cat.key);
+                return (
+                  <a
+                    key={cat.key}
+                    href={href}
+                    onClick={(e) => handleNavClick(e, href, onNavigate)}
+                    className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#D8CCB6] bg-[#F6F1E3] px-3.5 text-[13px] font-bold text-[#1E150F] hover:border-[#7A4B2A]"
+                  >
+                    {cat.nameKo}
+                  </a>
+                );
+              })}
+              {featuredBrands.map((brand) => {
+                const href = buildBrandPath(brand.id);
+                return (
+                  <a
+                    key={brand.id}
+                    href={href}
+                    onClick={(e) => handleNavClick(e, href, onNavigate)}
+                    className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 text-[13px] font-semibold text-[#1E150F] hover:border-[#7A4B2A]"
+                  >
+                    {brand.name}
+                  </a>
+                );
+              })}
+            </div>
+
+            {sampleQuestions.length > 0 && (
+              <div className="flex flex-wrap gap-2 text-[13px]">
+                {sampleQuestions.map((q) => (
+                  <a
+                    key={q.slug}
+                    href={buildQuestionPath(q.slug)}
+                    onClick={(e) => handleNavClick(e, buildQuestionPath(q.slug), onNavigate)}
+                    className="tap-target inline-flex items-center rounded-lg border border-[#D8CCB6] bg-[#F6F1E3]/60 px-3 py-2 font-semibold text-[#5E5348] hover:border-[#7A4B2A] hover:text-[#1E150F]"
+                  >
+                    Q. {q.text}
+                  </a>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2 border-t border-[#E5DAC6] pt-3">
+              {TOOL_LINKS.map((tool) => (
+                <a
+                  key={tool.href}
+                  href={tool.href}
+                  onClick={(e) => handleNavClick(e, tool.href, onNavigate)}
+                  className="tap-target peel-press inline-flex min-w-[180px] flex-1 items-center justify-between gap-2 rounded-xl border border-[#D8CCB6] bg-[#FFFDF7] px-4 py-3 text-[13px] hover:border-[#7A4B2A]"
+                >
+                  <span>
+                    <strong className="block font-bold text-[#1E150F]">
+                      {tool.title}
+                    </strong>
+                    <span className="text-[13px] text-[#5E5348]">{tool.desc}</span>
+                  </span>
+                  <span aria-hidden="true" className="font-bold text-[#7A4B2A]">
+                    →
+                  </span>
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
-
-        <div className="flex min-w-0 max-w-full flex-nowrap gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap sm:gap-2">
-          {categoryList.map((cat) => {
-            const href = buildCategoryPath(cat.key);
-            return (
-              <a
-                key={cat.key}
-                href={href}
-                onClick={(e) => handleNavClick(e, href, onNavigate)}
-                className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#D8CCB6] bg-[#F6F1E3] px-3 py-1.5 text-xs font-bold text-[#1F1A16] hover:border-[#7A4B2A]"
-              >
-                {cat.nameKo}
-              </a>
-            );
-          })}
-          {featuredBrands.map((brand) => {
-            const href = buildBrandPath(brand.id);
-            return (
-              <a
-                key={brand.id}
-                href={href}
-                onClick={(e) => handleNavClick(e, href, onNavigate)}
-                className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#D8CCB6] bg-[#FFFDF7] px-3 py-1.5 text-xs font-semibold text-[#1F1A16] hover:border-[#7A4B2A]"
-              >
-                {brand.name}
-              </a>
-            );
-          })}
-        </div>
-
-        {sampleQuestions.length > 0 && (
-          <div className="flex flex-wrap gap-2 text-xs">
-            {sampleQuestions.map((q) => (
-              <a
-                key={q.slug}
-                href={buildQuestionPath(q.slug)}
-                onClick={(e) => handleNavClick(e, buildQuestionPath(q.slug), onNavigate)}
-                className="rounded-lg border border-[#D8CCB6] bg-[#F6F1E3]/60 px-2.5 py-1.5 font-semibold text-[#5E5348] hover:border-[#7A4B2A] hover:text-[#1F1A16]"
-              >
-                Q. {q.text}
-              </a>
-            ))}
-          </div>
-        )}
-
-        <div className="flex flex-wrap gap-2 border-t border-[#D8CCB6] pt-3">
-          {TOOL_LINKS.map((tool) => (
-            <a
-              key={tool.href}
-              href={tool.href}
-              onClick={(e) => handleNavClick(e, tool.href, onNavigate)}
-              className="tap-target peel-press inline-flex flex-1 min-w-[180px] items-center justify-between gap-2 rounded-xl border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 py-2.5 text-xs hover:border-[#7A4B2A]"
-            >
-              <span>
-                <strong className="block font-bold text-[#1F1A16]">
-                  {tool.title}
-                </strong>
-                <span className="text-[11px] text-[#5E5348]">{tool.desc}</span>
-              </span>
-              <span aria-hidden="true" className="font-bold text-[#7A4B2A]">
-                →
-              </span>
-            </a>
-          ))}
-        </div>
+        </EvidenceDisclosure>
       </section>
 
       {/* Mobile Sticky Bottom Summary Bar */}
@@ -464,23 +537,25 @@ export function HomePage({
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
           <div className="min-w-0 flex-1 tabular-nums">
-            <p className="truncate whitespace-nowrap text-[11px] font-bold text-[#5E5348]">
-              {diagnosis.persona.title}
+            <p className="truncate whitespace-nowrap text-xs font-bold text-[#5E5348]">
+              {savingsView.hasSwapBaseline
+                ? `최초 ${savingsView.anchorOriginalKrw.toLocaleString('ko-KR')}원 기준`
+                : diagnosis.persona.title}
             </p>
             <div className="flex flex-nowrap items-baseline gap-x-2 whitespace-nowrap">
-              <span className="font-display shrink-0 whitespace-nowrap text-lg font-bold text-[#235D3A]">
-                월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
+              <span className="font-display shrink-0 whitespace-nowrap text-lg font-bold text-[#1A5E36]">
+                월 {savingsView.currentOptimalKrw.toLocaleString('ko-KR')}원
               </span>
-              {diagnosis.totalHeadlineCutKrw > 0 && (
-                <span className="shrink-0 whitespace-nowrap text-xs font-extrabold text-[#B83B22]">
-                  -{diagnosis.totalHeadlineCutKrw.toLocaleString('ko-KR')}원
+              {savingsView.totalSavingsVsAnchorKrw > 0 && (
+                <span className="shrink-0 whitespace-nowrap text-[13px] font-extrabold text-[#1A5E36]">
+                  -{savingsView.totalSavingsVsAnchorKrw.toLocaleString('ko-KR')}원
                 </span>
               )}
             </div>
           </div>
           <a
             href="#receipt-panel"
-            className="tap-target peel-press inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#7A4B2A] px-4 py-2 text-xs font-bold text-[#FFFDF7] hover:bg-[#4A2C17]"
+            className="tap-target peel-press inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#1A5E36] px-4 text-[13px] font-bold text-[#FFFDF7] hover:bg-[#144B2B]"
           >
             영수증 보기 ↑
           </a>

@@ -11,7 +11,10 @@ import {
 } from './engine/aiTax';
 import { computeFlexibilityScores } from './engine/flexibility';
 import { optimizeBundle } from './engine/optimizer';
-import { buildRedPenDiagnosis } from './engine/redPenDiagnosis';
+import {
+  buildRedPenDiagnosis,
+  type SwapBaselineSnapshot,
+} from './engine/redPenDiagnosis';
 import { buildRotationPlan } from './engine/rotation';
 import { parseShareQuery, serializeShareQuery } from './engine/shareState';
 import {
@@ -184,7 +187,8 @@ export default function App({ initialState }: AppProps) {
   const [activeModelId, setActiveModelId] = useState<string | null>('consensus');
   const [pickerFilter, setPickerFilter] = useState<'all' | UiCategory>('all');
   const [swapAppliedBanner, setSwapAppliedBanner] = useState<string | null>(null);
-  const [preSwapBrands, setPreSwapBrands] = useState<string[] | null>(null);
+  const [preSwapBaseline, setPreSwapBaseline] =
+    useState<SwapBaselineSnapshot | null>(null);
 
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
   const [ownedCardIds, setOwnedCardIds] = useState<string[]>([]);
@@ -317,7 +321,7 @@ export default function App({ initialState }: AppProps) {
           setConstraints({ ...DEFAULT_BASE_CONSTRAINTS });
           setActivePresetId(null);
           setSwapAppliedBanner(null);
-          setPreSwapBrands(null);
+          setPreSwapBaseline(null);
         }
       }
     };
@@ -520,7 +524,7 @@ export default function App({ initialState }: AppProps) {
       setPastedAmountsByBrand(parsed.pastedAmountsByBrand);
       setActivePresetId(null);
       setSwapAppliedBanner(null);
-      setPreSwapBrands(null);
+      setPreSwapBaseline(null);
       showToast(`${parsed.brandIds.length}개 구독을 도마에 올려 껍질을 계산했습니다.`);
     } else {
       showToast('인식된 구독 브랜드가 없습니다. 브랜드명을 함께 입력해 주세요.');
@@ -544,7 +548,7 @@ export default function App({ initialState }: AppProps) {
     setPastedAmountsByBrand({});
     setActivePresetId(null);
     setSwapAppliedBanner(null);
-    setPreSwapBrands(null);
+    setPreSwapBaseline(null);
     showToast('선택한 결합 세트를 영수증에 적용했습니다.');
     if (typeof document !== 'undefined') {
       document
@@ -557,7 +561,7 @@ export default function App({ initialState }: AppProps) {
     hasUserInteractedRef.current = true;
     setActivePresetId(null);
     setSwapAppliedBanner(null);
-    setPreSwapBrands(null);
+    setPreSwapBaseline(null);
     setSelectedBrandIds((prev) => {
       const next = prev.includes(brandId)
         ? prev.filter((id) => id !== brandId)
@@ -596,7 +600,7 @@ export default function App({ initialState }: AppProps) {
     setPastedAmountsByBrand({});
     setActivePresetId(null);
     setSwapAppliedBanner(null);
-    setPreSwapBrands(null);
+    setPreSwapBaseline(null);
     showToast('AI 통합 1위 조합을 채웠습니다.');
   };
 
@@ -616,7 +620,7 @@ export default function App({ initialState }: AppProps) {
       uplusVip: preset.constraints.uplusVip ?? false,
     });
     setSwapAppliedBanner(null);
-    setPreSwapBrands(null);
+    setPreSwapBaseline(null);
     showToast(`'${preset.label}' 조합을 적용했습니다.`);
   };
 
@@ -634,13 +638,39 @@ export default function App({ initialState }: AppProps) {
     setConstraints({ ...DEFAULT_BASE_CONSTRAINTS });
     setActivePresetId(null);
     setSwapAppliedBanner(null);
-    setPreSwapBrands(null);
+    setPreSwapBaseline(null);
     showToast('기본 조합으로 초기화했습니다.');
   };
 
   const handleApplySwap = (swap: SwapSuggestion) => {
     hasUserInteractedRef.current = true;
-    setPreSwapBrands([...selectedBrandIds]);
+    setPreSwapBaseline((prev) =>
+      prev
+        ? {
+            ...prev,
+            swapsApplied: [
+              ...prev.swapsApplied,
+              {
+                fromBrandName: swap.fromBrandName,
+                toBrandName: swap.toBrandName,
+                extraSavingsKrw: swap.extraSavingsKrw,
+              },
+            ],
+          }
+        : {
+            brandIds: [...selectedBrandIds],
+            originalPaidTotalKrw: diagnosis.originalPaidTotalKrw,
+            directTotalKrw: result.directTotalKrw,
+            optimalBeforeSwapKrw: result.optimalTotalKrw,
+            swapsApplied: [
+              {
+                fromBrandName: swap.fromBrandName,
+                toBrandName: swap.toBrandName,
+                extraSavingsKrw: swap.extraSavingsKrw,
+              },
+            ],
+          },
+    );
     setSelectedBrandIds([...swap.nextBrandIds]);
     setActivePresetId(null);
     setSwapAppliedBanner(
@@ -650,10 +680,10 @@ export default function App({ initialState }: AppProps) {
   };
 
   const handleUndoSwap = () => {
-    if (!preSwapBrands) return;
+    if (!preSwapBaseline) return;
     hasUserInteractedRef.current = true;
-    setSelectedBrandIds(preSwapBrands);
-    setPreSwapBrands(null);
+    setSelectedBrandIds(preSwapBaseline.brandIds);
+    setPreSwapBaseline(null);
     setSwapAppliedBanner(null);
     showToast('이전 조합으로 되돌렸습니다.');
   };
@@ -703,7 +733,7 @@ export default function App({ initialState }: AppProps) {
     setSelectedBrandIds(nextIds);
     setActivePresetId(null);
     setSwapAppliedBanner(null);
-    setPreSwapBrands(null);
+    setPreSwapBaseline(null);
     const query = serializeShareQuery({
       brandIds: nextIds,
       carrier: constraints.carrier,
@@ -726,7 +756,7 @@ export default function App({ initialState }: AppProps) {
     setSelectedBrandIds(brandIds);
     setActivePresetId(null);
     setSwapAppliedBanner(null);
-    setPreSwapBrands(null);
+    setPreSwapBaseline(null);
     const query = serializeShareQuery({
       brandIds,
       carrier: constraints.carrier,
@@ -751,7 +781,7 @@ export default function App({ initialState }: AppProps) {
     setPastedAmountsByBrand({});
     setActivePresetId(null);
     setSwapAppliedBanner(null);
-    setPreSwapBrands(null);
+    setPreSwapBaseline(null);
     showToast(`'${profile.label}' 감자를 도마에 올렸습니다.`);
     if (typeof document !== 'undefined') {
       document
@@ -859,7 +889,8 @@ export default function App({ initialState }: AppProps) {
             swaps={swaps}
             onApplySwap={handleApplySwap}
             swapAppliedBanner={swapAppliedBanner}
-            onUndoSwap={preSwapBrands ? handleUndoSwap : null}
+            preSwapBaseline={preSwapBaseline}
+            onUndoSwap={preSwapBaseline ? handleUndoSwap : null}
             checkedSteps={checkedSteps}
             onToggleStep={handleToggleStep}
             onSaveCombo={handleSaveCombo}

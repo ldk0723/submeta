@@ -52,21 +52,18 @@ export function CrossDataDiscoveries({
   return (
     <section
       aria-labelledby="cross-discoveries-heading"
-      className="space-y-5 rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 text-[#191715] sm:p-7"
+      className="space-y-5 text-[#1E150F]"
     >
-      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#DCD5C9] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#E5DAC6] pb-3.5">
         <div>
-          <p className="font-mono-label text-[10px] font-bold text-[#A9311D]">
-            05 / CROSS-DATA FINDINGS
-          </p>
           <h2
             id="cross-discoveries-heading"
-            className="font-serif-kr mt-1 text-xl font-bold tracking-tight text-[#1F1A16] sm:text-2xl"
+            className="font-serif-kr text-xl font-bold tracking-tight text-[#1E150F] sm:text-2xl"
           >
-            GenRank × 한국 요금 원장에서 찾은 3대 껍질 발견
+            GenRank × 한국 요금 원장 3대 발견
           </h2>
         </div>
-        <p className="text-xs font-semibold text-[#5E5348] tabular-nums">
+        <p className="text-[13px] font-semibold text-[#5E5348] tabular-nums">
           알뜰폰·광고형 허용 기준 · 측정 주: {weekStart} (GenRank v
           {methodologyVersion})
         </p>
@@ -75,16 +72,16 @@ export function CrossDataDiscoveries({
       {/* Asymmetric 60 / 40 Editorial Split (NO uniform 3-column KPI grid) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.45fr_1fr] lg:items-start">
         {/* Left 60%: Co-mention Bundle Cliffs */}
-        <div className="rounded-xl border border-[#D8CCB6] bg-[#FFFDF7] p-4 sm:p-5">
+        <div className="rounded-xl border border-[#D8CCB6] bg-[#F6F1E3]/45 p-4 sm:p-5">
           <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-[#D8CCB6] pb-3">
-            <h3 className="min-w-0 text-[13px] font-extrabold text-[#1F1A16] sm:text-sm">
+            <h3 className="min-w-0 text-sm font-extrabold text-[#1E150F]">
               1. 동반추천 세트 결합 절벽 (반값 이상)
             </h3>
             <a
               href={genrankCategoryUrl('software-entertainment-videostreaming')}
               target="_blank"
               rel="noreferrer"
-              className="shrink-0 whitespace-nowrap text-xs font-bold text-[#235D3A] hover:underline"
+              className="shrink-0 whitespace-nowrap text-[13px] font-bold text-[#1A5E36] hover:underline"
             >
               GenRank 원문 ↗
             </a>
@@ -94,10 +91,10 @@ export function CrossDataDiscoveries({
             {coMentionBundleCliffs.map((cliff) => (
               <li
                 key={`${cliff.brandAId}-${cliff.brandBId}`}
-                className="flex flex-col gap-2 py-3.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                className="flex flex-col gap-2 py-3.5 text-[13px] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
               >
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap font-extrabold text-[#1F1A16]">
+                  <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap font-extrabold text-[#1E150F]">
                     <a
                       href={buildBrandPath(cliff.brandAId)}
                       onClick={(e) =>
@@ -117,7 +114,7 @@ export function CrossDataDiscoveries({
                     >
                       {cliff.brandBName}
                     </a>
-                    <span className="shrink-0 whitespace-nowrap rounded border border-[#E2C2B9] bg-[#FCECE8] px-1.5 py-0.5 text-[11px] text-[#B83B22] tabular-nums">
+                    <span className="shrink-0 whitespace-nowrap rounded border border-[#A5D1BE] bg-[#E3F1E8] px-1.5 py-0.5 text-xs font-extrabold text-[#1A5E36] tabular-nums">
                       -{cliff.savingsPct}%
                     </span>
                   </div>
