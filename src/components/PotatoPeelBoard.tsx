@@ -361,10 +361,20 @@ export function PotatoPeelBoard({
               </span>
             )}
           </div>
-          <p className="peel-hero-price font-jua">
-            {won(peel.nowKrw)}
-            <span className="ml-1 text-[0.45em]">원</span>
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <p className="peel-hero-price font-jua">
+              {won(peel.nowKrw)}
+              <span className="ml-1 text-[0.45em]">원</span>
+            </p>
+            {isDone && hasSubscriptions && (
+              <a
+                href="#receipt-panel"
+                className="peel-press inline-flex min-h-11 shrink-0 items-center rounded-full border-2 border-[#3A2415] bg-[#FFFDF7] px-2.5 text-[14px] font-bold text-[#3A2415] sm:px-4 sm:text-[15px]"
+              >
+                영수증 보기
+              </a>
+            )}
+          </div>
 
           <a href="#diagnostic-workspace" className="peel-press peel-cta font-jua">
             내 구독으로 시작하기
