@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CATALOG } from '../src/engine/catalog';
 import { findHiddenBenefits } from '../src/engine/hiddenBenefits';
@@ -8,6 +10,8 @@ import { buildRedPenDiagnosis, computeLockedSavingsView } from '../src/engine/re
 import { getSavingsRows, splitSavings } from '../src/engine/savingsSplit';
 import { findSwapSuggestions } from '../src/engine/swap';
 import type { SnapshotData, UserConstraints } from '../src/engine/types';
+import { BrandDetailPage } from '../src/pages/BrandDetailPage';
+import { buildPageMeta } from '../server/seo';
 
 const snapshot = JSON.parse(
   fs.readFileSync(path.resolve(process.cwd(), 'data/snapshot.json'), 'utf8'),
@@ -118,5 +122,36 @@ describe('절약액 나누기', () => {
     expect(wavve?.lowerTierLabel).toBe('광고형');
     const gemini = opportunities.find((item) => item.brandId === 'gemini');
     expect(gemini?.lowerTierLabel).toBeNull();
+  });
+
+  it('마감일이 지난 상품은 상세 화면과 상품 개수에서 뺀다', () => {
+    const renderWavve = (referenceDate: string) =>
+      renderToString(
+        createElement(BrandDetailPage, {
+          brandId: 'wavve',
+          snapshot,
+          catalog: DEFAULT_CATALOG,
+          constraints: { ...constraints, referenceDate },
+          fxRate: 1450,
+          flexibilityScore: undefined,
+          onAddBrandAndGoHome: () => {},
+          onNavigate: () => {},
+        }),
+      );
+    expect(renderWavve('2026-12-31')).toContain('Wavve 연말 특가 연간권');
+    expect(renderWavve('2027-01-01')).not.toContain('Wavve 연말 특가 연간권');
+
+    const describeBrands = (referenceDate: string) =>
+      buildPageMeta({
+        route: { kind: 'brands' },
+        snapshot,
+        catalog: DEFAULT_CATALOG,
+        fxRate: 1450,
+        referenceDate,
+        origin: 'https://example.com',
+      }).description;
+    const total = DEFAULT_CATALOG.offers.length;
+    expect(describeBrands('2026-12-31')).toContain(`할인 상품 ${total}개`);
+    expect(describeBrands('2027-01-01')).toContain(`할인 상품 ${total - 1}개`);
   });
 });

@@ -3,6 +3,7 @@ import {
   genrankEntityUrl,
   genrankQuestionUrl,
 } from '../src/engine/aiTax';
+import { isOfferOpen } from '../src/engine/catalog';
 import { getBrandDirectPriceKrw, optimizeBundle } from '../src/engine/optimizer';
 import { getDefaultBrandIds } from '../src/engine/presets';
 import { getLowerTierLabel } from '../src/engine/savingsSplit';
@@ -222,6 +223,7 @@ export function buildPageMeta(args: {
   const { route, snapshot, catalog, fxRate, referenceDate } = args;
   const cleanOrigin = stripTrailingSlash(args.origin);
   const constraints = buildDefaultConstraints(fxRate, referenceDate);
+  const openOfferCount = catalog.offers.filter((offer) => isOfferOpen(offer, referenceDate)).length;
 
   switch (route.kind) {
     case 'home': {
@@ -341,7 +343,7 @@ export function buildPageMeta(args: {
 
     case 'brands': {
       const canonicalUrl = `${cleanOrigin}/brands`;
-      const description = `넷플릭스, 티빙, 유튜브, 멜론, ChatGPT 등 구독 ${catalog.brands.length}개의 정가와 공식 할인 상품 ${catalog.offers.length}개를 비교해요. 통신사 할인, 묶음 할인, 학생 할인까지 넣으면 한 달에 얼마인지 확인해 보세요.`;
+      const description = `넷플릭스, 티빙, 유튜브, 멜론, ChatGPT 등 구독 ${catalog.brands.length}개의 정가와 공식 할인 상품 ${openOfferCount}개를 비교해요. 통신사 할인, 묶음 할인, 학생 할인까지 넣으면 한 달에 얼마인지 확인해 보세요.`;
 
       return {
         title: `구독료 비교, 넷플릭스부터 ChatGPT까지 ${catalog.brands.length}개 | 감자 깎기`,
@@ -539,7 +541,7 @@ export function buildPageMeta(args: {
       if (route.tool === 'budget') {
         description = `한 달 예산을 정하면 AI가 많이 추천한 구독 ${catalog.brands.length}개 중에서 그 안에 들어오는 조합을 찾아 줘요. 1만 원부터 20만 원까지, AI와 영상, 음악, 독서 구독을 할인 가격으로 맞춰 보세요.`;
       } else if (route.tool === 'benefits') {
-        description = `SKT, KT, LG U+, 알뜰폰과 네이버 멤버십, 쿠팡 와우, 대학생 할인으로 싸지는 구독을 찾아 줘요. 공식 할인 상품 ${catalog.offers.length}개를 내 조건에 맞춰 많이 아끼는 순서로 보여 드려요.`;
+        description = `SKT, KT, LG U+, 알뜰폰과 네이버 멤버십, 쿠팡 와우, 대학생 할인으로 싸지는 구독을 찾아 줘요. 공식 할인 상품 ${openOfferCount}개를 내 조건에 맞춰 많이 아끼는 순서로 보여 드려요.`;
       } else {
         description =
           '넷플릭스, 티빙, 웨이브, 디즈니+처럼 가족이 함께 볼 수 있는 구독료를 2명이 나누면 한 사람이 얼마를 내는지 계산해요. 혼자 쓰는 구독은 나누지 않고, 단톡방에 보낼 글도 만들어 드려요.';

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
+import { isOfferOpen } from '../src/engine/catalog';
 import { getBrandDirectPriceKrw, optimizeBundle } from '../src/engine/optimizer';
 import {
   FLESH_STOPS,
@@ -175,6 +176,7 @@ function buildOgPayload(args: {
 }): OgPayload | null {
   const { kind, slug, snapshot, catalog, fxRate, referenceDate } = args;
   const constraints = buildDefaultConstraints(fxRate, referenceDate);
+  const openOfferCount = catalog.offers.filter((offer) => isOfferOpen(offer, referenceDate)).length;
   const footerLine = `출처: GenRank.com, 측정 주 ${snapshot.weekStart}. 요금 계산: 감자 깎기`;
 
   if (kind === 'home') {
@@ -210,7 +212,7 @@ function buildOgPayload(args: {
   if (kind === 'brands') {
     return {
       title: `구독 ${catalog.brands.length}개, 얼마까지 깎일까요?`,
-      metric: `공식 상품 ${catalog.offers.length}개 비교`,
+      metric: `공식 상품 ${openOfferCount}개 비교`,
       metricSub: '정가와 통신사, 묶음, 학생 할인을 같이 봐요',
       footerLine,
     };
@@ -314,7 +316,7 @@ function buildOgPayload(args: {
     const tool = slug as ToolKey;
     return {
       title: TOOL_TITLES[tool],
-      metric: `공식 상품 ${catalog.offers.length}개`,
+      metric: `공식 상품 ${openOfferCount}개`,
       metricSub: `구독 ${catalog.brands.length}개의 요금으로 계산해요`,
       footerLine,
     };

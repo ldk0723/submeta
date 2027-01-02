@@ -24,6 +24,11 @@ export const DEFAULT_FX_RATE = 1450;
 export const GENRANK_DISCLAIMER =
   '순위는 AI가 얼마나 자주 추천했는지를 센 값이고, 품질이나 판매 순위가 아니에요. GenRank.com은 이 서비스를 보증하지 않습니다.';
 
+/** 마감일이 지나지 않아 지금도 가입할 수 있는 상품인지 본다. 날짜는 모두 YYYY-MM-DD라 문자열로 비교한다. */
+export function isOfferOpen(offer: Pick<OfferDef, 'expiresAt'>, referenceDate?: string): boolean {
+  return !offer.expiresAt || !referenceDate || offer.expiresAt >= referenceDate;
+}
+
 /** 결제하는 곳 이름. 상품 데이터의 '공식 웹', '학생 공식 인증' 같은 분류를 사람이 가는 곳으로 바꾼다. */
 export function getSellerLabel(hubName: string): string {
   if (hubName === '공식 웹(USD)') return '공식 홈페이지(달러 결제)';

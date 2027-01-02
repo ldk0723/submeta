@@ -8,7 +8,7 @@ import {
   genrankEntityUrl,
   genrankQuestionUrl,
 } from '../engine/aiTax';
-import { CARRIER_LABELS, CATEGORY_META } from '../engine/catalog';
+import { CARRIER_LABELS, CATEGORY_META, isOfferOpen } from '../engine/catalog';
 import {
   describeModelSupport,
   FLEXIBILITY_NOTE,
@@ -125,7 +125,10 @@ export function BrandDetailPage({
     .find(Boolean);
 
   const offers = catalog.offers
-    .filter((offer) => offer.covers.includes(brand.id))
+    .filter(
+      (offer) =>
+        offer.covers.includes(brand.id) && isOfferOpen(offer, constraints.referenceDate),
+    )
     .map((offer) => ({
       offer,
       priceKrw: resolveOfferPrice(offer, { ...constraints, fxRate }).priceKrw,
