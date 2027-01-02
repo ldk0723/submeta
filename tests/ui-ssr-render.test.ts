@@ -363,7 +363,7 @@ describe('v5.0 SSR-safe core UI components', () => {
     expect(combined).not.toMatch(EMOJI_PATTERN);
   });
 
-  it('PotatoPeelBoard renders cutting board SVG, both 69,200 and 54,600, 3 peel layers, and empty-parse recovery', () => {
+  it('PotatoPeelBoard renders the whole potato with 69,200 now, 54,600 goal, start CTA, and empty-parse recovery', () => {
     const snapshot = loadRealSnapshot();
     const result = optimizeBundle(
       ['chatgpt', 'netflix', 'spotify', 'millie'],
@@ -413,18 +413,16 @@ describe('v5.0 SSR-safe core UI components', () => {
         onUndoSwap: null,
         canUndoSwap: false,
         detectedIosBrandIds: [],
-        onToggleIosBrand: () => {},
         onResetToConsensus: () => {},
       }),
     );
 
     expect(html).toContain('내 구독료 계산하기');
-    expect(html).toContain('구독 감자 깎기 도마');
+    expect(html).toContain('내 구독으로 시작하기');
+    expect(html).toContain('aria-label="감자 껍질 깎기"');
+    expect(html).toContain('광고형 요금이 포함된 공식 최저가');
     expect(html).toContain('69,200');
     expect(html).toContain('54,600');
-    expect(html).toContain('1. 결합 누락 껍질');
-    expect(html).toContain('2. AI 1위 인기 껍질');
-    expect(html).toContain('3. 인앱 통행세 껍질');
     expect(html).toContain('입력한 내용에서 구독 브랜드를 찾지 못했습니다.');
     expect(html).toContain('샘플 명세서 바로 올리기');
     expect(html).not.toMatch(EMOJI_PATTERN);
@@ -487,7 +485,6 @@ describe('v5.0 SSR-safe core UI components', () => {
         onUndoSwap: () => {},
         canUndoSwap: true,
         detectedIosBrandIds: [],
-        onToggleIosBrand: () => {},
         onResetToConsensus: () => {},
       }),
     );

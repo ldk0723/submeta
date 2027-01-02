@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { AiPotatoScale } from '../components/AiPotatoScale';
 import { CrossDataDiscoveries } from '../components/CrossDataDiscoveries';
 import { DataStatusBanner, type FetchStatus } from '../components/DataStatusBanner';
@@ -176,6 +176,21 @@ export function HomePage({
   actionMessage,
   onNavigate,
 }: HomePageProps) {
+  // 감자가 보이는 동안은 하단 요약 막대를 숨겨 금액이 두 번 나오지 않게 한다.
+  const [heroVisible, setHeroVisible] = useState(true);
+  useEffect(() => {
+    const hero = document.querySelector('.peel-hero');
+    if (!hero || typeof IntersectionObserver === 'undefined') {
+      setHeroVisible(false);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) =>
+      setHeroVisible(entry.isIntersecting),
+    );
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
   const bannerSource = editionSource === 'fallback' ? 'snapshot' : editionSource;
   const categoryList = Object.values(snapshot.categories);
   const sampleQuestion = crossDiscoveries.citationBlindSpot.sampleQuestionSlug;
@@ -215,19 +230,25 @@ export function HomePage({
     ...crossDiscoveries.rankPriceInversions.map((i) => i.ratio),
   );
 
+  // 오류나 지연은 맨 위에서 알리고, 평소에는 감자가 먼저 보이게 아래로 내린다.
+  const isStatusUrgent = ['slow', 'error', 'fallback', 'empty'].includes(fetchStatus);
+  const statusBanner = (
+    <DataStatusBanner
+      status={fetchStatus}
+      errorMessage={fetchError}
+      weekStart={snapshot.weekStart}
+      methodologyVersion={snapshot.methodologyVersion}
+      editionSource={bannerSource}
+      onRetry={onRetry}
+      movers={movers}
+      weeklyImpact={weeklyImpact}
+      onNavigate={onNavigate}
+    />
+  );
+
   return (
     <div className="space-y-4 pb-24 lg:space-y-6 lg:pb-0">
-      <DataStatusBanner
-        status={fetchStatus}
-        errorMessage={fetchError}
-        weekStart={snapshot.weekStart}
-        methodologyVersion={snapshot.methodologyVersion}
-        editionSource={bannerSource}
-        onRetry={onRetry}
-        movers={movers}
-        weeklyImpact={weeklyImpact}
-        onNavigate={onNavigate}
-      />
+      {isStatusUrgent && statusBanner}
 
       <PotatoPeelBoard
         weekStart={snapshot.weekStart}
@@ -242,10 +263,11 @@ export function HomePage({
         onUndoSwap={onUndoSwap}
         canUndoSwap={Boolean(onUndoSwap)}
         detectedIosBrandIds={detectedIosBrandIds}
-        onToggleIosBrand={onToggleIosBrand}
         activeModelLabel={activeModelLabel}
         onResetToConsensus={onResetToConsensus}
       />
+
+      {!isStatusUrgent && statusBanner}
 
       {/* Hydration-safe mobile sticky jump tabs */}
       <nav
@@ -256,7 +278,7 @@ export function HomePage({
           href="#potato-board"
           className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#4A2C17] bg-[#4A2C17] px-3.5 text-[13px] font-bold text-[#FFFDF7]"
         >
-          계산·도마
+          감자 깎기
         </a>
         <a
           href="#diagnostic-workspace"
@@ -281,7 +303,7 @@ export function HomePage({
       {/* Core Flow First: 구독 선택 → 조건 설정 → 절약 결과·영수증 */}
       <div
         id="diagnostic-workspace"
-        className="scroll-mt-20 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-start lg:gap-7"
+        className="scroll-mt-32 grid grid-cols-1 gap-6 lg:scroll-mt-20 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-start lg:gap-7"
       >
         <div className="min-w-0 space-y-6">
           <SubscriptionPicker
@@ -533,7 +555,7 @@ export function HomePage({
       <div
         role="region"
         aria-label="모바일 알감자 절약 요약"
-        className="mobile-sticky-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#D8CCB6] bg-[#FFFDF7] px-4 pt-2.5 shadow-[0_-6px_20px_-10px_rgba(31,26,22,0.18)] lg:hidden"
+        className={`mobile-sticky-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#D8CCB6] bg-[#FFFDF7] px-4 pt-2.5 shadow-[0_-6px_20px_-10px_rgba(31,26,22,0.18)] lg:hidden ${heroVisible ? 'invisible' : ''}`}
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
           <div className="min-w-0 flex-1 tabular-nums">
