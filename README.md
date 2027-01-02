@@ -4,7 +4,7 @@
 
 - 배포 주소: https://gamja-peel.cloud.run
 - 시연 영상: https://www.youtube.com/watch?v=u-3eGNY3moU
-- 데이터 기준: GenRank.com API v2 (`2026-12-27`, `v7.3`) × 한국 공식 절약 원장 (`2026-12-28`, 5분야 · 21브랜드 · 63오퍼)
+- 데이터 기준: GenRank.com API v2 (`2026-12-27`, `v7.3`) × 한국 공식 절약 원장 (`2026-12-28`, 5분야 · 23브랜드 · 70오퍼)
 
 ## 실행 및 검증 방법
 
@@ -18,7 +18,7 @@ npm run build
 # 3. SSR 서버 실행 (기본 http://localhost:8080)
 npm start
 
-# 4. 오프라인 원장 감사 + 전체 테스트 (21파일 · 139테스트)
+# 4. 오프라인 원장 감사 + 전체 테스트 (22파일 · 143테스트)
 npm run check-catalog -- --offline-audit && npm test
 
 # 5. GenRank 스냅샷 갱신 (서버 환경변수 GENRANK_API_KEY 필요)
@@ -35,7 +35,7 @@ npm run refresh-snapshot
 
 ### 기본 조합과 특성별 추천 조합
 
-`기본`, `AI로 일하는 직장인`, `대학생`, `드라마·예능`, `스포츠 중계`, `아이 있는 집`, `책·음악`마다 어울리는 GenRank 질문을 정해 두고(`data/catalog.json`의 `presets`), 그 질문의 최근 4주 답변에 가장 많이 나온 구독을 담습니다(`presets.ts`). 매주 데이터가 바뀌면 조합도 바뀌며, 구독마다 질문 링크와 언급 횟수를 보여줍니다. 질문 선택은 감자 깎기가 했고, 언급 횟수는 AI 추천 빈도이지 실제 이용자 수가 아닙니다. 결제 상품이 다른 두 가지는 바꿔 담습니다(YouTube Music → YouTube Premium, 쿠팡플레이 → 쿠팡 와우).
+`기본`, `AI로 일하는 직장인`, `대학생`, `드라마·예능`, `스포츠 중계`, `아이 있는 집`, `배달 자주 시키는 집`, `책·음악`마다 어울리는 GenRank 질문을 정해 두고(`data/catalog.json`의 `presets`), 그 질문의 최근 4주 답변에 가장 많이 나온 구독을 담습니다(`presets.ts`). 매주 데이터가 바뀌면 조합도 바뀌며, 구독마다 질문 링크와 언급 횟수를 보여줍니다. 질문 선택은 감자 깎기가 했고, 언급 횟수는 AI 추천 빈도이지 실제 이용자 수가 아닙니다. 앱 이름과 결제하는 구독이 다르면 바꿔 담습니다(YouTube Music → YouTube Premium, 쿠팡플레이·쿠팡이츠 → 쿠팡 와우, 배달의민족 → 배민클럽, 요기요 → 요기패스X).
 
 ### 네이버 멤버십 1년 무료(스무살클럽)
 
@@ -45,7 +45,7 @@ npm run refresh-snapshot
 
 5개 분야마다 측정 중인 질문 가운데 가격·구독을 묻는 질문(`가성비|구독|요금|유료|무료|멤버십`)을 먼저, GenRank 점수 순으로 2개씩 고릅니다. 모자라면 나머지를 점수 순으로 채웁니다. 상품 이름이 답변에 나오는지는 감자 깎기가 직접 셌으며 GenRank의 공식 지표가 아닙니다.
 
-## 개별 주소(SEO · 69 URL) & 고유 OG PNG
+## 개별 주소(SEO · 71 URL) & 고유 OG PNG
 
 모든 페이지에 고유 `<title>`, `<meta name="description">`, `<link rel="canonical">`, JSON-LD, 고유 `og:image`(1200×630 PNG)를 SSR HTML에 담아 제공합니다.
 
@@ -54,7 +54,7 @@ npm run refresh-snapshot
 | `/` | 감자 깎기 · AI가 빠뜨린 할인 · 감자밭 · 영수증 | `/og.png` |
 | `/categories` | 구독 분야 5개 감사 색인 | `/og/categories.png` |
 | `/categories/software-ai-assistants` | 분야별 AI 추천 순위·매트릭스·인용 감사 | `/og/category/software-ai-assistants.png` |
-| `/brands` | 한국 구독 브랜드 21종 비교 색인 | `/og/brands.png` |
+| `/brands` | 한국 구독 브랜드 23종 비교 색인 | `/og/brands.png` |
 | `/brands/chatgpt` | 브랜드별 4통신사 최저가·iOS 차액·AI 지지 | `/og/brand/chatgpt.png` |
 | `/questions` | GenRank 질문 36개 응답 감사 목록 | `/og/questions.png` |
 | `/questions/ai-assistants-best-general` | 질문별 공식 경유·인앱 경고 감사 결과 | `/og/question/ai-assistants-best-general.png` |
@@ -65,7 +65,7 @@ npm run refresh-snapshot
 | 엔드포인트 | 호출 | 용도 |
 | --- | ---: | --- |
 | `GET /runs?language=ko&limit=5` | 1 | 최신 완료 회차(`week_start`) 확인 |
-| `GET /categories/{key}/rankings?language=ko&limit=30` | 5 | 21브랜드 순위·전주 변동·허브 진입 |
+| `GET /categories/{key}/rankings?language=ko&limit=30` | 5 | 23브랜드 순위·전주 변동·허브 진입 |
 | `GET /categories/{key}/questions?language=ko` | 5 | 분야별 측정 질문·slug 목록(36문항) |
 | `GET /categories/{key}/graph?language=ko&nodes=20&domains=5` | 5 | 동반언급 스왑·세트 결합 절벽 |
 | `GET /categories/{key}/matrix?language=ko&limit=15` | 5 | 모델 지지 수(`N/6`)·유연성 채점 |

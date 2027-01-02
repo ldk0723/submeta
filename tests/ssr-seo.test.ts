@@ -206,13 +206,13 @@ describe('Express SSR pipeline, SEO endpoints, OG PNG routes, and security', () 
     expect(text).toContain(`Sitemap: ${TEST_ORIGIN}/sitemap.xml`);
   });
 
-  it('serves /sitemap.xml with 69 <loc> entries', async () => {
+  it('serves /sitemap.xml with 71 <loc> entries', async () => {
     const res = await fetch(`${baseUrl}/sitemap.xml`);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('xml');
     const xml = await res.text();
     const locMatches = xml.match(/<loc>[^<]+<\/loc>/g) ?? [];
-    expect(locMatches.length).toBe(69);
+    expect(locMatches.length).toBe(71);
     expect(xml).toContain(`<loc>${TEST_ORIGIN}/</loc>`);
   });
 

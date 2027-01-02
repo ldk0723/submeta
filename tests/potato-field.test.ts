@@ -64,7 +64,7 @@ describe('감자밭', () => {
     for (const brand of DEFAULT_CATALOG.brands) {
       expect(html).toContain(`aria-label="${brand.name} GenRank 원문"`);
     }
-    expect(html).toContain('21개 모두 보기');
+    expect(html).toContain('23개 모두 보기');
     expect(html).toContain('2위에서 1위');
     expect(html).toContain('65,200');
     expect(html).toContain('깎으러 가기');

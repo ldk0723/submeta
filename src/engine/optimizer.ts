@@ -452,6 +452,8 @@ export function optimizeBundle(
       'spotify',
       'gemini',
       'willa',
+      'baemin-club',
+      'yogipass-x',
     ]);
     const group1 = brandIds.filter((id) => clusterA.has(id));
     const group2 = brandIds.filter((id) => !clusterA.has(id));

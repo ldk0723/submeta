@@ -8471,6 +8471,73 @@
           "status": "active",
           "score": 75,
           "weeks_measured": 10,
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "쿠팡이츠",
+                "mentions": 10,
+                "meanRank": 2.7
+              },
+              {
+                "slug": "배달의민족",
+                "mentions": 8,
+                "meanRank": 2.13
+              },
+              {
+                "slug": "요기요",
+                "mentions": 8,
+                "meanRank": 5.63
+              },
+              {
+                "slug": "쿠팡-와우",
+                "mentions": 6,
+                "meanRank": 2
+              },
+              {
+                "slug": "배민클럽",
+                "mentions": 5,
+                "meanRank": 1
+              },
+              {
+                "slug": "요기패스x",
+                "mentions": 5,
+                "meanRank": 3
+              },
+              {
+                "slug": "네이버-플러스",
+                "mentions": 3,
+                "meanRank": 4
+              },
+              {
+                "slug": "토스",
+                "mentions": 2,
+                "meanRank": 10
+              },
+              {
+                "slug": "배민클럽-에디션-2",
+                "mentions": 1,
+                "meanRank": 1
+              },
+              {
+                "slug": "요기패스",
+                "mentions": 1,
+                "meanRank": 3
+              },
+              {
+                "slug": "쿠팡",
+                "mentions": 1,
+                "meanRank": 4
+              },
+              {
+                "slug": "요기패스-plus",
+                "mentions": 1,
+                "meanRank": 4
+              }
+            ]
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 6,

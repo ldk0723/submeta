@@ -337,7 +337,7 @@
       "genrankCategoryKey": "services-subscription",
       "genrankSlug": "쿠팡-와우",
       "directPriceKrw": 7890,
-      "tierLabel": "로켓배송+와우플레이",
+      "tierLabel": "로켓배송+쿠팡이츠 무료배달",
       "structuralFlex": {
         "routeOpenness": 16,
         "tierAndFlexibility": 14,
@@ -345,6 +345,38 @@
       },
       "officialUrl": "https://www.coupang.com/",
       "cancelUrl": "https://mc.coupang.com/ssr/desktop/member/wow"
+    },
+    {
+      "id": "baemin-club",
+      "name": "배민클럽",
+      "uiCategory": "membership",
+      "genrankCategoryKey": "services-subscription",
+      "genrankSlug": "배민클럽",
+      "directPriceKrw": 3990,
+      "tierLabel": "신규 가입 월 3,990",
+      "structuralFlex": {
+        "routeOpenness": 14,
+        "tierAndFlexibility": 16,
+        "legalSharingAndWeb": 8
+      },
+      "officialUrl": "https://www.baemin.com/",
+      "cancelUrl": "https://www.baemin.com/"
+    },
+    {
+      "id": "yogipass-x",
+      "name": "요기패스X",
+      "uiCategory": "membership",
+      "genrankCategoryKey": "services-subscription",
+      "genrankSlug": "요기패스x",
+      "directPriceKrw": 2900,
+      "tierLabel": "네이버 멤버십이면 0원",
+      "structuralFlex": {
+        "routeOpenness": 18,
+        "tierAndFlexibility": 16,
+        "legalSharingAndWeb": 8
+      },
+      "officialUrl": "https://www.yogiyo.co.kr/",
+      "cancelUrl": "https://www.yogiyo.co.kr/"
     }
   ],
   "offers": [
@@ -1449,22 +1481,100 @@
       ]
     },
     {
-      "id": "baemin-yt",
-      "name": "배민클럽 + 유튜브 프리미엄",
+      "id": "baemin-club-direct",
+      "name": "배민클럽 월간",
       "hubName": "배민클럽",
       "covers": [
-        "youtube-premium",
-        "youtube-music"
+        "baemin-club"
       ],
-      "priceKrw": 13990,
+      "priceKrw": 3990,
       "priceType": "fixed",
-      "regularRefKrw": 15990,
       "hasAds": false,
       "requiresContract": false,
       "requiresAnnual": false,
       "requiresStudent": false,
       "sourceUrl": "https://www.baemin.com/",
-      "checkedAt": "2026-12-28",
+      "checkedAt": "2027-01-02",
+      "note": "신규 가입 기준. 기존 월 1,990원 회원은 해지하면 그 가격으로 다시 가입할 수 없어요",
+      "steps": [
+        "배민 앱에서 배민클럽 가입"
+      ]
+    },
+    {
+      "id": "yogipass-x-direct",
+      "name": "요기패스X 월간",
+      "hubName": "요기요",
+      "covers": [
+        "yogipass-x"
+      ],
+      "priceKrw": 2900,
+      "priceType": "fixed",
+      "hasAds": false,
+      "requiresContract": false,
+      "requiresAnnual": false,
+      "requiresStudent": false,
+      "sourceUrl": "https://www.yogiyo.co.kr/",
+      "checkedAt": "2027-01-02",
+      "note": "네이버 멤버십을 쓰면 무료",
+      "steps": [
+        "요기요 앱에서 요기패스X 가입"
+      ]
+    },
+    {
+      "id": "naver-yogipass-x",
+      "name": "네이버 멤버십 제휴 요기패스X",
+      "hubName": "네이버 멤버십",
+      "covers": [
+        "yogipass-x"
+      ],
+      "priceKrw": 0,
+      "priceType": "addon",
+      "regularRefKrw": 2900,
+      "requiresMembershipOrOffer": [
+        "naver-membership",
+        "naver-membership-monthly",
+        "naver-membership-annual",
+        "naver-netflix-ad-monthly",
+        "naver-netflix-ad-annual",
+        "naver-netflix-std-monthly",
+        "naver-netflix-std-annual",
+        "naver-spotify-slot-monthly",
+        "naver-spotify-slot-annual",
+        "naver-club-free",
+        "naver-club-netflix-ad",
+        "naver-club-netflix-std",
+        "naver-club-spotify"
+      ],
+      "hasAds": false,
+      "requiresContract": false,
+      "requiresAnnual": false,
+      "requiresStudent": false,
+      "sourceUrl": "https://nid.naver.com/membership/join",
+      "checkedAt": "2027-01-02",
+      "note": "네이버 멤버십을 쓰면 추가 구독료 없음",
+      "steps": [
+        "요기패스X 직결제 해지",
+        "요기요 앱에서 네이버 멤버십 연결"
+      ]
+    },
+    {
+      "id": "baemin-yt",
+      "name": "배민클럽 + 유튜브 프리미엄",
+      "hubName": "배민클럽",
+      "covers": [
+        "youtube-premium",
+        "youtube-music",
+        "baemin-club"
+      ],
+      "priceKrw": 13990,
+      "priceType": "fixed",
+      "regularRefKrw": 18890,
+      "hasAds": false,
+      "requiresContract": false,
+      "requiresAnnual": false,
+      "requiresStudent": false,
+      "sourceUrl": "https://www.baemin.com/",
+      "checkedAt": "2027-01-02",
       "note": "유튜브 단독(14,900원)보다 저렴 + 배민 무료배달 포함",
       "steps": [
         "기존 유튜브 프리미엄 해지 후 배민클럽 유튜브팩 가입"
@@ -1472,23 +1582,25 @@
     },
     {
       "id": "baemin-tving",
-      "name": "배민클럽 + 티빙팩(기존 회원 기준)",
+      "name": "배민클럽 + 티빙 광고형",
       "hubName": "배민클럽",
       "covers": [
-        "tving"
+        "tving",
+        "baemin-club"
       ],
-      "priceKrw": 5490,
+      "priceKrw": 7490,
       "priceType": "fixed",
-      "regularRefKrw": 7490,
+      "regularRefKrw": 9490,
       "hasAds": true,
       "requiresContract": false,
       "requiresAnnual": false,
       "requiresStudent": false,
       "sourceUrl": "https://www.baemin.com/",
-      "checkedAt": "2026-12-28",
-      "note": "기존 1,990원 회원 기준가(2026.10 신규 기본료 3,990원 별도 확인)",
+      "checkedAt": "2027-01-02",
+      "note": "신규 가입 기준(배민클럽 3,990원 + 티빙 3,500원). 배민클럽을 월 1,990원에 쓰던 회원은 5,490원",
       "steps": [
-        "배민클럽 기존 혜택 조건 확인 후 티빙팩 연동"
+        "기존 티빙 직결제 해지",
+        "배민 앱 배민클럽에서 티빙 결합 상품으로 변경"
       ]
     },
     {
@@ -1999,6 +2111,36 @@
         "ownedMemberships": [],
         "uplusVip": false
       }
+    },
+    {
+      "id": "delivery",
+      "label": "배달 자주 시키는 집",
+      "description": "배달 멤버십과 저녁에 볼 OTT 조합",
+      "brandIds": [
+        "coupang-wow",
+        "baemin-club",
+        "tving"
+      ],
+      "picks": [
+        {
+          "question": "subscription-best-general-2",
+          "take": 2
+        },
+        {
+          "question": "entertainment-videostreaming-best-general-3",
+          "take": 1
+        }
+      ],
+      "constraints": {
+        "carrier": "MVNO",
+        "allowAds": true,
+        "allowContract": false,
+        "allowAnnual": false,
+        "isStudent": false,
+        "ownedMemberships": [],
+        "uplusVip": false
+      },
+      "note": "쿠팡이츠 무료배달은 쿠팡 와우에 들어 있어요. 요기패스X는 네이버 멤버십을 쓰면 무료예요."
     },
     {
       "id": "book-music",

@@ -63,6 +63,8 @@ const BRAND_ALIASES: Record<string, string[]> = {
     'youtube',
   ],
   'coupang-play': ['coupang play', '쿠팡플레이', '쿠플'],
+  'baemin-club': ['배민클럽', '배민 클럽', 'baemin club'],
+  'yogipass-x': ['요기패스x', '요기패스 x', '요기패스', 'yogipass'],
   'coupang-wow': ['coupang wow', '쿠팡 와우', '쿠팡와우', '로켓와우'],
   'naver-membership': [
     'naver plus',

@@ -12,6 +12,13 @@ const PAID_AS: Record<string, string> = {
   'coupang-play': 'coupang-wow',
 };
 
+/** 배달앱으로 추천받지만 구독료는 그 앱의 멤버십으로 내는 경우(GenRank 이름 기준). */
+const MEMBERSHIP_OF_APP: Record<string, { brandId: string; name: string }> = {
+  쿠팡이츠: { brandId: 'coupang-wow', name: '쿠팡이츠' },
+  배달의민족: { brandId: 'baemin-club', name: '배달의민족' },
+  요기요: { brandId: 'yogipass-x', name: '요기요' },
+};
+
 export interface PresetEvidence {
   brandId: string;
   /** GenRank 답변에 나온 이름이 결제 상품과 다를 때의 원래 이름 */
@@ -107,14 +114,15 @@ export function resolvePreset(
     let taken = 0;
     for (const row of question.mentions4w.brands) {
       if (taken === pick.take) break;
+      const app = MEMBERSHIP_OF_APP[row.slug];
       const mentioned = catalog.brands.find((b) => b.genrankSlug === row.slug);
-      if (!mentioned) continue;
-      const brandId = PAID_AS[mentioned.id] ?? mentioned.id;
+      const brandId = app?.brandId ?? (mentioned && (PAID_AS[mentioned.id] ?? mentioned.id));
+      if (!brandId) continue;
       if (pick.studentPriceOnly && !hasStudentPrice(brandId)) continue;
       if (evidence.some((e) => e.brandId === brandId)) continue;
       evidence.push({
         brandId,
-        ...(brandId !== mentioned.id ? { mentionedAs: mentioned.name } : {}),
+        ...(brandId !== mentioned?.id ? { mentionedAs: app?.name ?? mentioned?.name } : {}),
         questionSlug: question.slug,
         questionText: question.text,
         mentions: row.mentions,

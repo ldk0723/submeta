@@ -174,7 +174,7 @@ describe('SEO meta, sitemap, robots.txt, and dynamic OG PNG renderer', () => {
     expect(JSON.parse(escaped)).toEqual({ a: '</script><script>\u2028\u2029&' });
   });
 
-  it('builds sitemap.xml with exactly 69 canonical URLs and weekStart lastmod', () => {
+  it('builds sitemap.xml with exactly 71 canonical URLs and weekStart lastmod', () => {
     const xml = buildSitemapXml(`${origin}/`, snapshot, catalog);
     const locs = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g)).map(
       (m) => m[1],
@@ -183,10 +183,10 @@ describe('SEO meta, sitemap, robots.txt, and dynamic OG PNG renderer', () => {
       xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g),
     ).map((m) => m[1]);
 
-    expect(locs).toHaveLength(69);
-    expect(new Set(locs).size).toBe(69);
+    expect(locs).toHaveLength(71);
+    expect(new Set(locs).size).toBe(71);
     expect(locs.every((loc) => loc.startsWith(origin))).toBe(true);
-    expect(lastmods).toHaveLength(69);
+    expect(lastmods).toHaveLength(71);
     expect(lastmods.every((d) => d === '2026-12-27')).toBe(true);
     expect(locs).toContain(`${origin}/`);
     expect(locs).toContain(`${origin}/categories`);

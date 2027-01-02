@@ -187,13 +187,14 @@ describe('GenRank live AI tax engine', () => {
 
     expect(movers.length).toBeGreaterThanOrEqual(4);
     expect(movers[0]).toMatchObject({
-      brandId: 'coupang-wow',
-      previousRank: 1,
-      rank: 3,
-      delta: -2,
+      brandId: 'yogipass-x',
+      previousRank: 16,
+      rank: 24,
+      delta: -8,
     });
     expect(movers).toEqual(
       expect.arrayContaining([
+        expect.objectContaining({ brandId: 'coupang-wow', delta: -2 }),
         expect.objectContaining({ brandId: 'spotify', delta: 1 }),
         expect.objectContaining({ brandId: 'claude', delta: 1 }),
         expect.objectContaining({ brandId: 'ridi-select', delta: 1 }),

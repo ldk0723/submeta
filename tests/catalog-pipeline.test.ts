@@ -78,7 +78,7 @@ describe('catalogSchema validation', () => {
     const res = validateCatalogLedger(catalogJson);
     expect(res.ok).toBe(true);
     if (res.ok) {
-      expect(res.ledger.brands).toHaveLength(21);
+      expect(res.ledger.brands).toHaveLength(23);
       expect(res.ledger.offers.length).toBeGreaterThanOrEqual(40);
       expect(res.ledger.catalogCheckedAt).toBe('2026-12-28');
     }
@@ -159,7 +159,7 @@ describe('engine catalog override', () => {
     const snap = makeTinySnapshot();
     expect(Array.isArray(findSwapSuggestions(['ridi-select'], constraints, snap, modified))).toBe(true);
     const flex = computeFlexibilityScores(snap, constraints, modified);
-    expect(flex).toHaveLength(21);
+    expect(flex).toHaveLength(23);
   });
 });
 
