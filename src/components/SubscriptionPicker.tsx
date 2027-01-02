@@ -358,7 +358,7 @@ export function SubscriptionPicker({
           {hasAiPlans && (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
               {pickedAi.map((brand) => (
-                <label key={brand.id} className="flex max-w-full items-center gap-2.5">
+                <label key={brand.id} className="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1.5">
                   <span className="shrink-0 font-semibold">{brand.name} 요금제</span>
                   <select
                     value={aiPlans?.[brand.id] ?? ''}

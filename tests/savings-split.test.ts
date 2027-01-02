@@ -154,4 +154,16 @@ describe('절약액 나누기', () => {
     expect(describeBrands('2026-12-31')).toContain(`할인 상품 ${total}개`);
     expect(describeBrands('2027-01-01')).toContain(`할인 상품 ${total - 1}개`);
   });
+
+  it('스포츠패스를 골라도 쿠팡 와우 요금과 보유 할인은 그대로다', () => {
+    const total = (ownedMemberships: string[]) =>
+      optimizeBundle(
+        ['coupang-play', 'coupang-wow'],
+        { ...constraints, ownedMemberships, aiPlans: { 'coupang-play': 'high' } },
+        DEFAULT_CATALOG,
+        snapshot,
+      ).optimalTotalKrw;
+    expect(total([])).toBe(7890 + 12400);
+    expect(total(['coupang-wow'])).toBe(12400);
+  });
 });

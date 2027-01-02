@@ -67,7 +67,7 @@ export function recommendByBudget(args: {
   const aiPlans = aiLevel
     ? Object.fromEntries(
         baseCatalog.brands
-          .filter((brand) => findHigherPlan(brand, aiLevel))
+          .filter((brand) => brand.uiCategory === 'ai' && findHigherPlan(brand, aiLevel))
           .map((brand) => [brand.id, aiLevel]),
       )
     : undefined;

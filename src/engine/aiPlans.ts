@@ -50,11 +50,26 @@ export function applyAiPlans(catalog: CatalogLedger, aiPlans: AiPlans | undefine
   });
   if (planOffers.length === 0) return catalog;
   const planned = new Set(planOffers.flatMap((offer) => offer.covers));
+  const addOns = new Set(
+    [...planned].filter((id) =>
+      findHigherPlan(
+        catalog.brands.find((brand) => brand.id === id),
+        aiPlans[id],
+      )?.addOn,
+    ),
+  );
+  // 추가 상품을 고른 구독만 묶음에서 빼고, 묶음의 다른 구독(쿠팡 와우)은 할인 조건을 지킨다.
+  const remaining = catalog.offers.flatMap((offer) => {
+    if (!offer.covers.some((id) => planned.has(id))) return [offer];
+    if (!offer.covers.every((id) => !planned.has(id) || addOns.has(id))) return [];
+    const covers = offer.covers.filter((id) => !planned.has(id));
+    return covers.length > 0 ? [{ ...offer, covers }] : [];
+  });
   return {
     ...catalog,
     brands,
     offers: [
-      ...catalog.offers.filter((offer) => !offer.covers.some((id) => planned.has(id))),
+      ...remaining,
       ...planOffers,
     ],
   };

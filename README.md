@@ -18,7 +18,7 @@ npm run build
 # 3. SSR 서버 실행 (기본 http://localhost:8080)
 npm start
 
-# 4. 오프라인 원장 감사 + 전체 테스트 (25파일 · 162테스트)
+# 4. 오프라인 원장 감사 + 전체 테스트 (25파일 · 163테스트)
 npm run check-catalog -- --offline-audit && npm test
 
 # 5. GenRank 스냅샷 갱신 (서버 환경변수 GENRANK_API_KEY 필요)

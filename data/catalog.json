@@ -58,6 +58,30 @@
       },
       "officialUrl": "https://www.coupangplay.com/",
       "cancelUrl": "https://mc.coupang.com/ssr/desktop/member/wow",
+      "higherPlans": [
+        {
+          "level": "high",
+          "label": "스포츠패스(와우 회원)",
+          "directPriceKrw": 12400,
+          "addOn": true,
+          "keywords": [
+            "스포츠패스",
+            "스포츠 패스"
+          ],
+          "checkedAt": "2027-01-02"
+        },
+        {
+          "level": "top",
+          "label": "스포츠패스(일반 회원)",
+          "directPriceKrw": 19300,
+          "addOn": true,
+          "keywords": [
+            "스포츠패스",
+            "스포츠 패스"
+          ],
+          "checkedAt": "2027-01-02"
+        }
+      ],
       "lowerTier": {
         "label": "광고형 무료",
         "priceKrw": 0

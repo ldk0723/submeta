@@ -29,6 +29,8 @@ export interface HigherPlanDef {
   /** 결제 문자에서 이 요금제를 알아보는 말 */
   keywords: string[];
   checkedAt: string;
+  /** 따로 더 내는 추가 상품. 이 구독이 묶인 상품의 나머지 구독은 그대로 둔다. */
+  addOn?: boolean;
 }
 
 export interface BrandDef {
