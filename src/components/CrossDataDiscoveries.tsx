@@ -1,155 +1,88 @@
-import type { MouseEvent } from 'react';
+import type { ReactNode } from 'react';
 import {
   genrankCategoryUrl,
   genrankEntityUrl,
   genrankQuestionUrl,
   type CrossDataDiscoverySet,
 } from '../engine/aiTax';
-import { buildBrandPath, buildCategoryPath, buildQuestionPath } from '../router';
+import { buildBrandPath } from '../router';
+import { handleNavClick } from './navClick';
 
 export interface CrossDataDiscoveriesProps {
   discoveries: CrossDataDiscoverySet;
-  weekStart: string;
-  methodologyVersion: string;
   onApplyPair?: (brandIds: string[]) => void;
   onNavigate?: (href: string) => void;
 }
 
-function handleNavClick(
-  event: MouseEvent<HTMLAnchorElement>,
-  href: string,
-  onNavigate?: (href: string) => void,
-) {
-  if (
-    !onNavigate ||
-    event.defaultPrevented ||
-    event.button !== 0 ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  ) {
-    return;
-  }
-  event.preventDefault();
-  onNavigate(href);
-}
+const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
 export function CrossDataDiscoveries({
   discoveries,
-  weekStart,
-  methodologyVersion,
   onApplyPair,
   onNavigate,
 }: CrossDataDiscoveriesProps) {
-  const { coMentionBundleCliffs, rankPriceInversions, citationBlindSpot } =
-    discoveries;
-  const maxRatio = Math.max(
-    1,
-    ...rankPriceInversions.map((item) => item.ratio),
+  const { coMentionBundleCliffs, rankPriceInversions, citationBlindSpot } = discoveries;
+  const maxKrw = Math.max(1, ...rankPriceInversions.map((item) => item.priceAKrw));
+
+  const brandLink = (brandId: string, name: ReactNode) => (
+    <a
+      href={buildBrandPath(brandId)}
+      onClick={(e) => handleNavClick(e, buildBrandPath(brandId), onNavigate)}
+      className="hover:underline"
+    >
+      {name}
+    </a>
+  );
+  const sourceLink = (slug: string, name: string) => (
+    <a
+      href={genrankEntityUrl(slug)}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`${name} GenRank 원문`}
+      className="text-link whitespace-nowrap"
+    >
+      GenRank 원문
+    </a>
   );
 
   return (
-    <section
-      aria-labelledby="cross-discoveries-heading"
-      className="space-y-5 text-[#1E150F]"
-    >
-      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#E5DAC6] pb-3.5">
+    <section aria-label="순위와 요금을 맞대 보니" className="text-base leading-relaxed">
+      <div className="grid gap-x-14 gap-y-9 lg:grid-cols-2">
         <div>
-          <h2
-            id="cross-discoveries-heading"
-            className="font-serif-kr text-xl font-bold tracking-tight text-[#1E150F] sm:text-2xl"
-          >
-            GenRank × 한국 요금 원장 3대 발견
-          </h2>
-        </div>
-        <p className="text-[13px] font-semibold text-[#5E5348] tabular-nums">
-          알뜰폰·광고형 허용 기준 · 측정 주: {weekStart} (GenRank v
-          {methodologyVersion})
-        </p>
-      </div>
-
-      {/* Asymmetric 60 / 40 Editorial Split (NO uniform 3-column KPI grid) */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.45fr_1fr] lg:items-start">
-        {/* Left 60%: Co-mention Bundle Cliffs */}
-        <div className="rounded-xl border border-[#D8CCB6] bg-[#F6F1E3]/45 p-4 sm:p-5">
-          <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-[#D8CCB6] pb-3">
-            <h3 className="min-w-0 text-sm font-extrabold text-[#1E150F]">
-              1. 동반추천 세트 결합 절벽 (반값 이상)
-            </h3>
-            <a
-              href={genrankCategoryUrl('software-entertainment-videostreaming')}
-              target="_blank"
-              rel="noreferrer"
-              className="shrink-0 whitespace-nowrap text-[13px] font-bold text-[#1A5E36] hover:underline"
-            >
-              GenRank 원문 ↗
-            </a>
-          </div>
-
-          <ul className="divide-y divide-[#D8CCB6]">
-            {coMentionBundleCliffs.map((cliff) => (
+          <h4 className="font-serif-kr text-lg break-keep">
+            AI가 자주 같이 추천한 두 구독, 묶어서 내면 이만큼 싸요
+          </h4>
+          <ul className="mt-2 divide-y divide-[#E6D6B8]">
+            {coMentionBundleCliffs.map((pair) => (
               <li
-                key={`${cliff.brandAId}-${cliff.brandBId}`}
-                className="flex flex-col gap-2 py-3.5 text-[13px] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                key={`${pair.brandAId}-${pair.brandBId}`}
+                className="flex items-center justify-between gap-4 py-3.5"
               >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap font-extrabold text-[#1E150F]">
-                    <a
-                      href={buildBrandPath(cliff.brandAId)}
-                      onClick={(e) =>
-                        handleNavClick(e, buildBrandPath(cliff.brandAId), onNavigate)
-                      }
-                      className="shrink-0 hover:text-[#7A4B2A] hover:underline"
-                    >
-                      {cliff.brandAName}
-                    </a>
-                    <span className="shrink-0">+</span>
-                    <a
-                      href={buildBrandPath(cliff.brandBId)}
-                      onClick={(e) =>
-                        handleNavClick(e, buildBrandPath(cliff.brandBId), onNavigate)
-                      }
-                      className="shrink-0 hover:text-[#7A4B2A] hover:underline"
-                    >
-                      {cliff.brandBName}
-                    </a>
-                    <span className="shrink-0 whitespace-nowrap rounded border border-[#A5D1BE] bg-[#E3F1E8] px-1.5 py-0.5 text-xs font-extrabold text-[#1A5E36] tabular-nums">
-                      -{cliff.savingsPct}%
+                <div className="min-w-0 break-keep">
+                  <p className="font-semibold">
+                    {brandLink(pair.brandAId, pair.brandAName)} +{' '}
+                    {brandLink(pair.brandBId, pair.brandBName)}{' '}
+                    <span className="ml-1 inline-block rounded-full bg-[#C9F24B] px-2.5 text-sm tabular-nums">
+                      -{pair.savingsPct}%
                     </span>
-                  </div>
-                  <p className="min-w-0 text-[#5E5348] tabular-nums">
-                    동반언급 {cliff.coMentions}회 ·{' '}
-                    <span className="whitespace-nowrap">
-                      <span className="redpen-strike">
-                        {cliff.directPairKrw.toLocaleString('ko-KR')}원
-                      </span>{' '}
-                      →{' '}
-                      <strong className="text-[#235D3A]">
-                        {cliff.optimalPairKrw.toLocaleString('ko-KR')}원
-                      </strong>
-                    </span>{' '}
-                    <span className="whitespace-nowrap">
-                      (연 {cliff.annualSavingsKrw.toLocaleString('ko-KR')}원 차)
-                    </span>{' '}
-                    <a
-                      href={genrankEntityUrl(cliff.brandASlug)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="whitespace-nowrap font-bold text-[#235D3A] underline underline-offset-2 hover:text-[#184129]"
-                    >
-                      GenRank ↗
-                    </a>
+                  </p>
+                  <p className="text-[15px] tabular-nums">
+                    월 <s className="text-[#80603F]">{won(pair.directPairKrw)}</s>{' '}
+                    <b>{won(pair.optimalPairKrw)}</b>
+                    {pair.lowerTiers && ` (${pair.lowerTiers})`}
+                  </p>
+                  <p className="text-sm text-[#6B4B2E] tabular-nums">
+                    답변 {pair.coMentions}개에 같이 나왔어요.{' '}
+                    {sourceLink(pair.brandASlug, pair.brandAName)}
                   </p>
                 </div>
-
                 {onApplyPair && (
                   <button
                     type="button"
-                    onClick={() => onApplyPair([cliff.brandAId, cliff.brandBId])}
-                    className="tap-target w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#191715] bg-[#F7F3EC] px-3 py-1.5 text-xs font-bold text-[#191715] transition-colors hover:bg-[#191715] hover:text-[#F7F3EC] sm:w-auto"
+                    onClick={() => onApplyPair([pair.brandAId, pair.brandBId])}
+                    className="chip"
                   >
-                    이 세트 적용
+                    이 둘로 계산
                   </button>
                 )}
               </li>
@@ -157,79 +90,38 @@ export function CrossDataDiscoveries({
           </ul>
         </div>
 
-        {/* Right 40%: Rank vs Effective Price Inversions */}
-        <div className="rounded-xl border border-[#DCD5C9] bg-white p-4 sm:p-5">
-          <div className="border-b border-[#DCD5C9] pb-3">
-            <h3 className="text-sm font-extrabold text-[#191715]">
-              2. 순위 vs 한국 실체감가 역전
-            </h3>
-          </div>
-
-          <ul className="mt-3 space-y-3.5 text-xs">
-            {rankPriceInversions.map((inv) => {
-              const barPct = Math.max(18, Math.round((inv.ratio / maxRatio) * 100));
+        <div>
+          <h4 className="font-serif-kr text-lg break-keep">
+            똑같이 AI 3위 안인데, 내는 돈은 몇 배 차이 나요
+          </h4>
+          <ul className="mt-2 space-y-5 pt-3">
+            {rankPriceInversions.map((item) => {
+              const isSame = item.brandAId === item.brandBId;
+              const bars = [
+                { id: item.brandAId, name: item.brandAName, how: item.brandALabel, krw: item.priceAKrw },
+                { id: item.brandBId, name: item.brandBName, how: item.brandBLabel, krw: item.priceBKrw },
+              ];
               return (
-                <li key={inv.id} className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 truncate font-bold text-[#191715]">
-                      <a
-                        href={buildBrandPath(inv.brandAId)}
-                        onClick={(e) =>
-                          handleNavClick(e, buildBrandPath(inv.brandAId), onNavigate)
-                        }
-                        className="hover:text-[#A9311D] hover:underline"
-                      >
-                        {inv.brandAName}
-                      </a>
-                      {inv.brandBId !== inv.brandAId && (
-                        <>
-                          {' '}
-                          vs{' '}
-                          <a
-                            href={buildBrandPath(inv.brandBId)}
-                            onClick={(e) =>
-                              handleNavClick(
-                                e,
-                                buildBrandPath(inv.brandBId),
-                                onNavigate,
-                              )
-                            }
-                            className="hover:text-[#A9311D] hover:underline"
-                          >
-                            {inv.brandBName}
-                          </a>
-                        </>
-                      )}
-                    </span>
-                    <span className="shrink-0 font-extrabold text-[#A9311D] tabular-nums">
-                      {inv.ratio}배
-                    </span>
-                  </div>
-                  <div
-                    className="h-2 w-full overflow-hidden rounded-full bg-[#EFECE7]"
-                    aria-hidden="true"
-                  >
-                    <div
-                      className="h-full rounded-full bg-[#C43A24]"
-                      style={{ width: `${barPct}%` }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#59534B] tabular-nums">
+                <li key={item.id}>
+                  <p className="flex flex-wrap justify-between gap-x-3 font-semibold break-keep">
                     <span>
-                      {inv.brandALabel}{' '}
-                      {inv.priceAKrw.toLocaleString('ko-KR')}원 vs{' '}
-                      {inv.brandBLabel}{' '}
-                      {inv.priceBKrw.toLocaleString('ko-KR')}원
+                      {brandLink(item.brandAId, item.brandAName)}
+                      {isSame ? ', 결제하는 곳에 따라' : <> 대신 {brandLink(item.brandBId, item.brandBName)}</>}
                     </span>
-                    <a
-                      href={genrankEntityUrl(inv.brandASlug)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="shrink-0 font-bold text-[#235D3A] underline underline-offset-2 hover:underline"
-                    >
-                      GenRank 원문 ↗
-                    </a>
-                  </div>
+                    <span className="tabular-nums">{item.ratio}배 차이</span>
+                  </p>
+                  {bars.map((bar, index) => (
+                    <p key={bar.how} className="mt-1.5 text-[15px] tabular-nums">
+                      <span
+                        aria-hidden="true"
+                        className={`mb-0.5 block h-3 rounded-full ${index === 0 ? 'bg-[#8A5A33]' : 'bg-[#EDCB71]'}`}
+                        style={{ width: `${(bar.krw / maxKrw) * 100}%` }}
+                      />
+                      {!isSame && `${bar.name} `}
+                      {bar.how} 월 {won(bar.krw)}
+                    </p>
+                  ))}
+                  <p className="mt-0.5 text-sm">{sourceLink(item.brandASlug, item.brandAName)}</p>
                 </li>
               );
             })}
@@ -237,74 +129,40 @@ export function CrossDataDiscoveries({
         </div>
       </div>
 
-      {/* Bottom Full-Width Band: Citation Blind Spot */}
-      <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#DCD5C9] bg-white px-5 py-4 text-xs sm:flex-row sm:items-center">
-        <div className="min-w-0 flex-1 space-y-1 break-keep">
-          <h3 className="text-sm font-extrabold text-[#191715]">
-            3. 검색하면 놓치는 공식 결합 경로 · 주의 인용 출처
-          </h3>
-          <p className="text-[#59534B] tabular-nums">
-            멤버십 상위 25위 내 통신사 공식 허브{' '}
-            <strong className="text-[#191715]">
-              {citationBlindSpot.hubInMembershipTop25}건
-            </strong>{' '}
-            · 비공식 계정공유(
-            {citationBlindSpot.unofficialDomains.join(', ') || '없음'}) 인용{' '}
-            <strong className="text-[#A9311D]">
-              {citationBlindSpot.unofficialCitationCount}건
-            </strong>{' '}
-            · 비멤버십 문항 공식 경유{' '}
-            <strong className="text-[#191715]">
-              {citationBlindSpot.nonMembershipOfficialMentions}/
-              {citationBlindSpot.nonMembershipTotalResponses}건 (
-              {citationBlindSpot.nonMembershipOfficialRatePct}%)
-            </strong>
-          </p>
-        </div>
+      <div className="mt-9 max-w-[46em] break-keep">
+        <h4 className="font-serif-kr text-lg">멤버십을 콕 집어 묻지 않으면 할인을 잘 안 알려줘요</h4>
+        <p className="mt-2">
+          영상, 음악, 독서, AI를 물은 답변 {citationBlindSpot.nonMembershipTotalResponses}개 중 공식
+          할인 상품을 말한 건 {citationBlindSpot.nonMembershipOfficialMentions}개(
+          {citationBlindSpot.nonMembershipOfficialRatePct}%)예요.
+          {citationBlindSpot.hubInMembershipTop25 === 0 &&
+            ' T우주나 유독 같은 통신사 구독 상품은 GenRank 멤버십 순위 25위 안에 하나도 없어요.'}
+          {citationBlindSpot.unofficialCitationCount > 0 &&
+            ` 반면 공식 판매처가 아닌 ${citationBlindSpot.unofficialDomains.join(', ')}는 답변 ${citationBlindSpot.unofficialCitationCount}개에 근거로 나왔어요.`}
+        </p>
+      </div>
 
-        <div className="flex min-w-0 max-w-full shrink-0 flex-nowrap items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap">
+      <p className="mt-4 text-sm text-[#80603F] tabular-nums">
+        금액은 알뜰폰을 쓰고 광고 있는 요금제도 괜찮을 때, 감자 깎기가 계산한 값이에요.{' '}
+        <a
+          href={genrankCategoryUrl('services-subscription')}
+          target="_blank"
+          rel="noreferrer"
+          className="text-link"
+        >
+          GenRank 멤버십 순위
+        </a>
+        {citationBlindSpot.sampleQuestionSlug && (
           <a
-            href={buildCategoryPath('services-subscription')}
-            onClick={(e) =>
-              handleNavClick(
-                e,
-                buildCategoryPath('services-subscription'),
-                onNavigate,
-              )
-            }
-            className="shrink-0 whitespace-nowrap font-bold text-[#191715] underline underline-offset-2 hover:text-[#A9311D]"
-          >
-            멤버십 순위 →
-          </a>
-          {citationBlindSpot.sampleQuestionSlug && (
-            <a
-              href={buildQuestionPath(citationBlindSpot.sampleQuestionSlug)}
-              onClick={(e) =>
-                handleNavClick(
-                  e,
-                  buildQuestionPath(citationBlindSpot.sampleQuestionSlug!),
-                  onNavigate,
-                )
-              }
-              className="shrink-0 whitespace-nowrap font-bold text-[#191715] underline underline-offset-2 hover:text-[#A9311D]"
-            >
-              표본 문항 →
-            </a>
-          )}
-          <a
-            href={
-              citationBlindSpot.sampleQuestionSlug
-                ? genrankQuestionUrl(citationBlindSpot.sampleQuestionSlug)
-                : genrankCategoryUrl('services-subscription')
-            }
+            href={genrankQuestionUrl(citationBlindSpot.sampleQuestionSlug)}
             target="_blank"
             rel="noreferrer"
-            className="shrink-0 whitespace-nowrap font-bold text-[#146B4A] hover:underline"
+            className="text-link ml-3"
           >
-            GenRank 원문 ↗
+            GenRank 질문 예시
           </a>
-        </div>
-      </div>
+        )}
+      </p>
     </section>
   );
 }

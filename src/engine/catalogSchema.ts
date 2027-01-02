@@ -100,6 +100,31 @@ export function validateCatalogLedger(raw: unknown): CatalogValidationResult {
     if (b.usdPrice !== undefined && !isNonNegativeFinite(b.usdPrice)) {
       errors.push(`invalid brand usdPrice: ${id}`);
     }
+    if (
+      b.higherPlans !== undefined &&
+      (!Array.isArray(b.higherPlans) ||
+        b.higherPlans.some(
+          (plan) =>
+            (plan?.level !== 'high' && plan?.level !== 'top' && plan?.level !== 'past') ||
+            typeof plan.label !== 'string' ||
+            !isNonNegativeFinite(plan.directPriceKrw) ||
+            !Array.isArray(plan.keywords) ||
+            !isValidIsoDate(plan.checkedAt),
+        ))
+    ) {
+      errors.push(`invalid brand higherPlans: ${id}`);
+    }
+  }
+
+  const brandsWithLowerTier = new Set<string>();
+  for (const b of brands) {
+    if (b?.lowerTier === undefined) continue;
+    const tier = b.lowerTier as Record<string, unknown>;
+    if (typeof tier?.label !== 'string' || !tier.label || !isNonNegativeFinite(tier.priceKrw)) {
+      errors.push(`invalid brand lowerTier: ${String(b.id)}`);
+    } else {
+      brandsWithLowerTier.add(String(b.id));
+    }
   }
 
   const offerIds = new Set<string>();
@@ -124,6 +149,18 @@ export function validateCatalogLedger(raw: unknown): CatalogValidationResult {
       }
     }
 
+    if (
+      o.lowerTierBrandIds !== undefined &&
+      (!Array.isArray(o.lowerTierBrandIds) ||
+        o.lowerTierBrandIds.some(
+          (brandId) =>
+            !brandsWithLowerTier.has(String(brandId)) ||
+            !Array.isArray(o.covers) ||
+            !o.covers.includes(brandId),
+        ))
+    ) {
+      errors.push(`invalid offer lowerTierBrandIds: ${id}`);
+    }
     if (!isHttpsUrl(o.sourceUrl)) {
       errors.push(`non-HTTPS offer sourceUrl: ${id} -> ${String(o.sourceUrl)}`);
     }
@@ -163,6 +200,13 @@ export function validateCatalogLedger(raw: unknown): CatalogValidationResult {
           errors.push(`unknown brand ref in preset ${id}: ${String(bid)}`);
         }
       }
+    }
+    if (
+      !Array.isArray(p.picks) ||
+      p.picks.length === 0 ||
+      p.picks.some((pick) => typeof pick?.question !== 'string' || !(pick.take > 0))
+    ) {
+      errors.push(`preset picks must name a question and a count: ${id}`);
     }
   }
 

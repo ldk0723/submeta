@@ -9,7 +9,10 @@ import {
   SAMPLE_STATEMENTS,
   type ParsedStatementResult,
 } from '../engine/statementParser';
+import { describeLowerTiers, splitSavings } from '../engine/savingsSplit';
 import type { OptimizeResult, SwapSuggestion } from '../engine/types';
+import { computePeelView, getLayerShare } from './peelProgress';
+import { PotatoArt } from './PotatoArt';
 
 export interface PotatoPeelBoardProps {
   weekStart: string;
@@ -24,18 +27,25 @@ export interface PotatoPeelBoardProps {
   onUndoSwap: (() => void) | null;
   canUndoSwap: boolean;
   detectedIosBrandIds: string[];
-  onToggleIosBrand: (brandId: string) => void;
   activeModelLabel?: string | null;
-  onResetToConsensus: () => void;
+  onResetToDefault: () => void;
+  /** 아직 아무것도 고르지 않은 방문자에게 보여주는 기본 조합인지 */
+  isExample?: boolean;
+  /** 확인한 AI 답변 수와, 그중 공식 할인을 말하지 않은 수 */
+  answerStats?: { total: number; missed: number };
+  /** 처음 그릴 때의 깎기 진행률(0~100). 기본은 통감자. */
+  initialPct?: number;
 }
 
-interface PeelState {
-  bundle: boolean;
-  aiSwap: boolean;
-  ios: boolean;
-}
+const TAP_DISTANCE_PX = 8;
+/** 떨어진 껍질이 감자를 덮지 않는 개수. 넘치면 마지막 하나로 묶는다. */
+const MAX_PEEL_LABELS = 4;
 
-const DEFAULT_PEEL: PeelState = { bundle: false, aiSwap: false, ios: false };
+const won = (value: number) => value.toLocaleString('ko-KR');
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 export function PotatoPeelBoard({
   weekStart,
@@ -50,343 +60,467 @@ export function PotatoPeelBoard({
   onUndoSwap,
   canUndoSwap,
   detectedIosBrandIds,
-  onToggleIosBrand: _onToggleIosBrand,
   activeModelLabel,
-  onResetToConsensus,
+  onResetToDefault,
+  isExample = false,
+  answerStats,
+  initialPct = 0,
 }: PotatoPeelBoardProps) {
+  const [pct, setPct] = useState(initialPct);
   const [rawText, setRawText] = useState('');
-  const [peelOpen, setPeelOpen] = useState(false);
-  const [peeled, setPeeled] = useState<PeelState>(DEFAULT_PEEL);
-  const [curlBurst, setCurlBurst] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
+  const isEmptyParse = Boolean(lastParseResult && lastParseResult.items.length === 0);
+  const [statementOpen, setStatementOpen] = useState(isEmptyParse);
 
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const peelerRef = useRef<SVGGElement | null>(null);
-  const dragStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
-  const ignoreNextResetRef = useRef(false);
-  const lastSignatureRef = useRef(
-    `${result.selectedBrandIds.join(',')}|${diagnosis.originalPaidTotalKrw}`,
-  );
+  const heroRef = useRef<HTMLDivElement | null>(null);
+  const statementRef = useRef<HTMLTextAreaElement | null>(null);
+  const frameRef = useRef(0);
+  const touchedRef = useRef(false);
+  const keepPeeledRef = useRef(false);
+  const dragRef = useRef<{ x: number; pct: number; moved: boolean } | null>(null);
 
-  // Reset peel layers when user picks a different subscription set (unless triggered by peeling AI swap)
-  useEffect(() => {
-    const nextSig = `${result.selectedBrandIds.join(',')}|${diagnosis.originalPaidTotalKrw}`;
-    if (nextSig === lastSignatureRef.current) return;
-    lastSignatureRef.current = nextSig;
-    if (ignoreNextResetRef.current) {
-      ignoreNextResetRef.current = false;
+  const savingsView = computeLockedSavingsView(diagnosis, result, preSwapBaseline);
+  const peel = computePeelView(diagnosis.lineItems, savingsView, pct);
+  const layerCount =
+    peel.layers.length > 0 ? peel.layers.length : savingsView.totalSavingsVsAnchorKrw > 0 ? 1 : 0;
+  // 대안 교체 뒤에는 최초 지출 기준이 고정돼 구독별 금액의 합이 총 절약액과 달라서 적지 않는다.
+  const fallenPeels = savingsView.hasSwapBaseline
+    ? []
+    : peel.layers.filter((_, i) => getLayerShare(pct, i, layerCount) >= 1);
+  const shownPeels = fallenPeels.length > MAX_PEEL_LABELS ? MAX_PEEL_LABELS - 1 : MAX_PEEL_LABELS;
+  const morePeels = fallenPeels.slice(shownPeels);
+  const hasSubscriptions = result.selectedBrandIds.length > 0;
+  const canPeel = layerCount > 0;
+  const isDone = !canPeel || pct >= 100;
+  const topSwap = swaps[0] ?? null;
+  const split = splitSavings(diagnosis, savingsView);
+  const savingsText = [
+    split.sameTierKrw > 0 && `같은 요금제로 ${won(split.sameTierKrw)}원`,
+    split.lowerTierKrw > 0 &&
+      `요금제를 낮춰(${describeLowerTiers(diagnosis)}) ${won(split.lowerTierKrw)}원`,
+    split.appStoreKrw > 0 && `앱스토어 대신 웹에서 결제해 ${won(split.appStoreKrw)}원`,
+    split.swapKrw > 0 && `다른 구독으로 바꿔 ${won(split.swapKrw)}원`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const brandNames = diagnosis.lineItems.map((item) => item.brandName).join(', ');
+  const keptCount = result.chosenOffers.filter((chosen) => chosen.offer.isCurrentPayment).length;
+
+  const stopGlide = () => cancelAnimationFrame(frameRef.current);
+
+  const glide = (from: number, to: number) => {
+    stopGlide();
+    if (prefersReducedMotion()) {
+      setPct(to);
       return;
     }
-    setPeeled(DEFAULT_PEEL);
-  }, [result.selectedBrandIds, diagnosis.originalPaidTotalKrw]);
+    const duration = 300 + Math.abs(to - from) * 11;
+    const startedAt = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - startedAt) / duration));
+      const eased = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+      setPct(Math.round(from + (to - from) * eased));
+      if (t < 1) frameRef.current = requestAnimationFrame(step);
+    };
+    frameRef.current = requestAnimationFrame(step);
+  };
 
-  // Auto-open the peeling stage when a statement parses successfully or an AI model potato is loaded
+  const revealResult = () => {
+    touchedRef.current = true;
+    heroRef.current?.scrollIntoView({
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    glide(0, 100);
+  };
+
+  // 첫 방문에서 한 번 끝까지 깎아, 큰 금액이 실제 결과에서 멈추게 한다.
   useEffect(() => {
-    if (lastParseResult && lastParseResult.items.length > 0) {
-      setPeelOpen(true);
+    const timer = window.setTimeout(() => {
+      if (!touchedRef.current) glide(initialPct, 100);
+    }, 500);
+    return () => {
+      window.clearTimeout(timer);
+      stopGlide();
+    };
+  }, []);
+
+  // 구독 구성이 바뀌면 새 감자로 시작한다. 대안 교체는 이미 깎은 상태를 유지한다.
+  const comboKey = `${result.selectedBrandIds.join(',')}|${detectedIosBrandIds.join(',')}`;
+  const lastComboRef = useRef(comboKey);
+  useEffect(() => {
+    if (comboKey === lastComboRef.current) return;
+    lastComboRef.current = comboKey;
+    if (keepPeeledRef.current) {
+      keepPeeledRef.current = false;
+      return;
     }
+    touchedRef.current = true;
+    stopGlide();
+    setPct(0);
+  }, [comboKey]);
+
+  // 명세서를 읽으면 감자로 올라가 결과까지 깎아 보여준다. (위의 초기화 다음에 실행되어야 한다)
+  const lastParseRef = useRef(lastParseResult);
+  useEffect(() => {
+    if (lastParseResult === lastParseRef.current) return;
+    lastParseRef.current = lastParseResult;
+    if (!lastParseResult) return;
+    if (lastParseResult.items.length > 0) revealResult();
+    else setStatementOpen(true);
   }, [lastParseResult]);
 
-  useEffect(() => {
-    if (activeModelLabel) {
-      setPeelOpen(true);
-    }
-  }, [activeModelLabel]);
-
-  const savingsView = computeLockedSavingsView(
-    diagnosis,
-    result,
-    preSwapBaseline,
-  );
-
-  const hasBundleLayer = diagnosis.bundleMissTaxKrw > 0;
-  const hasAiSwapLayer = diagnosis.aiPopularityTaxKrw > 0 && swaps.length > 0;
-  const hasIosLayer =
-    diagnosis.confirmedAppStoreTaxKrw > 0 || diagnosis.potentialAppStoreTaxKrw > 0;
-
-  const bundleCut = hasBundleLayer ? diagnosis.bundleMissTaxKrw : 0;
-  const aiSwapCut = hasAiSwapLayer ? diagnosis.aiPopularityTaxKrw : 0;
-  const iosCut =
-    diagnosis.confirmedAppStoreTaxKrw > 0
-      ? diagnosis.confirmedAppStoreTaxKrw
-      : diagnosis.potentialAppStoreTaxKrw;
-
-  const totalLayers =
-    (hasBundleLayer ? 1 : 0) + (hasAiSwapLayer ? 1 : 0) + (hasIosLayer ? 1 : 0);
-  const peeledCount =
-    (hasBundleLayer && peeled.bundle ? 1 : 0) +
-    (hasAiSwapLayer && peeled.aiSwap ? 1 : 0) +
-    (hasIosLayer && peeled.ios ? 1 : 0);
-
-  const remainingLayers = Math.max(0, totalLayers - peeledCount);
-  const progressRatio = totalLayers > 0 ? peeledCount / totalLayers : 1;
-  const isFullyPeeled = remainingLayers === 0;
-
-  const activePeeledCutKrw =
-    (peeled.bundle ? bundleCut : 0) +
-    (peeled.ios ? diagnosis.confirmedAppStoreTaxKrw : 0);
-
-  const displayPotatoScale = Math.max(0.84, 1 - progressRatio * 0.14);
-
-  const origSafe = Math.max(1, savingsView.anchorOriginalKrw);
-  const optimalSharePct = Math.max(
-    18,
-    Math.min(100, Math.round((savingsView.currentOptimalKrw / origSafe) * 100)),
-  );
-  const peelSharePct = Math.max(0, 100 - optimalSharePct);
-
-  const triggerCurl = () => setCurlBurst((prev) => prev + 1);
-
-  const peelBundle = () => {
-    if (!hasBundleLayer || peeled.bundle) return;
-    setPeeled((prev) => ({ ...prev, bundle: true }));
-    triggerCurl();
-  };
-
-  const peelAiSwap = () => {
-    if (!hasAiSwapLayer || peeled.aiSwap) return;
-    ignoreNextResetRef.current = true;
-    setPeeled((prev) => ({ ...prev, aiSwap: true }));
-    triggerCurl();
-    if (swaps[0]) {
-      onApplySwap(swaps[0]);
-    }
-  };
-
-  // Mark iOS web-payment conversion confirmed without erasing the user's pasted iOS baseline
-  const peelIos = () => {
-    if (!hasIosLayer || peeled.ios) return;
-    setPeeled((prev) => ({ ...prev, ios: true }));
-    triggerCurl();
-  };
-
-  const peelNextLayer = () => {
-    if (hasBundleLayer && !peeled.bundle) {
-      peelBundle();
-      return;
-    }
-    if (hasAiSwapLayer && !peeled.aiSwap) {
-      peelAiSwap();
-      return;
-    }
-    if (hasIosLayer && !peeled.ios) {
-      peelIos();
-      return;
-    }
-  };
-
-  const peelAll = () => {
-    if (hasAiSwapLayer && !peeled.aiSwap && swaps[0]) {
-      ignoreNextResetRef.current = true;
-      onApplySwap(swaps[0]);
-    }
-    setPeeled({
-      bundle: hasBundleLayer,
-      aiSwap: hasAiSwapLayer,
-      ios: hasIosLayer,
-    });
-    triggerCurl();
-  };
-
-  const resetPeel = () => {
-    setPeeled(DEFAULT_PEEL);
-    if (canUndoSwap && onUndoSwap) {
-      onUndoSwap();
-    }
-  };
-
-  const handleStagePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse' || isDragging) {
-      const box = stageRef.current?.getBoundingClientRect();
-      const peelerEl = peelerRef.current;
-      if (!box || !peelerEl) return;
-      const nx = (event.clientX - box.left) / Math.max(1, box.width) - 0.5;
-      const ny = (event.clientY - box.top) / Math.max(1, box.height) - 0.5;
-      const tx = Math.max(-44, Math.min(28, nx * 64));
-      const ty = Math.max(-24, Math.min(28, ny * 46));
-      peelerEl.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${(nx * 16).toFixed(1)}deg)`;
-    }
-  };
-
-  const handleStagePointerLeave = () => {
-    if (peelerRef.current && !isDragging) {
-      peelerRef.current.style.transform = 'translate3d(0px, 0px, 0px) rotate(0deg)';
-    }
-  };
-
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (isDragging) return;
-    if (event.button !== 0 && event.pointerType === 'mouse') return;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    dragStartRef.current = {
-      x: event.clientX,
-      y: event.clientY,
-      t: performance.now(),
-    };
-    setIsDragging(true);
+    if (!canPeel || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    touchedRef.current = true;
+    stopGlide();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = { x: event.clientX, pct, moved: false };
   };
 
-  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
-    const start = dragStartRef.current;
-    dragStartRef.current = null;
-    setIsDragging(false);
-    if (peelerRef.current) {
-      peelerRef.current.style.transform = 'translate3d(0px, 0px, 0px) rotate(0deg)';
-    }
-    if (!start) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    const dist = Math.hypot(dx, dy);
-    const dt = Math.max(8, performance.now() - start.t);
-    const velocity = dist / dt;
-    if (dist >= 42 || velocity > 0.11 || dist < 10) {
-      peelNextLayer();
-    }
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const dx = event.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) < TAP_DISTANCE_PX) return;
+    drag.moved = true;
+    const width = Math.max(1, event.currentTarget.clientWidth * 0.85);
+    setPct(Math.round(Math.max(0, Math.min(100, drag.pct + (dx / width) * 100))));
+  };
+
+  const handlePointerUp = () => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (!drag || drag.moved || pct >= 100) return;
+    // 톡 누르면 껍질 한 겹을 깎는다.
+    const layersPeeled = Math.floor((pct / 100) * layerCount + 0.001);
+    glide(pct, Math.min(100, Math.ceil(((layersPeeled + 1) / layerCount) * 100)));
   };
 
   const handlePointerCancel = () => {
-    dragStartRef.current = null;
-    setIsDragging(false);
-    if (peelerRef.current) {
-      peelerRef.current.style.transform = 'translate3d(0px, 0px, 0px) rotate(0deg)';
-    }
+    dragRef.current = null;
+  };
+
+  const handlePeelAll = () => {
+    touchedRef.current = true;
+    glide(pct, pct >= 100 ? 0 : 100);
+  };
+
+  const handleSwap = () => {
+    if (!topSwap) return;
+    keepPeeledRef.current = true;
+    touchedRef.current = true;
+    stopGlide();
+    setPct(100);
+    onApplySwap(topSwap);
+  };
+
+  const handleUndoSwap = () => {
+    if (!onUndoSwap) return;
+    keepPeeledRef.current = true;
+    onUndoSwap();
   };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (rawText.trim()) {
-      const parsed = onApplyStatementText(rawText);
-      if (parsed.items.length > 0) {
-        setPeelOpen(true);
-      }
+      onApplyStatementText(rawText);
       return;
     }
-    // Empty input: calculate using currently selected combo and reveal interactive potato peeling
-    setPeelOpen(true);
+    revealResult();
   };
 
   const handleSample = (text: string) => {
     setRawText(text);
     onApplyStatementText(text);
-    setPeelOpen(true);
   };
 
-  const isEmptyParse = Boolean(lastParseResult && lastParseResult.items.length === 0);
+  const openStatement = () => {
+    setStatementOpen(true);
+    requestAnimationFrame(() => statementRef.current?.focus());
+  };
+
+  // 명세서로 계산한 조합이 그대로일 때만, 금액을 어떻게 읽었는지 가격 아래에 알린다.
+  const isStatementCombo =
+    lastParseResult?.brandIds.join(',') === result.selectedBrandIds.join(',');
+  const amountNotes = (isStatementCombo ? (lastParseResult?.items ?? []) : []).flatMap((item) => {
+    if (item.amountNote === 'missing') {
+      return [`${item.brandName}: 금액을 찾지 못해 정가로 계산했어요.`];
+    }
+    if (item.amountNote === 'not-monthly') {
+      return [`${item.brandName}: 한 달 요금으로 보기엔 금액이 커서 정가로 계산했어요.`];
+    }
+    if (item.amountNote === 'above-list') {
+      return [`${item.brandName}: 기본 요금제보다 많이 내고 있어서, 절약액에 요금제를 낮추는 금액이 들어 있어요.`];
+    }
+    return [];
+  });
+
   const swapSummaryText = savingsView.swapsApplied
-    .map((s) => `${s.fromBrandName} → ${s.toBrandName}`)
+    .map((s) => `${s.fromBrandName} 대신 ${s.toBrandName}`)
     .join(', ');
 
   return (
     <section
       id="potato-board"
       aria-labelledby="potato-hero-heading"
-      className="cutting-board-surface scroll-mt-20 rounded-[24px] p-4 text-[#1E150F] sm:p-6 lg:p-7"
+      className="peel-hero-section scroll-mt-20 text-[#3A2415]"
     >
-      {/* Decorative cutting-board handle cutout (desktop) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-4 right-5 hidden h-5 w-20 rounded-full border border-[#8A5E34] bg-[#F6F1E3] shadow-[inset_0_2px_4px_rgba(45,24,10,0.28)] lg:block"
-      />
-
-      {/* Top Meta Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2 lg:pr-24">
-        <span className="inline-flex items-center rounded-full bg-[#3A2212] px-3 py-1 text-xs font-bold text-[#FFF7E6]">
-          월말 카드 명세서 · 결제 전 3분 계산
-        </span>
-        <div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl bg-[#FFFDF7]/92 px-3 py-1 text-[11px] font-bold text-[#4A2C17] tabular-nums sm:shrink-0 sm:flex-nowrap sm:rounded-full sm:whitespace-nowrap sm:text-[13px]">
-          <span className="whitespace-nowrap">측정 주: {weekStart} (GenRank v{methodologyVersion})</span>
-          <a
-            href={genrankCategoryUrl('software-ai-assistants')}
-            target="_blank"
-            rel="noreferrer"
-            className="whitespace-nowrap text-[#1A5E36] underline underline-offset-2 hover:text-[#113F24]"
-          >
-            GenRank.com ↗
-          </a>
-        </div>
-      </div>
-
-      {/* Punchy Hero Headline */}
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1
-            id="potato-hero-heading"
-            className="potato-hero-title font-serif-kr text-[26px] font-extrabold leading-[1.2] tracking-tight text-[#1E150F] break-keep sm:text-[36px] lg:text-[40px]"
-          >
-            구독료 껍질 깎고,{' '}
-            <span className="potato-highlight">알감자 요금</span>만 남기세요
+      <div ref={heroRef} className="peel-hero scroll-mt-20">
+        <div className="peel-hero-title">
+          <h1 id="potato-hero-heading" className="font-jua">
+            구독료, <span className="inline-block">감자처럼 깎아요</span>
           </h1>
-          <p className="mt-1.5 text-[13px] font-medium text-[#3E2716] break-keep sm:text-sm">
-            명세서를 붙여넣거나 바로 계산하면 공식 최저 요금과 교체 일정을 찾습니다.
-          </p>
+          {answerStats && answerStats.total > 0 && (
+            <p className="peel-hero-lead">
+              GenRank가 모은 AI 답변 {answerStats.total}개 중 {answerStats.missed}개는 공식 할인을
+              안 알려줬어요. 그 할인을 찾아 깎아드려요.
+            </p>
+          )}
         </div>
-        {activeModelLabel && (
-          <button
-            type="button"
-            onClick={onResetToConsensus}
-            className="tap-target peel-press inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#4A2C17] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#3A2212]"
-          >
-            <span>도마 위: {activeModelLabel}</span>
-            <span aria-hidden="true">×</span>
-          </button>
-        )}
-      </div>
 
-      {/* Primary Calculation Card (Single Focused CTA Above the Fold) */}
-      <div className="butcher-ticket mt-4 rounded-2xl p-4 sm:mt-5 sm:p-6">
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <label
-              htmlFor="statement-paste-input"
-              className="text-sm font-extrabold text-[#3A2212]"
+        <div className="peel-hero-stage">
+          <div
+            className={`peel-stage ${canPeel ? 'cursor-ew-resize' : ''}`}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+          >
+            {/* 키보드와 화면 낭독기용. 손가락과 마우스는 감자 전체에서 받는다. */}
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={canPeel ? pct : 100}
+              disabled={!canPeel}
+              onChange={(event) => {
+                touchedRef.current = true;
+                stopGlide();
+                setPct(Number(event.target.value));
+              }}
+              aria-label="감자 껍질 깎기"
+              aria-valuetext={`${won(peel.savedKrw)}원 깎음, 월 ${won(peel.nowKrw)}원`}
+              className="peel-range"
+            />
+            <PotatoArt
+              pct={canPeel ? pct : 100}
+              layerCount={layerCount}
+              subscriptionCount={result.selectedBrandIds.length}
+            />
+            {fallenPeels.length > 0 && (
+              <ul aria-label="깎은 껍질" className="peel-curls">
+                {fallenPeels.slice(0, shownPeels).map((layer) => (
+                  <li key={layer.brandId} className="peel-curl">
+                    {layer.brandName} <b className="tabular-nums">-{won(layer.cutKrw)}원</b>
+                  </li>
+                ))}
+                {morePeels.length > 0 && (
+                  <li className="peel-curl">
+                    그 외 {morePeels.length}개{' '}
+                    <b className="tabular-nums">
+                      -{won(morePeels.reduce((sum, layer) => sum + layer.cutKrw, 0))}원
+                    </b>
+                  </li>
+                )}
+              </ul>
+            )}
+            {isDone && hasSubscriptions && (
+              <div className="peel-stamp">
+                {!canPeel ? '이미' : savingsView.hasSwapBaseline ? '구독 바꿔서' : '공식 최저가'}
+                <span className="font-jua">{canPeel ? `-${peel.goalCutPct}%` : '알감자'}</span>
+              </div>
+            )}
+          </div>
+          {activeModelLabel && (
+            <button
+              type="button"
+              onClick={onResetToDefault}
+              className="tap-target mx-auto flex cursor-pointer items-center gap-1.5 text-sm font-semibold underline underline-offset-4"
             >
-              명세서 붙여넣기 (비워두면 기본 계산)
-            </label>
-            <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <span className="shrink-0 whitespace-nowrap text-[13px] font-bold text-[#5E5348]">
-                샘플
+              {activeModelLabel} 추천 조합이에요. 원래대로 돌리기
+            </button>
+          )}
+        </div>
+
+        <div className="peel-hero-money pt-2.5 lg:pt-0">
+          {hasSubscriptions && (
+            <p className="mb-1 text-base leading-snug text-[#6B4B2E] break-keep">
+              <b>{isExample ? '예시 조합' : `내 구독 ${result.selectedBrandIds.length}개`}</b>{' '}
+              {brandNames}
+            </p>
+          )}
+          <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
+            <span className="font-medium">
+              {canPeel && isDone ? '앞으로' : '이번 달'}{' '}
+              {canPeel && <s className="text-[#80603F] tabular-nums">{won(peel.beforeKrw)}원</s>}
+            </span>
+            {canPeel && (
+              <span className="rounded-full bg-[#C9F24B] px-3.5 py-1 font-semibold tabular-nums">
+                {won(peel.savedKrw)}원 깎았어요
               </span>
-              {SAMPLE_STATEMENTS.map((sample) => (
-                <button
-                  key={sample.id}
-                  type="button"
-                  onClick={() => handleSample(sample.text)}
-                  className="tap-target peel-press inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border border-[#C6A77D] bg-[#F6F1E3] px-3.5 text-[13px] font-bold text-[#3A2212] hover:bg-[#EFE1CE]"
-                >
-                  {sample.label}
-                </button>
-              ))}
-            </div>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <p className="peel-hero-price font-jua">
+              {won(peel.nowKrw)}
+              <span className="ml-1 text-[0.45em]">원</span>
+            </p>
+            {isDone && hasSubscriptions && (
+              <a
+                href="#receipt-panel"
+                className="peel-press inline-flex min-h-11 shrink-0 items-center rounded-full border-2 border-[#3A2415] bg-[#FFFDF7] px-2.5 text-[14px] font-bold text-[#3A2415] sm:px-4 sm:text-[15px]"
+              >
+                영수증 보기
+              </a>
+            )}
           </div>
 
+          <a href="#diagnostic-workspace" className="peel-press peel-cta font-jua">
+            내 구독으로 시작하기
+          </a>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              onClick={handlePeelAll}
+              disabled={!canPeel}
+              className="peel-press peel-cta-secondary"
+            >
+              {!canPeel ? '깎을 껍질이 없어요' : isDone ? '다시 깎기' : '한 번에 다 깎기'}
+            </button>
+            <button type="button" onClick={openStatement} className="peel-press peel-cta-secondary">
+              결제 문자 넣기
+            </button>
+          </div>
+
+          {isDone && topSwap && (
+            <button
+              type="button"
+              onClick={handleSwap}
+              className="peel-press mt-2 flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl bg-[#F1E2C3] px-5 py-2.5 text-left text-[15px]"
+            >
+              <span className="break-keep">
+                {topSwap.fromBrandName} 대신 {topSwap.toBrandName}
+              </span>
+              <strong className="shrink-0 font-semibold tabular-nums">
+                {won(topSwap.extraSavingsKrw)}원 더 깎기
+              </strong>
+            </button>
+          )}
+
+          {amountNotes.length > 0 && (
+            <ul className="mt-3 space-y-1 text-base font-medium break-keep">
+              {amountNotes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          )}
+
+          <p className="mt-3 text-base text-[#80603F] break-keep">
+            {!isDone && (
+              <>
+                다 깎으면 월 <span className="tabular-nums">{won(peel.goalKrw)}원</span>.{' '}
+              </>
+            )}
+            {!hasSubscriptions
+              ? '감자밭에서 쓰는 구독을 뽑으면 여기서 깎을 수 있어요.'
+              : savingsText
+                ? `${savingsText} 아껴요.`
+                : keptCount > 0
+                  ? '지금 내는 금액이 더 싼 구독은 그대로 뒀어요.'
+                  : '광고 없는 공식 요금 기준이에요.'}
+          </p>
+          <p className="mt-0.5 text-base text-[#80603F]">
+            측정 주: {weekStart} (GenRank v{methodologyVersion}){' '}
+            <a
+              href={genrankCategoryUrl('software-ai-assistants')}
+              target="_blank"
+              rel="noreferrer"
+              className="whitespace-nowrap underline underline-offset-2"
+            >
+              출처 GenRank.com
+            </a>
+          </p>
+        </div>
+      </div>
+
+      {savingsView.hasSwapBaseline && (
+        <div
+          role="status"
+          className="mt-4 flex flex-col gap-2 rounded-2xl bg-[#F1E2C3] px-5 py-4 text-sm sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="leading-relaxed break-keep">
+            <strong>구독을 바꿨어요 ({swapSummaryText}).</strong> 지금 조합의 정가는{' '}
+            {won(savingsView.currentDirectKrw)}원이고, 처음 금액 {won(savingsView.anchorOriginalKrw)}
+            원보다 월 {won(savingsView.totalSavingsVsAnchorKrw)}원 덜 내요.
+          </p>
+          {canUndoSwap && onUndoSwap && (
+            <button
+              type="button"
+              onClick={handleUndoSwap}
+              className="tap-target shrink-0 cursor-pointer font-semibold underline underline-offset-4"
+            >
+              되돌리기
+            </button>
+          )}
+        </div>
+      )}
+
+      <details
+        open={statementOpen}
+        onToggle={(event) => setStatementOpen(event.currentTarget.open)}
+        className="group mt-6 border-y-[1.5px] border-[#E6D6B8]"
+      >
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 font-semibold">
+          월말 카드 명세서로 계산하기
+          <span aria-hidden="true" className="transition-transform group-open:rotate-45 text-2xl font-light">
+            +
+          </span>
+        </summary>
+        <form onSubmit={handleSubmit} className="space-y-3 pb-5">
+          <label htmlFor="statement-paste-input" className="block text-sm text-[#6B4B2E]">
+            카드 결제 문자나 구독 목록을 붙여넣으세요. 비워두면 지금 고른 구독으로 계산해요.
+          </label>
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-stretch">
             <textarea
+              ref={statementRef}
               id="statement-paste-input"
               rows={2}
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
               placeholder="예: Apple.com/bill ChatGPT 33,000원 / 넷플릭스 13,500원 / Spotify 11,900원"
-              className="min-w-0 flex-1 resize-none rounded-xl border border-[#C6A77D] bg-white px-4 py-3 text-base text-[#1E150F] placeholder:text-[#786D61] focus:border-[#1A5E36] sm:text-sm"
+              className="min-w-0 flex-1 resize-none rounded-xl border border-[#CDB48F] bg-[#FFFDF7] px-4 py-3 text-base placeholder:text-[#80603F]"
             />
             <button
               type="submit"
-              className="tap-target peel-press min-h-[52px] w-full shrink-0 cursor-pointer rounded-xl bg-[#1A5E36] px-7 py-3 text-base font-extrabold text-[#FFFDF7] shadow-[0_3px_0_#103B21] hover:bg-[#144B2B] sm:w-auto sm:min-w-[216px]"
+              className="peel-press min-h-[52px] shrink-0 cursor-pointer rounded-full bg-[#3A2415] px-7 font-semibold text-[#FCF5E3]"
             >
               내 구독료 계산하기
             </button>
           </div>
 
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto text-sm">
+            <span className="shrink-0 text-[#80603F]">샘플</span>
+            {SAMPLE_STATEMENTS.map((sample) => (
+              <button
+                key={sample.id}
+                type="button"
+                onClick={() => handleSample(sample.text)}
+                className="tap-target shrink-0 cursor-pointer rounded-full bg-[#F1E2C3] px-3.5 font-medium whitespace-nowrap"
+              >
+                {sample.label}
+              </button>
+            ))}
+          </div>
+
           {lastParseResult && !isEmptyParse && (
-            <p
-              role="status"
-              className="text-[13px] font-semibold text-[#1A5E36] break-keep"
-            >
-              인식 완료: {lastParseResult.items.length}개 구독
+            <p role="status" className="text-base font-medium break-keep">
+              구독 {lastParseResult.items.length}개를 읽었어요
               {lastParseResult.detectedIosBrandIds.length > 0
-                ? ` · iOS 인앱 결제 ${lastParseResult.detectedIosBrandIds.length}건 자동 감지`
+                ? `, 그중 앱스토어 결제 ${lastParseResult.detectedIosBrandIds.length}건`
                 : ''}
               {lastParseResult.unrecognizedLines.length > 0
-                ? ` · 미인식 ${lastParseResult.unrecognizedLines.length}줄 (${lastParseResult.unrecognizedLines[0]})`
+                ? `. ${lastParseResult.unrecognizedLines.length}줄은 구독이 아니거나 못 읽었어요 (${lastParseResult.unrecognizedLines[0]})`
                 : ''}
             </p>
           )}
@@ -394,507 +528,29 @@ export function PotatoPeelBoard({
           {isEmptyParse && lastParseResult && (
             <div
               role="status"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2C2B9] bg-[#FCECE8] px-4 py-3 text-[13px] text-[#8C2818]"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FBE6DC] px-4 py-3 text-sm text-[#A9311D]"
             >
-              <p className="font-semibold break-keep">
-                입력한 내용에서 구독 브랜드를 찾지 못했습니다. (미인식:{' '}
-                {lastParseResult.unrecognizedLines[0] ?? '텍스트 없음'})
+              <p className="font-medium break-keep">
+                넣은 내용에서 구독을 찾지 못했어요. 구독 이름이 들어간 줄을 넣어 주세요.
+                {lastParseResult.unrecognizedLines[0] && ` (읽은 줄: ${lastParseResult.unrecognizedLines[0]})`}
               </p>
               <button
                 type="button"
                 onClick={() => handleSample(SAMPLE_STATEMENTS[0].text)}
-                className="tap-target peel-press shrink-0 cursor-pointer rounded-lg border border-[#B8381E] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#B8381E] hover:bg-[#FCECE8]"
+                className="tap-target shrink-0 cursor-pointer font-semibold underline underline-offset-4"
               >
-                샘플 명세서 바로 올리기
+                샘플 명세서로 해보기
               </button>
             </div>
           )}
-        </form>
 
-        {/* Clean Locked-Baseline Result Summary */}
-        <div className="mt-4 flex flex-col gap-3 border-t border-dashed border-[#D8CCB6] pt-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2 text-[13px]">
-              <span className="font-bold text-[#5E5348]">
-                {savingsView.hasSwapBaseline
-                  ? '최초 지출 기준 (고정)'
-                  : '최초 지출 기준'}
-              </span>
-              <span className="redpen-stamp rounded-full px-2.5 py-0.5 text-xs font-bold">
-                {diagnosis.persona.title}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 tabular-nums">
-              <span
-                className={`${
-                  savingsView.totalSavingsVsAnchorKrw > 0 ? 'redpen-strike' : ''
-                } text-base font-bold text-[#5E5348] sm:text-lg`}
-              >
-                {savingsView.anchorOriginalKrw.toLocaleString('ko-KR')}원
-              </span>
-              <span aria-hidden="true" className="text-sm font-bold text-[#7A4B2A]">
-                →
-              </span>
-              <span className="font-display text-[28px] font-black leading-none tracking-tight text-[#1A5E36] sm:text-[34px]">
-                월 {savingsView.currentOptimalKrw.toLocaleString('ko-KR')}원
-              </span>
-              {savingsView.totalSavingsVsAnchorKrw > 0 && (
-                <span className="inline-flex items-center rounded-lg border border-[#A5D1BE] bg-[#E3F1E8] px-2.5 py-1 text-[13px] font-extrabold text-[#1A5E36]">
-                  월 -{savingsView.totalSavingsVsAnchorKrw.toLocaleString('ko-KR')}원 절약
-                </span>
-              )}
-            </div>
-            {savingsView.totalSavingsVsAnchorKrw > 0 && (
-              <p className="text-[13px] font-semibold text-[#1A5E36] tabular-nums">
-                연간 {savingsView.annualSavingsVsAnchorKrw.toLocaleString('ko-KR')}원 절약 예상
-              </p>
-            )}
-          </div>
-
-          <a
-            href="#diagnostic-workspace"
-            className="tap-target peel-press inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-[#C6A77D] bg-[#F6F1E3] px-4 text-[13px] font-bold text-[#4A2C17] hover:bg-[#EFE1CE]"
-          >
-            구독 직접 선택 ↓
-          </a>
-        </div>
-
-        {/* Transparent Baseline Change Callout when Swap is Active */}
-        {savingsView.hasSwapBaseline && (
-          <div
-            role="status"
-            className="animate-gallery-fade mt-3 flex flex-col gap-2 rounded-xl border border-[#A5D1BE] bg-[#E3F1E8]/75 px-4 py-3 text-[13px] text-[#1E150F] sm:flex-row sm:items-center sm:justify-between"
-          >
-            <p className="font-medium leading-relaxed break-keep">
-              <strong className="font-extrabold text-[#1A5E36]">
-                대안 교체 반영 ({swapSummaryText}):
-              </strong>{' '}
-              현재 조합 정가가{' '}
-              <strong className="tabular-nums">
-                {savingsView.currentDirectKrw.toLocaleString('ko-KR')}원
-              </strong>
-              으로 달라졌으나, 최초 지출{' '}
-              <strong className="tabular-nums">
-                {savingsView.anchorOriginalKrw.toLocaleString('ko-KR')}원
-              </strong>
-              {' '}대비 총 월{' '}
-              <strong className="text-[#1A5E36] tabular-nums">
-                -{savingsView.totalSavingsVsAnchorKrw.toLocaleString('ko-KR')}원
-              </strong>{' '}
-              절약 기준으로 고정 표시합니다.
+          {diagnosis.confirmedAppStoreTaxKrw === 0 && diagnosis.potentialAppStoreTaxKrw > 0 && (
+            <p className="text-base text-[#6B4B2E] break-keep">
+              앱스토어로 결제 중이라면 웹 결제로 바꿔 최대 {won(diagnosis.potentialAppStoreTaxKrw)}원을
+              더 깎을 수 있어요.
             </p>
-            {canUndoSwap && onUndoSwap && (
-              <button
-                type="button"
-                onClick={onUndoSwap}
-                className="tap-target peel-press shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#1A5E36] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#1A5E36] hover:bg-[#E3F1E8]"
-              >
-                교체 되돌리기
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Post-Calculation Interactive Potato Peeling Stage (Collapsed on first load, 100% present in SSR) */}
-      <details
-        open={peelOpen}
-        onToggle={(event) => setPeelOpen(event.currentTarget.open)}
-        className="group mt-3.5 rounded-2xl border border-[#C6A77D] bg-[#FFFDF7]/95"
-      >
-        <summary className="tap-target flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[13px] font-extrabold text-[#4A2C17] sm:px-5 sm:text-sm">
-          <span className="flex min-w-0 items-center gap-2">
-            <svg
-              className="h-4 w-4 shrink-0 text-[#1A5E36]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 19L19 5" />
-              <path d="M14 4l6 6-3 3-6-6Z" />
-            </svg>
-            <span className="truncate">
-              감자 깎기 체험 · 3겹 껍질 깎기
-            </span>
-            <span className="shrink-0 rounded-full border border-[#D8CCB6] bg-[#F3E5D5] px-2.5 py-0.5 text-xs font-bold text-[#4A2C17] tabular-nums">
-              {peeledCount}/{totalLayers} 겹
-            </span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-bold text-[#1A5E36]">
-            <span className="group-open:hidden">펼치기</span>
-            <span className="hidden group-open:inline">접기</span>
-            <svg
-              viewBox="0 0 20 20"
-              fill="none"
-              className="h-4 w-4 transition-transform duration-200 group-open:rotate-180"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m5 7.5 5 5 5-5" />
-            </svg>
-          </span>
-        </summary>
-
-        <div className="animate-gallery-fade grid grid-cols-1 gap-4 border-t border-[#E5DAC6] p-4 sm:gap-5 sm:p-5 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-stretch">
-          {/* Left: Tactile Potato + Y-Peeler + Peel Pile */}
-          <div className="flex flex-col justify-between gap-2.5">
-            <div
-              ref={stageRef}
-              role="group"
-              aria-label="구독 감자 깎기 도마"
-              onPointerDown={handlePointerDown}
-              onPointerMove={handleStagePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerCancel}
-              onPointerLeave={handleStagePointerLeave}
-              className={`relative flex h-[210px] w-full select-none items-center justify-center overflow-hidden rounded-xl border border-[#C59D6B] bg-[#E8C99A] shadow-[inset_0_2px_8px_rgba(74,44,23,0.16)] sm:h-[236px] ${
-                remainingLayers > 0 ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
-              }`}
-              style={{
-                touchAction: 'none',
-                backgroundImage:
-                  'repeating-linear-gradient(0deg, rgba(110,60,27,0.06) 0px, rgba(110,60,27,0.06) 2px, transparent 2px, transparent 14px)',
-              }}
-            >
-              <svg
-                viewBox="0 0 320 210"
-                className="h-full w-full max-w-[320px]"
-                aria-hidden="true"
-              >
-                <defs>
-                  <radialGradient id="potatoFleshGrad" cx="42%" cy="35%" r="65%">
-                    <stop offset="0%" stopColor="#FFF0A8" />
-                    <stop offset="55%" stopColor="#F5C748" />
-                    <stop offset="100%" stopColor="#D79E28" />
-                  </radialGradient>
-                  <linearGradient id="russetSkin1" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#8E542B" />
-                    <stop offset="100%" stopColor="#5C3114" />
-                  </linearGradient>
-                  <linearGradient id="russetSkin2" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#A66A3C" />
-                    <stop offset="100%" stopColor="#6E3C1B" />
-                  </linearGradient>
-                  <linearGradient id="rustSkin3" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#CF4E32" />
-                    <stop offset="100%" stopColor="#942812" />
-                  </linearGradient>
-                </defs>
-
-                <ellipse cx="144" cy="166" rx="74" ry="15" fill="#7C5229" opacity="0.36" />
-
-                <g
-                  style={{
-                    transform: `scale(${displayPotatoScale})`,
-                    transformOrigin: '144px 110px',
-                    transition: 'transform 260ms var(--ease-out)',
-                  }}
-                >
-                  <path
-                    d="M72 114c-8-38 20-72 68-74 44-2 78 20 82 60 4 38-26 62-76 62-44 0-66-14-74-48Z"
-                    fill="url(#potatoFleshGrad)"
-                    stroke="#9C6B14"
-                    strokeWidth="2.5"
-                  />
-                  <path
-                    d="M96 76c14-14 40-18 64-10"
-                    fill="none"
-                    stroke="#FFFCE6"
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                    opacity="0.72"
-                  />
-
-                  {hasBundleLayer && !peeled.bundle && (
-                    <g>
-                      <path
-                        d="M72 114c-8-38 20-72 68-74 14-1 26 2 36 6-18 14-36 30-46 56-8 20-8 42-2 58-28-4-48-16-56-46Z"
-                        fill="url(#russetSkin1)"
-                        stroke="#3D1E0A"
-                        strokeWidth="2.2"
-                      />
-                      <circle cx="96" cy="96" r="3.4" fill="#3D1E0A" opacity="0.55" />
-                      <circle cx="110" cy="126" r="2.6" fill="#3D1E0A" opacity="0.45" />
-                    </g>
-                  )}
-
-                  {hasAiSwapLayer && !peeled.aiSwap && (
-                    <g>
-                      <path
-                        d="M124 44c26-2 52 8 68 28-14 26-34 52-58 76-18 4-28-4-34-18 12-30 22-58 24-86Z"
-                        fill="url(#russetSkin2)"
-                        stroke="#4A2610"
-                        strokeWidth="2"
-                      />
-                      <circle cx="148" cy="86" r="3" fill="#3D1E0A" opacity="0.5" />
-                      <circle cx="134" cy="118" r="2.4" fill="#3D1E0A" opacity="0.42" />
-                    </g>
-                  )}
-
-                  {hasIosLayer && !peeled.ios && (
-                    <g>
-                      <path
-                        d="M188 64c22 10 34 26 34 50 0 32-24 48-68 48 6-26 16-62 34-98Z"
-                        fill="url(#rustSkin3)"
-                        stroke="#61190B"
-                        strokeWidth="2.2"
-                      />
-                      <circle cx="196" cy="114" r="3.5" fill="#4A1106" opacity="0.55" />
-                      <circle cx="182" cy="136" r="2.4" fill="#4A1106" opacity="0.45" />
-                    </g>
-                  )}
-
-                  {!isFullyPeeled ? (
-                    <g fill="#6E3C1B" opacity="0.35">
-                      <circle cx="152" cy="128" r="2" />
-                      <circle cx="116" cy="84" r="1.8" />
-                    </g>
-                  ) : (
-                    <g transform="translate(142, 42)" className="peel-pile-pop">
-                      <path d="M0 4c0-15 11-26 26-27-1 15-12 26-26 27Z" fill="#1A5E36" />
-                      <path d="M-2 4c-3-12-12-19-23-19 1 11 9 18 23 19Z" fill="#2E8550" />
-                      <path d="M0 4l2-12" stroke="#113D23" strokeWidth="1.6" strokeLinecap="round" />
-                    </g>
-                  )}
-                </g>
-
-                <g transform="translate(232, 146)">
-                  {peeledCount >= 1 && (
-                    <path
-                      className="peel-pile-pop"
-                      d="M4 22c6-12 22-14 34-6 8 5 14 14 6 18-8 3-18-6-26-4-6 1-18 2-14-8Z"
-                      fill="#6E3C1B"
-                      stroke="#3D1E0A"
-                      strokeWidth="1.6"
-                    />
-                  )}
-                  {peeledCount >= 2 && (
-                    <path
-                      className="peel-pile-pop"
-                      d="M18 14c10-14 28-10 36 0 5 6 4 16-4 15-9-1-15-9-22-7-6 2-15 0-10-8Z"
-                      fill="#9A633A"
-                      stroke="#4A2610"
-                      strokeWidth="1.5"
-                    />
-                  )}
-                  {peeledCount >= 3 && (
-                    <path
-                      className="peel-pile-pop"
-                      d="M28 6c8-12 22-10 28-2 5 6 2 14-5 13-7-1-11-7-16-5-5 2-11 0-7-6Z"
-                      fill="#B8381E"
-                      stroke="#61190B"
-                      strokeWidth="1.5"
-                    />
-                  )}
-                </g>
-
-                {curlBurst > 0 && (
-                  <g key={curlBurst} className="peel-curl-fly">
-                    <path
-                      d="M174 78c16-8 30 2 34 16 4 14-6 26-18 28 5-9 4-18-2-25-5-6-10-10-14-19Z"
-                      fill="#7A4B2A"
-                      stroke="#3D1E0A"
-                      strokeWidth="1.8"
-                    />
-                  </g>
-                )}
-
-                <g
-                  ref={peelerRef}
-                  style={{
-                    transform: 'translate3d(0px, 0px, 0px) rotate(0deg)',
-                    transformOrigin: '220px 66px',
-                    transition: 'transform 160ms var(--ease-out)',
-                  }}
-                >
-                  <g key={curlBurst} className={curlBurst > 0 ? 'peeler-sweep' : ''}>
-                    <g transform="translate(184, 34) rotate(32)">
-                      <path
-                        d="M8 10L2 0h28l-6 10"
-                        fill="none"
-                        stroke="#5C636A"
-                        strokeWidth="3.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <rect x="4" y="-3" width="24" height="5" rx="2" fill="#E5E9EC" stroke="#4D545B" strokeWidth="1.2" />
-                      <line x1="8" y1="-0.5" x2="24" y2="-0.5" stroke="#4D545B" strokeWidth="1.1" />
-                      <rect x="10" y="10" width="12" height="36" rx="6" fill="#1A5E36" stroke="#103921" strokeWidth="1.8" />
-                      <circle cx="16" cy="40" r="2.2" fill="#F6F1E3" />
-                    </g>
-                  </g>
-                </g>
-              </svg>
-
-              {isFullyPeeled && (
-                <span className="peel-pile-pop absolute bottom-2.5 rounded-full border border-[#1A5E36] bg-[#E3F1E8] px-3 py-1 text-xs font-extrabold text-[#1A5E36]">
-                  매끈한 알감자 완성
-                </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={peelNextLayer}
-              disabled={remainingLayers === 0}
-              className="tap-target peel-press inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#4A2C17] px-4 py-2.5 text-sm font-extrabold text-[#FFFDF7] hover:bg-[#3A2212] disabled:cursor-default disabled:bg-[#1A5E36]"
-            >
-              {remainingLayers > 0
-                ? `감자칼로 껍질 한 겹 깎기 (${remainingLayers}겹 남음)`
-                : '모든 껍질을 깎았습니다'}
-            </button>
-          </div>
-
-          {/* Right: Peel Ratio Bar + 3 Peel Layer Controls */}
-          <div className="flex flex-col justify-between gap-3">
-            <div className="space-y-1.5">
-              <div
-                className="flex h-3 w-full overflow-hidden rounded-full border border-[#CBB99B] bg-[#F3E5D5]"
-                aria-hidden="true"
-              >
-                <div
-                  className="h-full bg-[#1A5E36] transition-[width] duration-300"
-                  style={{ width: `${optimalSharePct}%` }}
-                />
-                <div
-                  className="h-full bg-[#8A4E24] transition-[width] duration-300"
-                  style={{ width: `${peelSharePct}%` }}
-                />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-bold tabular-nums">
-                <span className="text-[#1A5E36]">알감자 실요금 {optimalSharePct}%</span>
-                <span className="text-[#5E5348]">
-                  {savingsView.totalSavingsVsAnchorKrw > 0
-                    ? `절약 비중 ${peelSharePct}% (연 -${savingsView.annualSavingsVsAnchorKrw.toLocaleString('ko-KR')}원)`
-                    : '껍질 없음 · 최저가 구간'}
-                  {activePeeledCutKrw > 0
-                    ? ` · 방금 확인 -${activePeeledCutKrw.toLocaleString('ko-KR')}원`
-                    : ''}
-                </span>
-              </div>
-            </div>
-
-            <ul className="space-y-2 text-[13px]">
-              <li className="flex items-center justify-between gap-2 rounded-xl border border-[#D8CCB6] bg-[#F6F1E3]/70 px-3.5 py-2.5">
-                <div className="flex min-w-0 flex-1 items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="h-3 w-3 shrink-0 rounded-full bg-[#6E3C1B]"
-                  />
-                  <div className="min-w-0">
-                    <strong className="text-[#1E150F]">1. 결합 누락 껍질</strong>
-                    <span className="ml-1.5 font-extrabold text-[#B8381E] tabular-nums">
-                      {hasBundleLayer
-                        ? `-${bundleCut.toLocaleString('ko-KR')}원/월`
-                        : '0원'}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={peelBundle}
-                  disabled={!hasBundleLayer || peeled.bundle}
-                  className="tap-target peel-press shrink-0 cursor-pointer rounded-lg border border-[#7A4B2A] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#4A2C17] hover:bg-[#F3E5D5] disabled:cursor-default disabled:border-[#A5D1BE] disabled:bg-[#E3F1E8] disabled:text-[#1A5E36]"
-                >
-                  {!hasBundleLayer ? '없음' : peeled.bundle ? '깎임 완료' : '깎기'}
-                </button>
-              </li>
-
-              <li className="flex items-center justify-between gap-2 rounded-xl border border-[#D8CCB6] bg-[#F6F1E3]/70 px-3.5 py-2.5">
-                <div className="flex min-w-0 flex-1 items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="h-3 w-3 shrink-0 rounded-full bg-[#9A633A]"
-                  />
-                  <div className="min-w-0">
-                    <strong className="text-[#1E150F]">2. AI 1위 인기 껍질</strong>
-                    <span className="ml-1.5 font-extrabold text-[#B8381E] tabular-nums">
-                      {hasAiSwapLayer
-                        ? `-${aiSwapCut.toLocaleString('ko-KR')}원/월`
-                        : '0원'}
-                    </span>
-                    {hasAiSwapLayer && swaps[0] && (
-                      <span className="ml-1.5 hidden text-[13px] font-medium text-[#5E5348] sm:inline">
-                        ({swaps[0].fromBrandName} → {swaps[0].toBrandName})
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={peelAiSwap}
-                  disabled={!hasAiSwapLayer || peeled.aiSwap}
-                  className="tap-target peel-press shrink-0 cursor-pointer rounded-lg border border-[#7A4B2A] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#4A2C17] hover:bg-[#F3E5D5] disabled:cursor-default disabled:border-[#A5D1BE] disabled:bg-[#E3F1E8] disabled:text-[#1A5E36]"
-                >
-                  {!hasAiSwapLayer ? '없음' : peeled.aiSwap ? '교체 완료' : '대안 깎기'}
-                </button>
-              </li>
-
-              <li className="flex items-center justify-between gap-2 rounded-xl border border-[#D8CCB6] bg-[#F6F1E3]/70 px-3.5 py-2.5">
-                <div className="flex min-w-0 flex-1 items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="h-3 w-3 shrink-0 rounded-full bg-[#B8381E]"
-                  />
-                  <div className="min-w-0">
-                    <strong className="text-[#1E150F]">3. 인앱 통행세 껍질</strong>
-                    <span className="ml-1.5 font-extrabold text-[#B8381E] tabular-nums">
-                      {diagnosis.confirmedAppStoreTaxKrw > 0
-                        ? `-${diagnosis.confirmedAppStoreTaxKrw.toLocaleString('ko-KR')}원 확정`
-                        : diagnosis.potentialAppStoreTaxKrw > 0
-                          ? `iOS 결제 시 최대 -${iosCut.toLocaleString('ko-KR')}원`
-                          : '0원'}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={peelIos}
-                  disabled={!hasIosLayer || peeled.ios}
-                  className="tap-target peel-press shrink-0 cursor-pointer rounded-lg border border-[#B8381E] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#B8381E] hover:bg-[#FCECE8] disabled:cursor-default disabled:border-[#A5D1BE] disabled:bg-[#E3F1E8] disabled:text-[#1A5E36]"
-                >
-                  {!hasIosLayer
-                    ? '없음'
-                    : peeled.ios
-                      ? '웹 전환 확인'
-                      : diagnosis.confirmedAppStoreTaxKrw > 0
-                        ? '껍질 제거'
-                        : '확인하기'}
-                </button>
-              </li>
-            </ul>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <button
-                type="button"
-                onClick={peelAll}
-                disabled={remainingLayers === 0}
-                className="tap-target peel-press flex-1 cursor-pointer rounded-xl bg-[#1A5E36] px-5 py-2.5 text-sm font-extrabold text-[#FFFDF7] hover:bg-[#144B2B] disabled:cursor-default disabled:opacity-55 sm:flex-none"
-              >
-                한 번에 다 깎기
-              </button>
-              <button
-                type="button"
-                onClick={resetPeel}
-                className="tap-target peel-press cursor-pointer rounded-xl border border-[#C6A77D] bg-[#F6F1E3] px-4 text-[13px] font-bold text-[#4A2C17] hover:border-[#4A2C17]"
-              >
-                통감자로 되돌리기
-              </button>
-            </div>
-            {detectedIosBrandIds.length > 0 && (
-              <p className="text-[13px] font-medium text-[#B8381E] break-keep">
-                감지된 iOS 결제 {detectedIosBrandIds.length}건은 기준 금액에 그대로 유지되며, 웹 결제로 전환하면 확정 절감됩니다.
-              </p>
-            )}
-          </div>
-        </div>
+          )}
+        </form>
       </details>
     </section>
   );

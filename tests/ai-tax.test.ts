@@ -126,7 +126,7 @@ describe('GenRank live AI tax engine', () => {
 
     const consensus = profiles[0];
     expect(consensus.id).toBe('consensus');
-    expect(consensus.label).toBe('6모델 통합 1위');
+    expect(consensus.label).toBe('AI 6개 종합 1위');
     expect(consensus.modelId).toBeNull();
     expect(consensus.brandIds).toEqual([
       'chatgpt',
@@ -162,8 +162,8 @@ describe('GenRank live AI tax engine', () => {
     );
 
     expect(discoveries.nonMembershipAudit.totalResponses).toBe(48);
-    expect(discoveries.nonMembershipAudit.officialMentions).toBe(3);
-    expect(discoveries.nonMembershipAudit.officialRatePct).toBe(6.3);
+    expect(discoveries.nonMembershipAudit.officialMentions).toBe(7);
+    expect(discoveries.nonMembershipAudit.officialRatePct).toBe(14.6);
     expect(discoveries.nonMembershipAudit.sampleQuestionSlugs.length).toBeGreaterThan(0);
 
     expect(discoveries.globalAudit.hubInMembershipTop25).toBe(0);
@@ -187,13 +187,14 @@ describe('GenRank live AI tax engine', () => {
 
     expect(movers.length).toBeGreaterThanOrEqual(4);
     expect(movers[0]).toMatchObject({
-      brandId: 'coupang-wow',
-      previousRank: 1,
-      rank: 3,
-      delta: -2,
+      brandId: 'yogipass-x',
+      previousRank: 16,
+      rank: 24,
+      delta: -8,
     });
     expect(movers).toEqual(
       expect.arrayContaining([
+        expect.objectContaining({ brandId: 'coupang-wow', delta: -2 }),
         expect.objectContaining({ brandId: 'spotify', delta: 1 }),
         expect.objectContaining({ brandId: 'claude', delta: 1 }),
         expect.objectContaining({ brandId: 'ridi-select', delta: 1 }),
@@ -233,7 +234,7 @@ describe('GenRank live AI tax engine', () => {
       DEFAULT_CATALOG,
     );
     expect(profiles).toHaveLength(1);
-    expect(profiles[0].label).toBe('통합 1위');
+    expect(profiles[0].label).toBe('AI 종합 1위');
     expect(Number.isFinite(profiles[0].monthlyAiTaxKrw)).toBe(true);
     expect(Number.isFinite(profiles[0].monthlyAiTaxWithSwapKrw)).toBe(true);
     expect(Number.isFinite(profiles[0].annualAiTaxWithSwapKrw)).toBe(true);
@@ -273,7 +274,7 @@ describe('GenRank live AI tax engine', () => {
       DEFAULT_CATALOG,
     );
     expect(unknownProfiles).toHaveLength(1);
-    expect(unknownProfiles[0].label).toBe('통합 1위');
+    expect(unknownProfiles[0].label).toBe('AI 종합 1위');
     for (const p of unknownProfiles) {
       expect(Number.isFinite(p.directTotalKrw)).toBe(true);
       expect(Number.isFinite(p.monthlyAiTaxKrw)).toBe(true);
@@ -285,7 +286,7 @@ describe('GenRank live AI tax engine', () => {
     );
     expect(unknownDiscoveries.modelDisagreements).toEqual([]);
 
-    // Snapshot with 1 active unknown surface updates consensus label to '1모델 통합 1위'
+    // Snapshot with 1 active unknown surface updates consensus label to 'AI 1개 종합 1위'
     const withActiveUnknownSurface = makeEmptySnapshot();
     withActiveUnknownSurface.categories['software-ai-assistants'].matrix = {
       surfaces: ['vendor/future-model-9'],
@@ -308,7 +309,7 @@ describe('GenRank live AI tax engine', () => {
       DEFAULT_CATALOG,
     );
     expect(activeUnknownProfiles).toHaveLength(2);
-    expect(activeUnknownProfiles[0].label).toBe('1모델 통합 1위');
+    expect(activeUnknownProfiles[0].label).toBe('AI 1개 종합 1위');
     expect(activeUnknownProfiles[1].label).toBe('future-model-9');
   });
 

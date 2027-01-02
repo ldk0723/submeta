@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PotatoSprite } from './components/MiniPotato';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
 import {
@@ -10,7 +11,9 @@ import {
   type AiModelProfile,
 } from './engine/aiTax';
 import { computeFlexibilityScores } from './engine/flexibility';
+import { applyAiPlans, sanitizeAiPlans } from './engine/aiPlans';
 import { optimizeBundle } from './engine/optimizer';
+import { getDefaultBrandIds } from './engine/presets';
 import {
   buildRedPenDiagnosis,
   type SwapBaselineSnapshot,
@@ -23,6 +26,8 @@ import {
 } from './engine/statementParser';
 import { findSwapSuggestions } from './engine/swap';
 import type {
+  AiPlanLevel,
+  AiPlans,
   CatalogLedger,
   PresetDef,
   SnapshotData,
@@ -93,8 +98,10 @@ function buildInitialSelection(
           allowContract: fromQuery.allowContract,
           allowAnnual: fromQuery.allowAnnual,
           isStudent: fromQuery.isStudent,
+          naverClub: fromQuery.naverClub,
           ownedMemberships: fromQuery.ownedMemberships,
           uplusVip: fromQuery.uplusVip,
+          aiPlans: fromQuery.aiPlans,
         },
         iosBrandIds: sanitizeBrandIds(fromQuery.iosBrandIds ?? [], catalog),
       };
@@ -102,7 +109,7 @@ function buildInitialSelection(
   }
 
   return {
-    brandIds: getDefaultConsensusBrandIds(snapshot, catalog),
+    brandIds: getDefaultBrandIds(snapshot, catalog),
     constraints: { ...DEFAULT_BASE_CONSTRAINTS },
     iosBrandIds: [],
   };
@@ -183,8 +190,7 @@ export default function App({ initialState }: AppProps) {
     useState<ParsedStatementResult | null>(null);
   const [billingDay, setBillingDay] = useState<number>(25);
 
-  const [activePresetId, setActivePresetId] = useState<string | null>(null);
-  const [activeModelId, setActiveModelId] = useState<string | null>('consensus');
+  const [activeModelId, setActiveModelId] = useState<string | null>(null);
   const [pickerFilter, setPickerFilter] = useState<'all' | UiCategory>('all');
   const [swapAppliedBanner, setSwapAppliedBanner] = useState<string | null>(null);
   const [preSwapBaseline, setPreSwapBaseline] =
@@ -250,10 +256,12 @@ export default function App({ initialState }: AppProps) {
               allowAnnual:
                 typeof sc.allowAnnual === 'boolean' ? sc.allowAnnual : false,
               isStudent: typeof sc.isStudent === 'boolean' ? sc.isStudent : false,
+              naverClub: sc.naverClub === true,
               ownedMemberships: Array.isArray(sc.ownedMemberships)
                 ? sc.ownedMemberships.filter((m): m is string => typeof m === 'string')
                 : [],
               uplusVip: typeof sc.uplusVip === 'boolean' ? sc.uplusVip : false,
+              aiPlans: sanitizeAiPlans(sc.aiPlans, initialState.catalog.brands),
             });
           }
         }
@@ -309,17 +317,18 @@ export default function App({ initialState }: AppProps) {
             allowContract: parsed.allowContract,
             allowAnnual: parsed.allowAnnual,
             isStudent: parsed.isStudent,
+            naverClub: parsed.naverClub,
             ownedMemberships: parsed.ownedMemberships,
             uplusVip: parsed.uplusVip,
+            aiPlans: parsed.aiPlans,
           });
         } else {
           hasUserInteractedRef.current = false;
-          setSelectedBrandIds(getDefaultConsensusBrandIds(snapshot, catalog));
+          setSelectedBrandIds(getDefaultBrandIds(snapshot, catalog));
           setDetectedIosBrandIds([]);
           setPastedAmountsByBrand({});
           setLastParseResult(null);
           setConstraints({ ...DEFAULT_BASE_CONSTRAINTS });
-          setActivePresetId(null);
           setSwapAppliedBanner(null);
           setPreSwapBaseline(null);
         }
@@ -340,8 +349,10 @@ export default function App({ initialState }: AppProps) {
       allowContract: constraints.allowContract,
       allowAnnual: constraints.allowAnnual,
       isStudent: constraints.isStudent,
+      naverClub: constraints.naverClub,
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
+      aiPlans: constraints.aiPlans,
       swapApplied: Boolean(swapAppliedBanner),
       iosBrandIds: detectedIosBrandIds,
     });
@@ -402,8 +413,10 @@ export default function App({ initialState }: AppProps) {
               allowContract: parsed.allowContract,
               allowAnnual: parsed.allowAnnual,
               isStudent: parsed.isStudent,
+              naverClub: parsed.naverClub,
               ownedMemberships: parsed.ownedMemberships,
               uplusVip: parsed.uplusVip,
+              aiPlans: parsed.aiPlans,
             });
           }
         }
@@ -428,10 +441,25 @@ export default function App({ initialState }: AppProps) {
   const effectiveConstraints = useMemo<UserConstraints>(
     () => ({
       ...constraints,
+      aiPlans: undefined,
       fxRate,
       referenceDate,
     }),
     [constraints, fxRate, referenceDate],
+  );
+
+  // 명세서 금액과 내가 고른 AI 요금제는 내 조합 계산에만 쓴다. AI 모델 비교나 구독별 시세에는 섞지 않는다.
+  const myConstraints = useMemo<UserConstraints>(
+    () => ({
+      ...effectiveConstraints,
+      aiPlans: constraints.aiPlans,
+      currentPaymentsKrw: pastedAmountsByBrand,
+    }),
+    [effectiveConstraints, constraints.aiPlans, pastedAmountsByBrand],
+  );
+  const myCatalog = useMemo(
+    () => applyAiPlans(catalog, constraints.aiPlans),
+    [catalog, constraints.aiPlans],
   );
 
   const aiModelProfiles = useMemo(
@@ -450,13 +478,13 @@ export default function App({ initialState }: AppProps) {
   );
 
   const result = useMemo(
-    () => optimizeBundle(selectedBrandIds, effectiveConstraints, catalog, snapshot),
-    [selectedBrandIds, effectiveConstraints, catalog, snapshot],
+    () => optimizeBundle(selectedBrandIds, myConstraints, catalog, snapshot),
+    [selectedBrandIds, myConstraints, catalog, snapshot],
   );
 
   const swaps = useMemo(
-    () => findSwapSuggestions(selectedBrandIds, effectiveConstraints, snapshot, catalog),
-    [selectedBrandIds, effectiveConstraints, snapshot, catalog],
+    () => findSwapSuggestions(selectedBrandIds, myConstraints, snapshot, catalog),
+    [selectedBrandIds, myConstraints, snapshot, catalog],
   );
 
   const diagnosis = useMemo(
@@ -467,7 +495,7 @@ export default function App({ initialState }: AppProps) {
         detectedIosBrandIds,
         pastedAmountsByBrand,
         snapshot,
-        catalog,
+        catalog: myCatalog,
         fxRate,
       }),
     [
@@ -476,7 +504,7 @@ export default function App({ initialState }: AppProps) {
       detectedIosBrandIds,
       pastedAmountsByBrand,
       snapshot,
-      catalog,
+      myCatalog,
       fxRate,
     ],
   );
@@ -485,23 +513,23 @@ export default function App({ initialState }: AppProps) {
     () =>
       buildRotationPlan({
         selectedBrandIds,
-        constraints: effectiveConstraints,
+        constraints: myConstraints,
         snapshot,
         catalog,
         billingDay,
       }),
-    [selectedBrandIds, effectiveConstraints, snapshot, catalog, billingDay],
+    [selectedBrandIds, myConstraints, snapshot, catalog, billingDay],
   );
 
   const weeklyImpact = useMemo(
     () =>
       computeWeeklyReceiptImpact(
         selectedBrandIds,
-        effectiveConstraints,
+        myConstraints,
         snapshot,
         catalog,
       ),
-    [selectedBrandIds, effectiveConstraints, snapshot, catalog],
+    [selectedBrandIds, myConstraints, snapshot, catalog],
   );
 
   const flexibilityScores = useMemo(
@@ -522,12 +550,12 @@ export default function App({ initialState }: AppProps) {
       setSelectedBrandIds(parsed.brandIds);
       setDetectedIosBrandIds(parsed.detectedIosBrandIds);
       setPastedAmountsByBrand(parsed.pastedAmountsByBrand);
-      setActivePresetId(null);
+      setConstraints((prev) => ({ ...prev, aiPlans: parsed.aiPlans }));
       setSwapAppliedBanner(null);
       setPreSwapBaseline(null);
-      showToast(`${parsed.brandIds.length}개 구독을 도마에 올려 껍질을 계산했습니다.`);
+      showToast(`구독 ${parsed.brandIds.length}개를 찾아 계산했어요.`);
     } else {
-      showToast('인식된 구독 브랜드가 없습니다. 브랜드명을 함께 입력해 주세요.');
+      showToast('넣은 내용에서 구독을 찾지 못했어요. 구독 이름을 함께 넣어 주세요.');
     }
     return parsed;
   };
@@ -546,10 +574,10 @@ export default function App({ initialState }: AppProps) {
     setSelectedBrandIds(brandIds);
     setDetectedIosBrandIds([]);
     setPastedAmountsByBrand({});
-    setActivePresetId(null);
+    setConstraints((prev) => ({ ...prev, aiPlans: undefined }));
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
-    showToast('선택한 결합 세트를 영수증에 적용했습니다.');
+    showToast('이 두 구독으로 다시 계산했어요.');
     if (typeof document !== 'undefined') {
       document
         .getElementById('receipt-panel')
@@ -559,7 +587,6 @@ export default function App({ initialState }: AppProps) {
 
   const handleToggleBrand = (brandId: string) => {
     hasUserInteractedRef.current = true;
-    setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
     setSelectedBrandIds((prev) => {
@@ -568,6 +595,7 @@ export default function App({ initialState }: AppProps) {
         : [...prev, brandId];
       if (!next.includes(brandId)) {
         setDetectedIosBrandIds((iosPrev) => iosPrev.filter((id) => id !== brandId));
+        setPastedAmountsByBrand(({ [brandId]: _removed, ...rest }) => rest);
       }
       return next;
     });
@@ -575,8 +603,20 @@ export default function App({ initialState }: AppProps) {
 
   const handleUpdateConstraints = (patch: Partial<UserConstraints>) => {
     hasUserInteractedRef.current = true;
-    setActivePresetId(null);
     setConstraints((prev) => ({ ...prev, ...patch }));
+  };
+
+  const handleChangeAiPlan = (brandId: string, level: AiPlanLevel | null) => {
+    hasUserInteractedRef.current = true;
+    setActiveModelId(null);
+    setConstraints((prev) => {
+      const { [brandId]: _removed, ...rest } = prev.aiPlans ?? {};
+      return { ...prev, aiPlans: level ? { ...rest, [brandId]: level } : rest };
+    });
+    // 붙여넣은 금액은 바꾸기 전 요금제의 것이다.
+    setPastedAmountsByBrand(({ [brandId]: _removed, ...rest }) => rest);
+    setSwapAppliedBanner(null);
+    setPreSwapBaseline(null);
   };
 
   const handleToggleOwnedCard = (cardId: string) => {
@@ -596,50 +636,45 @@ export default function App({ initialState }: AppProps) {
   const handleFillAiRank1 = () => {
     hasUserInteractedRef.current = true;
     setSelectedBrandIds(getDefaultConsensusBrandIds(snapshot, catalog));
+    setConstraints((prev) => ({ ...prev, aiPlans: undefined }));
     setDetectedIosBrandIds([]);
     setPastedAmountsByBrand({});
-    setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
-    showToast('AI 통합 1위 조합을 채웠습니다.');
+    showToast('AI가 가장 많이 추천한 구독으로 채웠어요.');
   };
 
   const handleApplyPreset = (preset: PresetDef) => {
     hasUserInteractedRef.current = true;
-    setActivePresetId(preset.id);
     setSelectedBrandIds([...preset.brandIds]);
     setDetectedIosBrandIds([]);
     setPastedAmountsByBrand({});
+    setLastParseResult(null);
     setConstraints({
       carrier: preset.constraints.carrier ?? 'MVNO',
       allowAds: preset.constraints.allowAds ?? true,
       allowContract: preset.constraints.allowContract ?? false,
       allowAnnual: preset.constraints.allowAnnual ?? false,
       isStudent: preset.constraints.isStudent ?? false,
+      naverClub: preset.constraints.naverClub ?? false,
       ownedMemberships: preset.constraints.ownedMemberships ?? [],
       uplusVip: preset.constraints.uplusVip ?? false,
     });
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
-    showToast(`'${preset.label}' 조합을 적용했습니다.`);
-  };
-
-  const handleApplyDefaultPreset = () => {
-    const def = catalog.presets[0];
-    if (def) handleApplyPreset(def);
+    showToast(`'${preset.label}' 조합을 캤어요.`);
   };
 
   const handleReset = () => {
     hasUserInteractedRef.current = true;
-    setSelectedBrandIds(getDefaultConsensusBrandIds(snapshot, catalog));
+    setSelectedBrandIds(getDefaultBrandIds(snapshot, catalog));
     setDetectedIosBrandIds([]);
     setPastedAmountsByBrand({});
     setLastParseResult(null);
     setConstraints({ ...DEFAULT_BASE_CONSTRAINTS });
-    setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
-    showToast('기본 조합으로 초기화했습니다.');
+    showToast('처음 조합으로 되돌렸어요.');
   };
 
   const handleApplySwap = (swap: SwapSuggestion) => {
@@ -659,6 +694,7 @@ export default function App({ initialState }: AppProps) {
           }
         : {
             brandIds: [...selectedBrandIds],
+            aiPlans: constraints.aiPlans,
             originalPaidTotalKrw: diagnosis.originalPaidTotalKrw,
             directTotalKrw: result.directTotalKrw,
             optimalBeforeSwapKrw: result.optimalTotalKrw,
@@ -672,20 +708,21 @@ export default function App({ initialState }: AppProps) {
           },
     );
     setSelectedBrandIds([...swap.nextBrandIds]);
-    setActivePresetId(null);
+    setConstraints((prev) => ({ ...prev, aiPlans: swap.nextAiPlans }));
     setSwapAppliedBanner(
-      `${swap.fromBrandName} → ${swap.toBrandName} 적용 (월 ${swap.extraSavingsKrw.toLocaleString('ko-KR')}원 추가 절감)`,
+      `${swap.fromBrandName} 대신 ${swap.toBrandName} (매달 ${swap.extraSavingsKrw.toLocaleString('ko-KR')}원 더 아껴요)`,
     );
-    showToast('동급 대안을 영수증에 적용했습니다.');
+    showToast('구독을 바꿔서 다시 계산했어요.');
   };
 
   const handleUndoSwap = () => {
     if (!preSwapBaseline) return;
     hasUserInteractedRef.current = true;
     setSelectedBrandIds(preSwapBaseline.brandIds);
+    setConstraints((prev) => ({ ...prev, aiPlans: preSwapBaseline.aiPlans }));
     setPreSwapBaseline(null);
     setSwapAppliedBanner(null);
-    showToast('이전 조합으로 되돌렸습니다.');
+    showToast('바꾸기 전 조합으로 되돌렸어요.');
   };
 
   const handleToggleStep = (stepKey: string) => {
@@ -710,16 +747,16 @@ export default function App({ initialState }: AppProps) {
           iosBrandIds: detectedIosBrandIds,
         }),
       );
-      showToast('브라우저에 현재 조합을 저장했습니다.');
+      showToast('이 기기에 조합을 저장했어요.');
     } catch {
-      showToast('저장에 실패했습니다.');
+      showToast('저장하지 못했어요. 브라우저의 저장 공간 설정을 확인해 주세요.');
     }
   };
 
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      showToast('공유 링크를 복사했습니다.');
+      showToast('링크를 복사했어요.');
     } catch {
       showToast('주소창 링크를 직접 복사해 주세요.');
     }
@@ -731,7 +768,6 @@ export default function App({ initialState }: AppProps) {
       ? selectedBrandIds
       : [...selectedBrandIds, brandId];
     setSelectedBrandIds(nextIds);
-    setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
     const query = serializeShareQuery({
@@ -741,20 +777,23 @@ export default function App({ initialState }: AppProps) {
       allowContract: constraints.allowContract,
       allowAnnual: constraints.allowAnnual,
       isStudent: constraints.isStudent,
+      naverClub: constraints.naverClub,
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
+      aiPlans: constraints.aiPlans,
       swapApplied: false,
       iosBrandIds: detectedIosBrandIds,
     });
     const brandName = catalog.brands.find((b) => b.id === brandId)?.name ?? brandId;
-    showToast(`${brandName}을(를) 영수증에 담았습니다.`);
+    showToast(`내 구독에 담았어요: ${brandName}`);
     navigate(`/${query}#receipt-panel`);
   };
 
-  const handleApplyBudgetCombo = (brandIds: string[]) => {
+  const handleApplyBudgetCombo = (brandIds: string[], aiPlans?: AiPlans) => {
     hasUserInteractedRef.current = true;
     setSelectedBrandIds(brandIds);
-    setActivePresetId(null);
+    setPastedAmountsByBrand({});
+    setConstraints((prev) => ({ ...prev, aiPlans }));
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
     const query = serializeShareQuery({
@@ -764,12 +803,14 @@ export default function App({ initialState }: AppProps) {
       allowContract: constraints.allowContract,
       allowAnnual: constraints.allowAnnual,
       isStudent: constraints.isStudent,
+      naverClub: constraints.naverClub,
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
+      aiPlans,
       swapApplied: false,
       iosBrandIds: detectedIosBrandIds,
     });
-    showToast('예산 맞춤 추천 조합을 적용했습니다.');
+    showToast('이 조합으로 영수증을 만들었어요.');
     navigate(`/${query}#receipt-panel`);
   };
 
@@ -777,12 +818,12 @@ export default function App({ initialState }: AppProps) {
     hasUserInteractedRef.current = true;
     setActiveModelId(profile.id);
     setSelectedBrandIds([...profile.brandIds]);
+    setConstraints((prev) => ({ ...prev, aiPlans: undefined }));
     setDetectedIosBrandIds([]);
     setPastedAmountsByBrand({});
-    setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
-    showToast(`'${profile.label}' 감자를 도마에 올렸습니다.`);
+    showToast(`${profile.label} 추천 조합을 깎았어요.`);
     if (typeof document !== 'undefined') {
       document
         .getElementById('potato-board')
@@ -793,7 +834,8 @@ export default function App({ initialState }: AppProps) {
   const isRefreshing = fetchStatus === 'loading' || fetchStatus === 'slow';
 
   return (
-    <div className="min-h-screen bg-[#F6F1E3] text-[#1F1A16]">
+    <div className="min-h-screen bg-[#FCF5E3] text-[#3A2415]">
+      <PotatoSprite />
       <SiteHeader
         currentPath={pathname}
         weekStart={snapshot.weekStart}
@@ -804,11 +846,11 @@ export default function App({ initialState }: AppProps) {
         refreshing={isRefreshing}
       />
 
-      <main className="mx-auto max-w-[1440px] px-4 py-3.5 sm:px-6 sm:py-5 lg:px-8">
+      <main className="shell py-3.5 sm:py-5">
         {rankChangeNotice && (
           <div
             role="status"
-            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#A5D1BE] bg-[#E3F1E8] px-4 py-2.5 text-xs font-bold text-[#235D3A]"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#CDB48F] bg-[#F1E2C3] px-4 py-2.5 text-[13px] font-bold text-[#3A2415]"
           >
             <span>{rankChangeNotice}</span>
             <button
@@ -836,9 +878,9 @@ export default function App({ initialState }: AppProps) {
             aiModelProfiles={aiModelProfiles}
             activeModelId={activeModelId}
             onSelectModelPotato={handleSelectModelPotato}
-            onResetToConsensus={() => {
-              setActiveModelId('consensus');
-              handleFillAiRank1();
+            onResetToDefault={() => {
+              setActiveModelId(null);
+              handleReset();
             }}
             movers={weeklyMovers}
             weeklyImpact={weeklyImpact}
@@ -865,23 +907,19 @@ export default function App({ initialState }: AppProps) {
             }}
             constraints={constraints}
             onUpdateConstraints={handleUpdateConstraints}
+            onChangeAiPlan={handleChangeAiPlan}
             flexMap={flexMap}
-            activePresetId={activePresetId}
             onApplyPreset={(preset) => {
               setActiveModelId(null);
               handleApplyPreset(preset);
             }}
             onApplyDefaultPreset={() => {
               setActiveModelId(null);
-              handleApplyDefaultPreset();
+              handleReset();
             }}
             onFillAiRank1={() => {
               setActiveModelId('consensus');
               handleFillAiRank1();
-            }}
-            onReset={() => {
-              setActiveModelId('consensus');
-              handleReset();
             }}
             pickerFilter={pickerFilter}
             onPickerFilterChange={setPickerFilter}
@@ -982,7 +1020,7 @@ export default function App({ initialState }: AppProps) {
         {actionMessage && route.kind !== 'home' && (
           <div
             role="status"
-            className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#191715] px-5 py-2.5 text-xs font-bold text-[#F7F3EC] shadow-xl"
+            className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#3A2415] px-5 py-2.5 text-[13px] font-bold text-[#FCF5E3] shadow-xl"
           >
             {actionMessage}
           </div>

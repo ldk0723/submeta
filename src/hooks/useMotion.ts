@@ -1,13 +1,9 @@
 import {
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type RefObject,
 } from 'react';
-
-const useIsomorphicLayoutEffect =
-  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
@@ -93,45 +89,6 @@ export function useScrollBottom(thresholdPx = 48): boolean {
   }, [thresholdPx]);
 
   return atBottom;
-}
-
-export function useSlidingIndicator(
-  containerRef: RefObject<HTMLElement | null>,
-  activeKey: string,
-): { left: number; width: number; ready: boolean } {
-  const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false });
-
-  useIsomorphicLayoutEffect(() => {
-    const container = containerRef.current;
-    if (!container || typeof window === 'undefined') return;
-
-    const measure = () => {
-      const el = container.querySelector<HTMLElement>(
-        `[data-tab-key="${CSS.escape ? CSS.escape(activeKey) : activeKey}"]`,
-      );
-      if (!el) {
-        setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
-        return;
-      }
-      setIndicator({
-        left: el.offsetLeft,
-        width: el.offsetWidth,
-        ready: true,
-      });
-    };
-
-    measure();
-    const ro =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    ro?.observe(container);
-    window.addEventListener('resize', measure);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [containerRef, activeKey]);
-
-  return indicator;
 }
 
 export function useScrollReveal(

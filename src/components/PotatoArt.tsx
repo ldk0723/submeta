@@ -1,0 +1,194 @@
+import { useId } from 'react';
+import {
+  FLESH_STOPS,
+  PEEL,
+  peelArc,
+  POTATO_BODY,
+  POTATO_EYES,
+  SKIN_STOPS,
+  unpeeledPath,
+} from '../engine/potatoShape';
+
+const { cx: CX, top: TOP, rx: RX } = PEEL;
+/** 서버와 브라우저가 같은 점을 그리도록 고정 시드를 쓴다. */
+function buildDots(count: number, radius: number, seed: number): string {
+  let a = seed;
+  const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647;
+  return Array.from({ length: count }, () => {
+    const x = (40 + rnd() * 330).toFixed(1);
+    const y = (44 + rnd() * 232).toFixed(1);
+    const r = Number((radius * (0.5 + rnd())).toFixed(1));
+    return `M${x} ${y}m-${r} 0a${r} ${r} 0 1 0 ${(r * 2).toFixed(1)} 0a${r} ${r} 0 1 0 -${(r * 2).toFixed(1)} 0`;
+  }).join('');
+}
+
+const SPECKS = buildDots(120, 1.5, 7);
+const LIGHTS = buildDots(60, 1.3, 91);
+
+function band(a: number, b: number): string {
+  return `M${CX} ${TOP}${peelArc(a, false)}${peelArc(b, true)}Z`;
+}
+
+export interface PotatoArtProps {
+  /** 0(통감자) ~ 100(알감자) */
+  pct: number;
+  layerCount: number;
+  subscriptionCount: number;
+}
+
+export function PotatoArt({ pct, layerCount, subscriptionCount }: PotatoArtProps) {
+  const uid = `potato${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const ref = (name: string) => `url(#${uid}-${name})`;
+
+  const p = layerCount > 0 ? pct / 100 : 1;
+  const u = p * 2 - 1;
+  const done = p >= 1;
+  const isRolling = !done && pct > 1;
+  const rollEdge = Math.min(1.06, u + 0.05 + 0.2 * Math.sqrt(Math.max(0, 1 - u * u)));
+  const scale = Math.min(1.05, 0.84 + 0.03 * subscriptionCount);
+
+  return (
+    <svg viewBox="0 0 400 350" aria-hidden="true" className="block h-auto w-full overflow-visible">
+      <defs>
+        <radialGradient id={`${uid}-skin`} cx="34%" cy="24%" r="82%">
+          {SKIN_STOPS.map(([offset, color]) => (
+            <stop key={offset} offset={offset} stopColor={color} />
+          ))}
+        </radialGradient>
+        <radialGradient id={`${uid}-flesh`} cx="36%" cy="26%" r="84%">
+          {FLESH_STOPS.map(([offset, color]) => (
+            <stop key={offset} offset={offset} stopColor={color} />
+          ))}
+        </radialGradient>
+        <linearGradient id={`${uid}-roll`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#E9CF94" />
+          <stop offset="0.3" stopColor="#FFF3CC" />
+          <stop offset="0.62" stopColor="#DDB980" />
+          <stop offset="1" stopColor="#9A6A3C" />
+        </linearGradient>
+        <linearGradient id={`${uid}-steel`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#F7F4EC" />
+          <stop offset="0.5" stopColor="#B9B3A6" />
+          <stop offset="1" stopColor="#857E70" />
+        </linearGradient>
+        <radialGradient id={`${uid}-floor`}>
+          <stop offset="0" stopColor="#6B4322" stopOpacity="0.34" />
+          <stop offset="0.6" stopColor="#6B4322" stopOpacity="0.13" />
+          <stop offset="1" stopColor="#6B4322" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id={`${uid}-body`}>
+          <path d={POTATO_BODY} />
+        </clipPath>
+        <clipPath id={`${uid}-unpeeled`}>
+          <path d={unpeeledPath(pct)} />
+        </clipPath>
+      </defs>
+
+      <ellipse cx="206" cy="278" rx="178" ry="24" fill={ref('floor')} />
+      <g
+        transform={`translate(${(204 * (1 - scale)).toFixed(1)} ${(273 * (1 - scale)).toFixed(1)}) scale(${scale.toFixed(2)})`}
+      >
+        <g clipPath={ref('body')}>
+          <rect x="30" y="30" width="350" height="260" fill={ref('flesh')} />
+          <path
+            d="M66 232 C130 268 284 268 346 206 L380 290 L40 290 Z"
+            fill="#B98630"
+            opacity="0.2"
+          />
+          <ellipse
+            cx="136"
+            cy="88"
+            rx="42"
+            ry="17"
+            fill="#FFFFFF"
+            opacity="0.72"
+            transform="rotate(-24 136 88)"
+          />
+          <g fill="#3A2415">
+            <ellipse cx="172" cy="152" rx="6.5" ry="8.5" />
+            <ellipse cx="242" cy="152" rx="6.5" ry="8.5" />
+          </g>
+          <g fill="#FFFFFF">
+            <circle cx="174.5" cy="149" r="2.2" />
+            <circle cx="244.5" cy="149" r="2.2" />
+          </g>
+          <path
+            d={done ? 'M190 172 Q207 194 224 172' : 'M197 176 Q207 183 217 176'}
+            fill="none"
+            stroke="#3A2415"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+          />
+          <g fill="#EE9A6B" opacity="0.5">
+            <ellipse cx="150" cy="174" rx="13" ry="7" />
+            <ellipse cx="264" cy="174" rx="13" ry="7" />
+          </g>
+
+          {!done && (
+            <g clipPath={ref('unpeeled')}>
+              <rect x="30" y="30" width="350" height="260" fill={ref('skin')} />
+              <path d={SPECKS} fill="#5A361B" opacity="0.34" />
+              <path d={LIGHTS} fill="#F3D2A0" opacity="0.38" />
+              <g fill="#5A361B" opacity="0.62">
+                {POTATO_EYES.map(([x, y, rx, ry, tilt]) => (
+                  <ellipse
+                    key={x}
+                    cx={x}
+                    cy={y}
+                    rx={rx}
+                    ry={ry}
+                    transform={`rotate(${tilt} ${x} ${y})`}
+                  />
+                ))}
+              </g>
+              <g
+                fill="none"
+                stroke="#E6BE88"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                opacity="0.6"
+              >
+                <path d="M100 153 Q113 158 125 148" />
+                <path d="M215 100 Q227 105 238 99" />
+                <path d="M292 151 Q302 162 315 160" />
+                <path d="M183 221 Q197 225 210 219" />
+              </g>
+              <ellipse
+                cx="136"
+                cy="86"
+                rx="44"
+                ry="16"
+                fill="#FFE9C4"
+                opacity="0.34"
+                transform="rotate(-24 136 86)"
+              />
+            </g>
+          )}
+          {isRolling && (
+            <path d={band(u, Math.min(1.1, rollEdge + 0.09))} fill="#3A2415" opacity="0.3" />
+          )}
+        </g>
+
+        {isRolling && <path d={band(u, rollEdge)} fill={ref('roll')} />}
+        {!done && (
+          <g
+            transform={`translate(${(CX + u * RX).toFixed(1)} 128) rotate(${(-52 - u * 14).toFixed(1)})`}
+          >
+            <path
+              d="M0 -32 C28 -32 34 -13 50 0 C34 13 28 32 0 32"
+              fill="none"
+              stroke={ref('steel')}
+              strokeWidth="7"
+              strokeLinecap="round"
+            />
+            <rect x="-5" y="-35" width="10" height="70" rx="4" fill="#DDD8CC" />
+            <rect x="-1" y="-28" width="2.5" height="56" rx="1" fill="#6F6858" />
+            <rect x="46" y="-12" width="88" height="24" rx="12" fill="#3A2415" />
+            <rect x="56" y="-7" width="62" height="5" rx="2.5" fill="#8A5A33" />
+            <circle cx="122" cy="0" r="4" fill="#FCF5E3" />
+          </g>
+        )}
+      </g>
+    </svg>
+  );
+}

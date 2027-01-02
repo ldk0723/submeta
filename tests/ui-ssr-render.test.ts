@@ -15,15 +15,16 @@ import { buildRedPenDiagnosis } from '../src/engine/redPenDiagnosis';
 import { buildRotationPlan } from '../src/engine/rotation';
 import { findSwapSuggestions } from '../src/engine/swap';
 import type { SnapshotData, UserConstraints } from '../src/engine/types';
+import { AiMissedFacts } from '../src/components/AiMissedFacts';
 import { AiPotatoScale } from '../src/components/AiPotatoScale';
 import { CrossDataDiscoveries } from '../src/components/CrossDataDiscoveries';
 import {
   DataStatusBanner,
   type FetchStatus,
 } from '../src/components/DataStatusBanner';
+import { DiscountConditions } from '../src/components/DiscountConditions';
 import { PotatoPeelBoard } from '../src/components/PotatoPeelBoard';
 import { ReceiptSidebar } from '../src/components/ReceiptSidebar';
-import { RedPenHero } from '../src/components/RedPenHero';
 import { RotationTimelinePanel } from '../src/components/RotationTimelinePanel';
 import { RouteAndSwapPanel } from '../src/components/RouteAndSwapPanel';
 import { SiteFooter } from '../src/components/SiteFooter';
@@ -110,7 +111,7 @@ describe('v5.0 SSR-safe core UI components', () => {
     );
     expect(slowHtml).toContain('role="status"');
     expect(slowHtml).not.toContain('role="alert"');
-    expect(slowHtml).toContain('지연되고 있습니다');
+    expect(slowHtml).toContain('먼저 저장해 둔 순위를 보여드려요');
 
     for (const status of ['error', 'fallback'] as const) {
       const html = renderToStaticMarkup(
@@ -128,48 +129,6 @@ describe('v5.0 SSR-safe core UI components', () => {
     }
   });
 
-  it('RedPenHero renders concrete user moment, statement paste box, 3 samples, and mobile summary', () => {
-    const snapshot = loadRealSnapshot();
-    const brandIds = ['chatgpt', 'netflix', 'spotify', 'millie'];
-    const result = optimizeBundle(brandIds, baseConstraints, DEFAULT_CATALOG, snapshot);
-    const swaps = findSwapSuggestions(brandIds, baseConstraints, snapshot, DEFAULT_CATALOG);
-    const diagnosis = buildRedPenDiagnosis({
-      result,
-      swaps,
-      detectedIosBrandIds: [],
-      snapshot,
-      catalog: DEFAULT_CATALOG,
-      fxRate: 1450,
-    });
-
-    const html = renderToStaticMarkup(
-      React.createElement(RedPenHero, {
-        weekStart: snapshot.weekStart,
-        methodologyVersion: snapshot.methodologyVersion,
-        diagnosis,
-        onApplyStatementText: () => ({
-          items: [],
-          brandIds: [],
-          detectedIosBrandIds: [],
-          pastedAmountsByBrand: {},
-          unrecognizedLines: [],
-          totalDetectedKrw: 0,
-        }),
-        lastParseResult: null,
-      }),
-    );
-
-    expect(html).toContain('월말 카드 명세서');
-    expect(html).toContain('빨간펜 교정');
-    expect(html).toContain('월말 7.3만(iOS 2건)');
-    expect(html).toContain('OTT 4종 동시결제');
-    expect(html).toContain('직장인 AI+유튜브');
-    expect(html).toContain('결합 껍질 두꺼운 감자');
-    expect(html).toContain('69,200');
-    expect(html).toContain('54,600');
-    expect(html).not.toContain('role="tablist"');
-  });
-
   it('RotationTimelinePanel renders 3 months, slot-conflict savings, and .ics button', () => {
     const snapshot = loadRealSnapshot();
     const plan = buildRotationPlan({
@@ -185,16 +144,14 @@ describe('v5.0 SSR-safe core UI components', () => {
         plan,
         billingDay: 25,
         onBillingDayChange: () => {},
-        weekStart: snapshot.weekStart,
-        methodologyVersion: snapshot.methodologyVersion,
       }),
     );
 
-    expect(html).toContain('1개월 차 · 2027.01');
-    expect(html).toContain('2개월 차 · 2027.02');
-    expect(html).toContain('3개월 차 · 2027.03');
+    expect(html).toContain('1개월째, 2027년 1월');
+    expect(html).toContain('2개월째, 2027년 2월');
+    expect(html).toContain('3개월째, 2027년 3월');
     expect(html).toContain('17,700원');
-    expect(html).toContain('3개월 교체 캘린더(.ics) 저장');
+    expect(html).toContain('바꾸는 날 캘린더에 저장');
     expect(html).toContain('https://www.genrank.com/ko-kr/e/');
   });
 
@@ -209,8 +166,6 @@ describe('v5.0 SSR-safe core UI components', () => {
     const html = renderToStaticMarkup(
       React.createElement(CrossDataDiscoveries, {
         discoveries,
-        weekStart: snapshot.weekStart,
-        methodologyVersion: snapshot.methodologyVersion,
         onApplyPair: () => {},
         onNavigate: () => {},
       }),
@@ -221,14 +176,14 @@ describe('v5.0 SSR-safe core UI components', () => {
     expect(html).toContain('-81.8%');
     expect(html).toContain('4.1배');
     expect(html).toContain('pickle.plus');
-    expect(html).toContain('6.3%');
-    expect(html).toContain('알뜰폰·광고형 허용 기준');
+    expect(html).toContain('14.6%');
+    expect(html).toContain('알뜰폰을 쓰고 광고 있는 요금제도 괜찮을 때');
     expect(html).toContain('https://www.genrank.com/ko-kr/c/');
     expect(html).toContain('https://www.genrank.com/ko-kr/e/');
     expect(html).toContain('https://www.genrank.com/ko-kr/q/');
   });
 
-  it('SiteHeader renders all 7 nav links with 질문·근거 label', () => {
+  it('SiteHeader renders all 7 nav links with plain labels', () => {
     const snapshot = loadRealSnapshot();
     const html = renderToStaticMarkup(
       React.createElement(SiteHeader, {
@@ -238,8 +193,9 @@ describe('v5.0 SSR-safe core UI components', () => {
         onRefresh: () => {},
       }),
     );
-    expect(html).toContain('질문·근거');
-    expect(html).not.toContain('질문 감사');
+    for (const label of ['분야별 순위', '구독별 요금', 'AI 답변 확인', '예산 맞추기']) {
+      expect(html).toContain(label);
+    }
     for (const href of [
       '/',
       '/categories',
@@ -278,31 +234,20 @@ describe('v5.0 SSR-safe core UI components', () => {
 
     const combined = [
       renderToStaticMarkup(
-        React.createElement(RedPenHero, {
-          weekStart: snapshot.weekStart,
-          methodologyVersion: snapshot.methodologyVersion,
-          diagnosis,
-          onApplyStatementText: () => ({
-            items: [],
-            brandIds: [],
-            detectedIosBrandIds: [],
-            pastedAmountsByBrand: {},
-            unrecognizedLines: [],
-            totalDetectedKrw: 0,
-          }),
-          lastParseResult: null,
-        }),
-      ),
-      renderToStaticMarkup(
         React.createElement(SubscriptionPicker, {
           selectedBrandIds: brandIds,
           onToggleBrand: () => {},
+          flexMap,
+          totalKrw: diagnosis.originalPaidTotalKrw,
+          weekStart: snapshot.weekStart,
+          methodologyVersion: snapshot.methodologyVersion,
+          onApplyPreset: () => {},
+        }),
+      ),
+      renderToStaticMarkup(
+        React.createElement(DiscountConditions, {
           constraints: baseConstraints,
           onUpdateConstraints: () => {},
-          flexMap,
-          activePresetId: null,
-          onApplyPreset: () => {},
-          onReset: () => {},
         }),
       ),
       renderToStaticMarkup(
@@ -319,8 +264,6 @@ describe('v5.0 SSR-safe core UI components', () => {
           plan,
           billingDay: 25,
           onBillingDayChange: () => {},
-          weekStart: snapshot.weekStart,
-          methodologyVersion: snapshot.methodologyVersion,
         }),
       ),
       renderToStaticMarkup(
@@ -330,8 +273,6 @@ describe('v5.0 SSR-safe core UI components', () => {
           weekStart: snapshot.weekStart,
           methodologyVersion: snapshot.methodologyVersion,
           fxRate: 1450,
-          checkedSteps: {},
-          onToggleStep: () => {},
           onSaveCombo: () => {},
           onCopyLink: () => {},
           actionMessage: null,
@@ -341,8 +282,6 @@ describe('v5.0 SSR-safe core UI components', () => {
       renderToStaticMarkup(
         React.createElement(CrossDataDiscoveries, {
           discoveries,
-          weekStart: snapshot.weekStart,
-          methodologyVersion: snapshot.methodologyVersion,
         }),
       ),
       renderToStaticMarkup(
@@ -363,7 +302,7 @@ describe('v5.0 SSR-safe core UI components', () => {
     expect(combined).not.toMatch(EMOJI_PATTERN);
   });
 
-  it('PotatoPeelBoard renders cutting board SVG, both 69,200 and 54,600, 3 peel layers, and empty-parse recovery', () => {
+  it('PotatoPeelBoard renders the whole potato with 69,200 now, 54,600 goal, start CTA, and empty-parse recovery', () => {
     const snapshot = loadRealSnapshot();
     const result = optimizeBundle(
       ['chatgpt', 'netflix', 'spotify', 'millie'],
@@ -413,20 +352,18 @@ describe('v5.0 SSR-safe core UI components', () => {
         onUndoSwap: null,
         canUndoSwap: false,
         detectedIosBrandIds: [],
-        onToggleIosBrand: () => {},
-        onResetToConsensus: () => {},
+        onResetToDefault: () => {},
       }),
     );
 
     expect(html).toContain('내 구독료 계산하기');
-    expect(html).toContain('구독 감자 깎기 도마');
+    expect(html).toContain('내 구독으로 시작하기');
+    expect(html).toContain('aria-label="감자 껍질 깎기"');
+    expect(html).toContain('다 깎으면 월');
     expect(html).toContain('69,200');
     expect(html).toContain('54,600');
-    expect(html).toContain('1. 결합 누락 껍질');
-    expect(html).toContain('2. AI 1위 인기 껍질');
-    expect(html).toContain('3. 인앱 통행세 껍질');
-    expect(html).toContain('입력한 내용에서 구독 브랜드를 찾지 못했습니다.');
-    expect(html).toContain('샘플 명세서 바로 올리기');
+    expect(html).toContain('넣은 내용에서 구독을 찾지 못했어요.');
+    expect(html).toContain('샘플 명세서로 해보기');
     expect(html).not.toMatch(EMOJI_PATTERN);
   });
 
@@ -487,14 +424,13 @@ describe('v5.0 SSR-safe core UI components', () => {
         onUndoSwap: () => {},
         canUndoSwap: true,
         detectedIosBrandIds: [],
-        onToggleIosBrand: () => {},
-        onResetToConsensus: () => {},
+        onResetToDefault: () => {},
       }),
     );
-    expect(boardHtml).toContain('최초 지출 기준 (고정)');
+    expect(boardHtml).toContain('처음 금액');
     expect(boardHtml).toContain('69,200');
-    expect(boardHtml).toContain('대안 교체 반영');
-    expect(boardHtml).toContain('ChatGPT → Google Gemini');
+    expect(boardHtml).toContain('구독을 바꿨어요');
+    expect(boardHtml).toContain('ChatGPT 대신 Google Gemini');
     expect(boardHtml).toContain(
       swappedDiagnosis.originalPaidTotalKrw.toLocaleString('ko-KR'),
     );
@@ -506,8 +442,6 @@ describe('v5.0 SSR-safe core UI components', () => {
         weekStart: snapshot.weekStart,
         methodologyVersion: snapshot.methodologyVersion,
         fxRate: 1450,
-        checkedSteps: {},
-        onToggleStep: () => {},
         onSaveCombo: () => {},
         onCopyLink: () => {},
         actionMessage: null,
@@ -515,10 +449,10 @@ describe('v5.0 SSR-safe core UI components', () => {
         preSwapBaseline: baseline,
       }),
     );
-    expect(receiptHtml).toContain('최초 지출 기준 (고정)');
+    expect(receiptHtml).toContain('처음 금액');
     expect(receiptHtml).toContain('69,200');
-    expect(receiptHtml).toContain('대안 교체 후 정가');
-    expect(receiptHtml).toContain('대안 교체 절감');
+    expect(receiptHtml).toContain('바꾼 뒤 정가');
+    expect(receiptHtml).toContain('다른 구독으로 바꿔서');
   });
 
   it('AiPotatoScale and WeeklySproutAlert render GenRank audit headline, explicit links, and DataStatusBanner empty status', () => {
@@ -529,29 +463,33 @@ describe('v5.0 SSR-safe core UI components', () => {
       DEFAULT_CATALOG,
     );
     const movers = extractWeeklyMovers(snapshot, DEFAULT_CATALOG);
-    const discoveries = extractCrossDataDiscoveries(
-      snapshot,
-      baseConstraints,
-      DEFAULT_CATALOG,
-    );
 
     const scaleHtml = renderToStaticMarkup(
       React.createElement(AiPotatoScale, {
         profiles,
         globalAudit: snapshot.globalAudit,
-        sampleQuestionSlug: discoveries.citationBlindSpot.sampleQuestionSlug,
-        weekStart: snapshot.weekStart,
-        methodologyVersion: snapshot.methodologyVersion,
         activeModelId: 'consensus',
         onSelectModelPotato: () => {},
       }),
     );
-    expect(scaleHtml).toContain('60건');
-    expect(scaleHtml).toContain('75%');
+    expect(scaleHtml).toContain('답변은 60개 중');
     expect(scaleHtml).toContain('pickle.plus');
     expect(scaleHtml).toContain('네이버 AI 모드');
-    expect(scaleHtml).toContain('GenRank ↗');
+    expect(scaleHtml).toContain('GenRank 원문');
     expect(scaleHtml).not.toMatch(EMOJI_PATTERN);
+
+    const factsHtml = renderToStaticMarkup(
+      React.createElement(AiMissedFacts, { snapshot }),
+    );
+    expect(factsHtml).toContain('AI 답변 60개 중 41개는');
+    expect(factsHtml).toContain('48개 중');
+    expect(factsHtml.match(/href="#potato-flesh"/g)).toHaveLength(19);
+    expect(factsHtml.match(/href="#potato-skin"/g)).toHaveLength(41);
+    expect(factsHtml.match(/genrank\.com\/ko-kr\/q\//g)).toHaveLength(10);
+    expect(factsHtml).not.toMatch(EMOJI_PATTERN);
+    for (const word of BANNED_WORDS) {
+      expect(factsHtml).not.toContain(word);
+    }
 
     const sproutHtml = renderToStaticMarkup(
       React.createElement(WeeklySproutAlert, {
@@ -559,7 +497,6 @@ describe('v5.0 SSR-safe core UI components', () => {
         weeklyImpact: {
           affectedMovers: [],
           expiringOffers: [],
-          headline: '',
         },
         rankChangeNotice: null,
         weekStart: snapshot.weekStart,
@@ -568,10 +505,10 @@ describe('v5.0 SSR-safe core UI components', () => {
         onAddOrFocusBrand: () => {},
       }),
     );
-    expect(sproutHtml).toContain('이번 주 싹 난 감자 경보');
+    expect(sproutHtml).toContain('2위에서 1위');
     expect(sproutHtml).toContain('Spotify');
-    expect(sproutHtml).toContain('GenRank #1 ↗');
-    expect(sproutHtml).toContain('매주 월요일 감자 시세 알림(.ics)');
+    expect(sproutHtml).toContain('aria-label="Spotify 다시 심기"');
+    expect(sproutHtml).toContain('월요일마다 캘린더로 알림 받기');
 
     const emptyBannerHtml = renderToStaticMarkup(
       React.createElement(DataStatusBanner, {
@@ -583,7 +520,7 @@ describe('v5.0 SSR-safe core UI components', () => {
         onRetry: () => {},
       }),
     );
-    expect(emptyBannerHtml).toContain('표시할 브랜드·질문 데이터가 없습니다');
+    expect(emptyBannerHtml).toContain('이번에 받은 순위에 구독이나 질문이 없어요');
     expect(emptyBannerHtml).toContain('다시 시도');
   });
 });

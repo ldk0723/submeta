@@ -1,291 +1,132 @@
-import type { MouseEvent } from 'react';
-import {
-  genrankCategoryUrl,
-  genrankEntityUrl,
-  genrankQuestionUrl,
-  type AiModelProfile,
-} from '../engine/aiTax';
+import { genrankCategoryUrl, genrankEntityUrl, type AiModelProfile } from '../engine/aiTax';
 import type { SnapshotData } from '../engine/types';
 import { buildBrandPath } from '../router';
+import { MiniPotato } from './MiniPotato';
+import { handleNavClick } from './navClick';
 
 export interface AiPotatoScaleProps {
   profiles: AiModelProfile[];
   globalAudit: SnapshotData['globalAudit'];
-  sampleQuestionSlug: string | null;
-  weekStart: string;
-  methodologyVersion: string;
   activeModelId: string | null;
   onSelectModelPotato: (profile: AiModelProfile) => void;
   onNavigate?: (href: string) => void;
 }
 
-function handleNavClick(
-  event: MouseEvent<HTMLAnchorElement>,
-  href: string,
-  onNavigate?: (href: string) => void,
-) {
-  if (
-    !onNavigate ||
-    event.defaultPrevented ||
-    event.button !== 0 ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  ) {
-    return;
-  }
-  event.preventDefault();
-  onNavigate(href);
-}
+const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
 export function AiPotatoScale({
   profiles,
   globalAudit,
-  sampleQuestionSlug,
-  weekStart,
-  methodologyVersion,
   activeModelId,
   onSelectModelPotato,
   onNavigate,
 }: AiPotatoScaleProps) {
-  const totalResp = globalAudit.totalAuditedResponses;
-  const missedOfficialCount = Math.max(
-    0,
-    totalResp - globalAudit.officialRouteMentions,
-  );
-  const missedOfficialPct = Math.max(0, 100 - globalAudit.officialRouteRatePct);
-  const missedInAppCount = Math.max(
-    0,
-    totalResp - globalAudit.inAppWarningMentions,
-  );
-  const missedInAppPct = Math.max(0, 100 - globalAudit.inAppWarningRatePct);
-
-  // Show consensus + all individual AI model surfaces sorted by annual waste descending
-  const sortedProfiles = [...profiles].sort((a, b) => {
-    if (a.id === 'consensus') return -1;
-    if (b.id === 'consensus') return 1;
-    return b.annualAiTaxWithSwapKrw - a.annualAiTaxWithSwapKrw;
-  });
-
-  const maxDirectKrw = Math.max(
-    1,
-    ...sortedProfiles.map((p) => p.directTotalKrw),
+  // 여섯 모델을 합친 결과를 맨 위에, 나머지는 더 많이 깎이는 순서로 둔다.
+  const sorted = [...profiles].sort(
+    (a, b) =>
+      Number(b.id === 'consensus') - Number(a.id === 'consensus') ||
+      b.annualAiTaxWithSwapKrw - a.annualAiTaxWithSwapKrw,
   );
 
   return (
-    <section
-      id="sec-ai-scale"
-      aria-labelledby="ai-scale-heading"
-      className="scroll-mt-20 space-y-4 text-[#1E150F]"
-    >
-      {/* Top News-Worthy GenRank Audit Headline */}
-      <div className="rounded-xl border border-[#E2C2B9] bg-[#FCECE8] p-4 text-[#4A2016]">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-          <span className="text-[#B8381E]">6모델 응답 감사</span>
-          <span className="tabular-nums text-[#5E5348]">
-            측정 주: {weekStart} (GenRank v{methodologyVersion})
-          </span>
-        </div>
-
-        <h2
-          id="ai-scale-heading"
-          className="font-serif-kr mt-1.5 text-lg font-bold leading-snug text-[#1E150F] break-keep sm:text-xl"
-        >
-          한국 AI 6모델 응답 {totalResp}건 중 {missedOfficialPct}%({missedOfficialCount}건)가
-          공식 결합을 누락했고, {missedInAppPct}%({missedInAppCount}건)가 인앱 통행세를
-          경고하지 않았습니다
-        </h2>
-
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
-          <p className="font-semibold text-[#5E5348] tabular-nums break-keep">
-            멤버십 상위 25위 내 통신사 공식 허브{' '}
-            <strong className="text-[#1F1A16]">
-              {globalAudit.hubInMembershipTop25}건
-            </strong>{' '}
-            · 비공식 계정공유(
-            {globalAudit.unofficialDomains.join(', ') || '없음'}) 인용{' '}
-            <strong className="text-[#B83B22]">
-              {globalAudit.unofficialCitationCount}건
-            </strong>
-          </p>
-          <div className="flex flex-wrap items-center gap-3 whitespace-nowrap font-bold">
-            <a
-              href="/questions"
-              onClick={(e) => handleNavClick(e, '/questions', onNavigate)}
-              className="text-[#1F1A16] underline underline-offset-2 hover:text-[#7A4B2A]"
-            >
-              질문 감사 전체 →
-            </a>
-            {sampleQuestionSlug && (
-              <a
-                href={genrankQuestionUrl(sampleQuestionSlug)}
-                target="_blank"
-                rel="noreferrer"
-                className="text-[#235D3A] underline underline-offset-2 hover:text-[#184129]"
-              >
-                GenRank 표본 질문 ↗
-              </a>
-            )}
-            <a
-              href={genrankCategoryUrl('services-subscription')}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[#235D3A] underline underline-offset-2 hover:text-[#184129]"
-            >
-              GenRank 멤버십 원문 ↗
-            </a>
-          </div>
-        </div>
+    <section id="sec-ai-scale" aria-label="AI 모델별 비교" className="scroll-mt-20">
+      <div className="max-w-[46em] space-y-2 text-base leading-relaxed break-keep">
+        <p>
+          AI마다 분야별 1위로 꼽은 구독 4개를 그대로 결제할 때와, 공식 할인과 더 싼 비슷한 구독을
+          쓸 때를 비교했어요. 광고형처럼 낮은 요금제도 들어 있어요.
+        </p>
+        <p>
+          앱스토어 결제가 더 비싸다고 알려준 답변은 {globalAudit.totalAuditedResponses}개 중{' '}
+          {globalAudit.inAppWarningMentions}개예요.
+          {globalAudit.unofficialCitationCount > 0 &&
+            ` 공식 판매처가 아닌 계정 공유 사이트(${globalAudit.unofficialDomains.join(', ')})는 ${globalAudit.unofficialCitationCount}번 근거로 나왔어요.`}
+        </p>
       </div>
 
-      {/* Model-by-Model Potato Weight Comparison */}
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h3 className="text-base font-extrabold text-[#1F1A16]">
-            AI 모델별 추천 감자 무게 비교
-          </h3>
-          <p className="text-xs text-[#5E5348]">
-            각 모델의 GenRank 1위 추천을 그대로 결제했을 때(통감자) vs 공식 결합·대안 적용 후(알감자)
-          </p>
-        </div>
-      </div>
-
-      {sortedProfiles.length === 0 ? (
-        <div className="rounded-xl border border-[#D8CCB6] bg-[#F6F1E3] p-4 text-xs font-semibold text-[#5E5348]">
-          표시할 AI 모델 비교 데이터가 없습니다. 측정 주 데이터를 다시 불러와 주세요.
-        </div>
+      {sorted.length === 0 ? (
+        <p className="mt-4 text-base">비교할 결과가 없어요. 위쪽 새로고침을 눌러 주세요.</p>
       ) : (
-        <ul className="divide-y divide-[#E5DAC6]">
-          {sortedProfiles.map((profile) => {
-            const isSelected = activeModelId === profile.id;
-            const optimalPct = Math.max(
-              14,
-              Math.round((profile.afterSwapTotalKrw / maxDirectKrw) * 100),
-            );
-            const peelPct = Math.max(
-              0,
-              Math.round(
-                ((profile.directTotalKrw - profile.afterSwapTotalKrw) /
-                  maxDirectKrw) *
-                  100,
-              ),
-            );
-
+        <ul className="mt-3 divide-y divide-[#E6D6B8]">
+          {sorted.map((profile) => {
+            const isActive = activeModelId === profile.id;
+            const savedKrw = profile.directTotalKrw - profile.afterSwapTotalKrw;
             return (
-              <li
-                key={profile.id}
-                className={`flex flex-col gap-2.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
-                  isSelected ? 'rounded-xl bg-[#F3E5D5]/70 px-3 -mx-3' : ''
-                }`}
-              >
-                <div className="flex min-w-0 flex-1 items-start gap-3">
-                  {/* Mini potato SVG visually weighted by peel waste */}
-                  <svg
-                    viewBox="0 0 48 40"
-                    className="mt-0.5 h-10 w-12 shrink-0"
-                    aria-hidden="true"
-                  >
-                    <ellipse cx="24" cy="34" rx="15" ry="3.5" fill="#D8CCB6" opacity="0.65" />
-                    <path
-                      d={
-                        profile.annualAiTaxWithSwapKrw >= 280000
-                          ? 'M7 22c-2-9 5-16 17-17 12-1 19 6 18 15-1 9-8 14-18 14-10 0-15-4-17-12Z'
-                          : 'M10 22c-2-7 4-13 14-14 10-1 16 5 15 12-1 8-7 12-15 12-8 0-12-3-14-10Z'
-                      }
-                      fill="#F5C748"
-                      stroke="#9C6B14"
-                      strokeWidth="1.6"
-                    />
-                    <path
-                      d={
-                        profile.annualAiTaxWithSwapKrw >= 280000
-                          ? 'M7 22c-2-9 5-16 17-17 4 0 8 1 11 3-6 5-11 11-13 20-1 2-1 4 0 6-7-1-13-4-15-12Z'
-                          : 'M10 22c-2-7 4-13 14-14 2 0 4 0 6 1-5 5-8 11-9 20-5-1-9-3-11-7Z'
-                      }
-                      fill={profile.annualAiTaxWithSwapKrw >= 280000 ? '#6E3C1B' : '#9A633A'}
-                    />
-                  </svg>
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-extrabold text-[#1F1A16]">
-                      {profile.label}
+              <li key={profile.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 py-4">
+                <MiniPotato
+                  peeledPct={(savedKrw / Math.max(1, profile.directTotalKrw)) * 100}
+                  className="w-14 shrink-0 sm:w-20"
+                />
+                <div className="min-w-0 flex-1 basis-[15rem]">
+                  <h4 className="text-base font-semibold">{profile.label}</h4>
+                  <p className="text-[15px] tabular-nums">
+                    월 <s className="text-[#80603F]">{won(profile.directTotalKrw)}</s>{' '}
+                    <b className="font-jua text-xl font-normal">
+                      {won(profile.afterSwapTotalKrw)}
+                    </b>{' '}
+                    <span className="inline-block">
+                      1년이면 {won(profile.annualAiTaxWithSwapKrw)} 차이
                     </span>
-                    <span className="rounded bg-[#F3E5D5] px-1.5 py-0.5 text-[11px] font-bold text-[#7A4B2A] tabular-nums">
-                      연 {profile.annualAiTaxWithSwapKrw.toLocaleString('ko-KR')}원 껍질
-                    </span>
-                    {profile.iosTotalKrw > profile.directTotalKrw && (
-                      <span className="text-[11px] font-semibold text-[#B83B22] tabular-nums">
-                        iOS {profile.iosTotalKrw.toLocaleString('ko-KR')}원
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Stacked weight bar: peeled 알감자 vs peel waste */}
-                  <div
-                    className="flex h-2.5 w-full max-w-md overflow-hidden rounded-full bg-[#EFE7D3]"
-                    aria-hidden="true"
-                  >
-                    <div
-                      className="h-full bg-[#235D3A]"
-                      style={{ width: `${optimalPct}%` }}
-                    />
-                    <div
-                      className="h-full bg-[#7A4B2A]"
-                      style={{ width: `${peelPct}%` }}
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#5E5348] tabular-nums">
-                    <span className="font-semibold text-[#1E150F]">
-                      {profile.directTotalKrw.toLocaleString('ko-KR')}원 →{' '}
-                      <strong className="text-[#1A5E36]">
-                        {profile.afterSwapTotalKrw.toLocaleString('ko-KR')}원
-                      </strong>
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    {profile.picks.map((pick, idx) => (
-                      <span key={`${profile.id}-${pick.brandId}`} className="inline-flex items-center gap-0.5 whitespace-nowrap">
-                        {idx > 0 ? ', ' : ''}
+                  </p>
+                  <p className="text-[15px] text-[#6B4B2E] break-keep">
+                    {profile.picks.map((pick, index) => (
+                      <span key={pick.brandId}>
+                        {index > 0 && ', '}
                         <a
                           href={buildBrandPath(pick.brandId)}
                           onClick={(e) =>
                             handleNavClick(e, buildBrandPath(pick.brandId), onNavigate)
                           }
-                          className="font-semibold text-[#1E150F] hover:text-[#7A4B2A] hover:underline"
+                          className="hover:underline"
                         >
                           {pick.brandName}
-                        </a>
+                        </a>{' '}
                         <a
                           href={genrankEntityUrl(pick.genrankSlug)}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-xs font-bold text-[#1A5E36] hover:underline"
+                          aria-label={`${pick.brandName} GenRank 원문`}
+                          className="text-sm underline decoration-[#CDB48F] underline-offset-2"
                         >
-                          GenRank ↗
+                          GenRank
                         </a>
                       </span>
                     ))}
-                  </div>
+                    {profile.iosTotalKrw > profile.directTotalKrw &&
+                      `. 아이폰 앱 결제면 월 ${won(profile.iosTotalKrw)}`}
+                  </p>
                 </div>
-                </div>
-
                 <button
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => onSelectModelPotato(profile)}
-                  className={`tap-target peel-press shrink-0 cursor-pointer whitespace-nowrap rounded-xl border px-3.5 py-2 text-[13px] font-bold ${
-                    isSelected
-                      ? 'border-[#1A5E36] bg-[#1A5E36] text-[#FFFDF7]'
-                      : 'border-[#7A4B2A] bg-[#FFFDF7] text-[#4A2C17] hover:bg-[#F3E5D5]'
-                  }`}
+                  className="chip"
                 >
-                  {isSelected ? '도마에 올라감' : '도마에 올려 깎기'}
+                  {isActive ? '깎는 중' : '이 조합 깎기'}
                 </button>
               </li>
             );
           })}
         </ul>
       )}
+
+      <p className="mt-3 text-sm text-[#80603F] tabular-nums">
+        금액은 감자 깎기가 계산했어요.{' '}
+        <a
+          href={genrankCategoryUrl('services-subscription')}
+          target="_blank"
+          rel="noreferrer"
+          className="text-link"
+        >
+          GenRank 멤버십 순위
+        </a>{' '}
+        <a
+          href="/questions"
+          onClick={(e) => handleNavClick(e, '/questions', onNavigate)}
+          className="text-link ml-2"
+        >
+          질문별 답변 보기
+        </a>
+      </p>
     </section>
   );
 }

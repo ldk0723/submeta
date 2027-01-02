@@ -80,7 +80,7 @@ function addMonths(
 }
 
 function formatMonthLabel(offset: number, year: number, month: number): string {
-  return `${offset + 1}개월 차 · ${year}.${String(month).padStart(2, '0')}`;
+  return `${offset + 1}개월째, ${year}년 ${month}월`;
 }
 
 export function getEligibleExpiringOffer(
@@ -101,6 +101,7 @@ export function getEligibleExpiringOffer(
     if (offer.requiresContract && !constraints.allowContract) continue;
     if (offer.requiresAnnual && !constraints.allowAnnual) continue;
     if (offer.requiresStudent && !constraints.isStudent) continue;
+    if (offer.requiresNaverClub && !constraints.naverClub) continue;
 
     const daysLeft = Math.floor((parseIsoDateUtc(offer.expiresAt) - refMs) / 86400000);
     if (daysLeft < 0 || daysLeft > 14) continue;
@@ -181,7 +182,8 @@ function findGraphRotationCandidate(
 } | null {
   const { brandById } = buildCatalogIndex(catalog);
   const brand = brandById[brandId];
-  if (!brand) return null;
+  // 상위 AI 요금제를 기본 요금제와 번갈아 쓰는 것은 같은 급의 교대가 아니다.
+  if (!brand || constraints.aiPlans?.[brandId]) return null;
 
   const cat = snapshot.categories?.[brand.genrankCategoryKey];
   if (!cat?.graph?.nodes || !cat?.graph?.edges) return null;
@@ -319,8 +321,8 @@ export function buildRotationPlan(args: {
   if (validIds.length === 0) {
     return {
       mode: 'single-fixed',
-      summaryText: '구독을 선택하면 GenRank 동반언급·만료일 기준 3개월 로테이션을 계산합니다.',
-      months: buildFixedMonths('선택 없음'),
+      summaryText: '구독을 고르면 3개월 동안 번갈아 쓰는 순서를 짜 드려요.',
+      months: buildFixedMonths('고른 구독이 없어요'),
       deferredBrandIds: [],
       simultaneous3MonthKrw: 0,
       rotation3MonthKrw: 0,
@@ -389,7 +391,7 @@ export function buildRotationPlan(args: {
             kind: 'expiry-alert',
             brandId: activeId,
             brandName: activeBrand.name,
-            reason: `${exp.name} 만료 D-${exp.daysLeft} 우선 이용`,
+            reason: `${exp.name} 혜택이 ${exp.daysLeft}일 뒤에 끝나요.`,
             genrankUrl: genrankEntityUrl(activeBrand.genrankSlug),
           });
         } else {
@@ -400,8 +402,8 @@ export function buildRotationPlan(args: {
             brandName: activeBrand.name,
             reason:
               info.delta > 0
-                ? `주간 순위 ↑${info.delta} 상승 우선 편성`
-                : `동일 분야 1슬롯 집중 이용`,
+                ? `AI 추천 순위가 지난주보다 ${info.delta}계단 올랐어요.`
+                : `이번 달에는 이 구독만 켜요.`,
             genrankUrl: genrankEntityUrl(activeBrand.genrankSlug),
           });
         }
@@ -411,7 +413,7 @@ export function buildRotationPlan(args: {
             kind: 'pause',
             brandId: pid,
             brandName: brandById[pid].name,
-            reason: deferredSet.has(pid) ? '4개월 차 대기 슬롯' : '이번 달 일시 중지',
+            reason: deferredSet.has(pid) ? '4개월째부터 써요.' : '이번 달은 결제하지 않아요.',
             genrankUrl: genrankEntityUrl(brandById[pid].genrankSlug),
           });
         }
@@ -439,8 +441,8 @@ export function buildRotationPlan(args: {
     if (rotation3MonthKrw >= simultaneous3MonthKrw) {
       return {
         mode: 'multi-pool',
-        summaryText: '현재 조합은 동시 결합 유지가 로테이션보다 저렴합니다.',
-        months: buildFixedMonths('동시 결합 유지 유리'),
+        summaryText: '번갈아 쓰는 것보다 지금처럼 같이 쓰는 편이 싸요.',
+        months: buildFixedMonths('같이 쓰는 편이 싸요.'),
         deferredBrandIds: [],
         simultaneous3MonthKrw,
         rotation3MonthKrw: simultaneous3MonthKrw,
@@ -454,12 +456,12 @@ export function buildRotationPlan(args: {
     const extra3MonthSavingsKrw = simultaneous3MonthKrw - rotation3MonthKrw;
     const deferredNote =
       deferredBrandIds.length > 0
-        ? ` (${deferredBrandIds.map((id) => brandById[id].name).join(', ')} 4개월 차 대기)`
+        ? ` ${deferredBrandIds.map((id) => brandById[id].name).join(', ')} 차례는 4개월째예요.`
         : '';
 
     return {
       mode: 'multi-pool',
-      summaryText: `동일 분야를 월 1슬롯씩 교대하면 3개월 동안 ${extra3MonthSavingsKrw.toLocaleString('ko-KR')}원을 더 아낍니다.${deferredNote}`,
+      summaryText: `같은 분야 구독을 한 달에 하나씩만 켜면 3개월 동안 ${extra3MonthSavingsKrw.toLocaleString('ko-KR')}원을 더 아껴요.${deferredNote}`,
       months: candidateMonths,
       deferredBrandIds,
       simultaneous3MonthKrw,
@@ -474,7 +476,7 @@ export function buildRotationPlan(args: {
   if (validIds.includes('netflix') && validIds.includes('spotify')) {
     const swaps = findSwapSuggestions(validIds, constraints, snapshot, catalog);
     const swapTip = swaps[0]
-      ? ` · 보조 팁: ${swaps[0].fromBrandName} → ${swaps[0].toBrandName} 교체 시 추가 -${swaps[0].extraSavingsKrw.toLocaleString('ko-KR')}원/월`
+      ? ` ${swaps[0].fromBrandName} 대신 ${swaps[0].toBrandName}로 바꾸면 매달 ${swaps[0].extraSavingsKrw.toLocaleString('ko-KR')}원을 더 아낄 수 있어요.`
       : '';
 
     const schedule: Array<{ activeSlot: 'netflix' | 'spotify'; pausedSlot: 'netflix' | 'spotify' }> = [
@@ -491,14 +493,14 @@ export function buildRotationPlan(args: {
           kind: offset === 0 ? 'start' : 'slot-switch',
           brandId: slot.activeSlot,
           brandName: brandById[slot.activeSlot].name,
-          reason: `네이버 멤버십 슬롯 4,900원으로 ${brandById[slot.activeSlot].name} 활성`,
+          reason: `네이버 멤버십(월 4,900원)에서 이 구독을 골라요.`,
           genrankUrl: genrankEntityUrl(brandById[slot.activeSlot].genrankSlug),
         },
         {
           kind: 'pause',
           brandId: slot.pausedSlot,
           brandName: brandById[slot.pausedSlot].name,
-          reason: '슬롯 충돌 구간 일시 중지 (추가구독 +5,900원 절감)',
+          reason: '둘 다 켜면 월 5,900원이 더 들어서 한 달 쉬어요.',
           genrankUrl: genrankEntityUrl(brandById[slot.pausedSlot].genrankSlug),
         },
       ];
@@ -522,7 +524,7 @@ export function buildRotationPlan(args: {
 
     return {
       mode: 'slot-conflict',
-      summaryText: `네이버 디지털 슬롯에서 넷플릭스·Spotify를 격월 교대해 3개월 ${extra3MonthSavingsKrw.toLocaleString('ko-KR')}원을 더 아낍니다.${swapTip}`,
+      summaryText: `네이버 멤버십에서 넷플릭스와 Spotify를 한 달씩 번갈아 고르면 3개월 동안 ${extra3MonthSavingsKrw.toLocaleString('ko-KR')}원을 더 아껴요.${swapTip}`,
       months,
       deferredBrandIds: [],
       simultaneous3MonthKrw,
@@ -585,7 +587,7 @@ export function buildRotationPlan(args: {
             kind: 'start',
             brandId: sw.fromId,
             brandName: brandById[sw.fromId].name,
-            reason: '현재 선택 조합 유지',
+            reason: '지금 쓰는 그대로예요.',
             genrankUrl: genrankEntityUrl(brandById[sw.fromId].genrankSlug),
           },
         ],
@@ -603,14 +605,14 @@ export function buildRotationPlan(args: {
             kind: 'slot-switch',
             brandId: sw.toBrand.id,
             brandName: sw.toBrand.name,
-            reason: `GenRank 동반언급 ${sw.coMentions}회 대안 체험${sw.savingsKrw > 0 ? ` (-${sw.savingsKrw.toLocaleString('ko-KR')}원)` : sw.delta > 0 ? ` (주간 ↑${sw.delta})` : ''}`,
+            reason: `AI가 답변 ${sw.coMentions}개에서 같이 추천한 구독이에요.`,
             genrankUrl: genrankEntityUrl(sw.toBrand.genrankSlug),
           },
           {
             kind: 'pause',
             brandId: sw.fromId,
             brandName: brandById[sw.fromId].name,
-            reason: '2개월 차 임시 쉬어가기',
+            reason: '한 달만 쉬어요.',
             genrankUrl: genrankCategoryUrl(brandById[sw.fromId].genrankCategoryKey),
           },
         ],
@@ -628,7 +630,7 @@ export function buildRotationPlan(args: {
             kind: 'start',
             brandId: sw.fromId,
             brandName: brandById[sw.fromId].name,
-            reason: '원래 조합 복귀 및 주간 순위 재점검',
+            reason: '다시 원래대로 켜요.',
             genrankUrl: genrankEntityUrl(brandById[sw.fromId].genrankSlug),
           },
         ],
@@ -643,7 +645,7 @@ export function buildRotationPlan(args: {
 
     return {
       mode: 'graph-rotation',
-      summaryText: `2개월 차에 ${brandById[sw.fromId].name} 대신 동반언급 대안 ${sw.toBrand.name}(을)를 체험하면 3개월 ${extra3MonthSavingsKrw.toLocaleString('ko-KR')}원을 더 아낍니다.`,
+      summaryText: `둘째 달에 ${brandById[sw.fromId].name} 대신 ${sw.toBrand.name} 구독을 써 보면 3개월 동안 ${extra3MonthSavingsKrw.toLocaleString('ko-KR')}원을 더 아껴요.`,
       months,
       deferredBrandIds: [],
       simultaneous3MonthKrw,
@@ -656,8 +658,8 @@ export function buildRotationPlan(args: {
 
   return {
     mode: 'single-fixed',
-    summaryText: '현재 조합은 단일 최저가 구간으로 월별 유지가 가장 유리합니다.',
-    months: buildFixedMonths('현재 최저가 유지'),
+    summaryText: '지금 조합은 번갈아 쓸 필요 없이 그대로 쓰는 편이 가장 싸요.',
+    months: buildFixedMonths('그대로 써요.'),
     deferredBrandIds: [],
     simultaneous3MonthKrw,
     rotation3MonthKrw: simultaneous3MonthKrw,

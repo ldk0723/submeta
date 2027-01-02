@@ -1,23 +1,31 @@
-import type { MouseEvent } from 'react';
+import { MiniPotato } from '../components/MiniPotato';
+import { handleNavClick } from '../components/navClick';
+import { PageHeader } from '../components/PageHeader';
+import { describeRankMove } from '../components/Sprout';
 import {
   formatModelSurfaceLabel,
+  genrankCategoryUrl,
   genrankEntityUrl,
   genrankQuestionUrl,
 } from '../engine/aiTax';
-import { CARRIER_LABELS, CATEGORY_META } from '../engine/catalog';
+import { CARRIER_LABELS, CATEGORY_META, isOfferOpen } from '../engine/catalog';
+import {
+  describeModelSupport,
+  FLEXIBILITY_NOTE,
+  getFlexibilityParts,
+} from '../engine/flexibilityParts';
 import { getBrandDirectPriceKrw, optimizeBundle, resolveOfferPrice } from '../engine/optimizer';
+import { getLowerTierLabel } from '../engine/savingsSplit';
 import type {
   Carrier,
   CatalogLedger,
   FlexibilityScore,
+  OfferDef,
+  OptimizeResult,
   SnapshotData,
   UserConstraints,
 } from '../engine/types';
-import {
-  buildBrandPath,
-  buildCategoryPath,
-  buildQuestionPath,
-} from '../router';
+import { buildBrandPath, buildCategoryPath, buildQuestionPath } from '../router';
 
 export interface BrandDetailPageProps {
   brandId: string;
@@ -32,24 +40,22 @@ export interface BrandDetailPageProps {
 
 const CARRIERS: readonly Carrier[] = ['MVNO', 'SKT', 'KT', 'LGU'];
 
-function handleNavClick(
-  event: MouseEvent<HTMLAnchorElement>,
-  href: string,
-  onNavigate?: (href: string) => void,
-) {
-  if (
-    !onNavigate ||
-    event.defaultPrevented ||
-    event.button !== 0 ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  ) {
-    return;
-  }
-  event.preventDefault();
-  onNavigate(href);
+const won = (value: number) => `월 ${value.toLocaleString('ko-KR')}원`;
+
+const offerNames = (result: OptimizeResult) =>
+  result.chosenOffers.map((chosen) => chosen.offer.name).join(', ') || '공식 홈페이지';
+
+/** 이 상품을 쓰려면 필요한 조건을 말로 적는다. */
+function describeConditions(offer: OfferDef): string {
+  return [
+    offer.carriers && `${offer.carriers.map((c) => CARRIER_LABELS[c]).join(', ')} 고객`,
+    offer.requiresContract && '12개월 약정',
+    offer.requiresAnnual && '1년치 한 번에 결제',
+    offer.requiresStudent && '대학생',
+    offer.requiresNaverClub && '2004~2008년생',
+  ]
+    .filter(Boolean)
+    .join(', ');
 }
 
 export function BrandDetailPage({
@@ -65,14 +71,14 @@ export function BrandDetailPage({
   const brand = catalog.brands.find((b) => b.id === brandId);
   if (!brand) {
     return (
-      <div className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-6">
-        <p className="text-sm font-bold text-[#191715]">브랜드 정보를 찾을 수 없습니다.</p>
+      <div className="pt-6 text-base">
+        <p>이 구독의 정보를 찾지 못했어요.</p>
         <a
           href="/brands"
           onClick={(e) => handleNavClick(e, '/brands', onNavigate)}
-          className="mt-3 inline-flex text-xs font-bold text-[#146B4A] underline"
+          className="text-link tap-target inline-flex items-center"
         >
-          브랜드 목록으로 →
+          구독 모두 보기
         </a>
       </div>
     );
@@ -82,559 +88,360 @@ export function BrandDetailPage({
   const ranking = category?.rankings.find((r) => r.slug === brand.genrankSlug);
   const matrixRow = category?.matrix.rows.find((r) => r.slug === brand.genrankSlug);
   const directPriceKrw = getBrandDirectPriceKrw(brand.id, fxRate, catalog);
-  const iosExtraKrw =
-    brand.iosPriceKrw && brand.iosPriceKrw > directPriceKrw
-      ? brand.iosPriceKrw - directPriceKrw
-      : 0;
+  const iosExtraKrw = Math.max(0, (brand.iosPriceKrw ?? 0) - directPriceKrw);
 
-  const carrierComparisons = CARRIERS.map((carrier) => {
-    const baseOpt = optimizeBundle(
+  const findCheapest = (carrier: Carrier, withLongTerm: boolean) =>
+    optimizeBundle(
       [brand.id],
       {
         ...constraints,
         carrier,
         allowAds: true,
-        allowContract: false,
-        allowAnnual: false,
-        uplusVip: false,
+        allowContract: withLongTerm,
+        allowAnnual: withLongTerm,
+        uplusVip: withLongTerm && carrier === 'LGU',
       },
       catalog,
       snapshot,
     );
-    const flexOpt = optimizeBundle(
-      [brand.id],
-      {
-        ...constraints,
-        carrier,
-        allowAds: true,
-        allowContract: true,
-        allowAnnual: true,
-        uplusVip: carrier === 'LGU',
-      },
-      catalog,
-      snapshot,
-    );
-    return {
-      carrier,
-      label: CARRIER_LABELS[carrier],
-      baseOpt,
-      flexOpt,
-    };
-  });
+  const byCarrier = CARRIERS.map((carrier) => ({
+    carrier,
+    monthly: findCheapest(carrier, false),
+    longTerm: findCheapest(carrier, true),
+  }));
+  const cheapestOf = (pick: (row: (typeof byCarrier)[number]) => OptimizeResult) =>
+    byCarrier.map(pick).reduce((a, b) => (b.optimalTotalKrw < a.optimalTotalKrw ? b : a));
+  const best = cheapestOf((row) => row.monthly);
+  const bestLongTerm = cheapestOf((row) => row.longTerm);
+  const bestKrw = best.optimalTotalKrw;
+  const savedKrw = directPriceKrw - bestKrw;
+  const isSameForAll = byCarrier.every(
+    (row) =>
+      row.monthly.optimalTotalKrw === bestKrw &&
+      row.longTerm.optimalTotalKrw === bestLongTerm.optimalTotalKrw,
+  );
+  const lowerTier = best.chosenOffers
+    .map(({ offer }) => getLowerTierLabel(offer, brand))
+    .find(Boolean);
 
-  const matchingOffers = catalog.offers
-    .filter((o) => o.covers.includes(brand.id))
-    .map((offer) => {
-      const resolved = resolveOfferPrice(offer, {
-        ...constraints,
-        fxRate,
-      });
-      return { offer, effectivePriceKrw: resolved.priceKrw };
-    })
-    .sort((a, b) => a.effectivePriceKrw - b.effectivePriceKrw);
+  const offers = catalog.offers
+    .filter(
+      (offer) =>
+        offer.covers.includes(brand.id) && isOfferOpen(offer, constraints.referenceDate),
+    )
+    .map((offer) => ({
+      offer,
+      priceKrw: resolveOfferPrice(offer, { ...constraints, fxRate }).priceKrw,
+    }))
+    .sort((a, b) => a.priceKrw - b.priceKrw);
 
-  const nodeBySlug = new Map(category?.graph.nodes.map((n) => [n.slug, n]) ?? []);
-  const nodeById = new Map(category?.graph.nodes.map((n) => [n.id, n]) ?? []);
-  const brandNode = nodeBySlug.get(brand.genrankSlug);
-  const coMentions = brandNode
-    ? (category?.graph.edges ?? [])
-        .filter((e) => e.a === brandNode.id || e.b === brandNode.id)
-        .map((e) => {
-          const otherId = e.a === brandNode.id ? e.b : e.a;
-          const otherNode = nodeById.get(otherId);
-          const otherBrand = otherNode
-            ? catalog.brands.find(
-                (b) =>
-                  b.genrankCategoryKey === brand.genrankCategoryKey &&
-                  b.genrankSlug === otherNode.slug,
-              )
-            : undefined;
-          return {
-            key: `${e.a}-${e.b}`,
-            name: otherBrand?.name ?? otherNode?.name ?? otherId,
-            brandId: otherBrand?.id ?? null,
-            slug: otherNode?.slug ?? null,
-            answers: e.answers,
-          };
-        })
-        .sort((a, b) => b.answers - a.answers)
-        .slice(0, 6)
-    : [];
+  const nodes = category?.graph.nodes ?? [];
+  const brandNode = nodes.find((n) => n.slug === brand.genrankSlug);
+  const coMentions = (category?.graph.edges ?? [])
+    .filter((edge) => brandNode && (edge.a === brandNode.id || edge.b === brandNode.id))
+    .sort((a, b) => b.answers - a.answers)
+    .slice(0, 6)
+    .flatMap((edge) => {
+      const other = nodes.find((n) => n.id === (edge.a === brandNode!.id ? edge.b : edge.a));
+      if (!other) return [];
+      const otherBrand = catalog.brands.find(
+        (b) =>
+          b.genrankCategoryKey === brand.genrankCategoryKey && b.genrankSlug === other.slug,
+      );
+      return [{ other, otherBrand, answers: edge.answers }];
+    });
 
   const mvnoGuide = catalog.mvnoGuides[brand.id];
-  const categoryQuestions = category?.questions.slice(0, 5) ?? [];
-  const rankDelta =
-    ranking && typeof ranking.previous_rank === 'number'
-      ? ranking.previous_rank - ranking.rank
-      : 0;
+  const questions = category?.questions.slice(0, 5) ?? [];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <section className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 sm:p-7">
-        <nav aria-label="현재 위치" className="text-xs text-[#59534B]">
-          <a
-            href="/"
-            onClick={(e) => handleNavClick(e, '/', onNavigate)}
-            className="font-semibold hover:text-[#191715] hover:underline"
-          >
-            홈
-          </a>
-          <span className="mx-1.5">/</span>
-          <a
-            href="/brands"
-            onClick={(e) => handleNavClick(e, '/brands', onNavigate)}
-            className="font-semibold hover:text-[#191715] hover:underline"
-          >
-            브랜드
-          </a>
-          <span className="mx-1.5">/</span>
-          <span className="font-bold text-[#191715]">{brand.name}</span>
-        </nav>
-
-        <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 max-w-full">
-            <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
-              <a
-                href={buildCategoryPath(brand.genrankCategoryKey)}
-                onClick={(e) =>
-                  handleNavClick(
-                    e,
-                    buildCategoryPath(brand.genrankCategoryKey),
-                    onNavigate,
-                  )
-                }
-                className="shrink-0 whitespace-nowrap rounded border border-[#DCD5C9] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#59534B] hover:border-[#191715] hover:text-[#191715]"
-              >
-                {CATEGORY_META[brand.uiCategory].label}
-              </a>
-              <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#59534B] tabular-nums">
-                측정 주: {snapshot.weekStart} (GenRank v{snapshot.methodologyVersion})
-              </span>
-            </div>
-
-            <h1 className="font-serif-kr mt-2 text-2xl font-bold tracking-tight text-[#191715] sm:text-3xl">
-              {brand.name}
-            </h1>
-            <p className="mt-1 text-sm text-[#59534B]">
-              {brand.tierLabel} · 요금 확인일 {catalog.catalogCheckedAt}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => onAddBrandAndGoHome(brand.id)}
-              className="tap-target cursor-pointer whitespace-nowrap rounded-xl bg-[#C43A24] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#A9311D]"
-            >
-              홈 계산기에 담고 조합하기
-            </button>
-            <a
-              href={genrankEntityUrl(brand.genrankSlug)}
-              target="_blank"
-              rel="noreferrer"
-              className="tap-target inline-flex items-center whitespace-nowrap rounded-xl border border-[#191715] bg-white px-4 py-2.5 text-xs font-bold text-[#191715] hover:bg-[#EFECE7]"
-            >
-              GenRank 원문 ↗
-            </a>
-          </div>
-        </div>
-
-        <div className="mt-4 flex min-w-0 max-w-full flex-nowrap items-center gap-x-3 overflow-x-auto no-scrollbar whitespace-nowrap border-t border-[#DCD5C9] pt-3 text-xs">
-          <a
-            href={brand.officialUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="shrink-0 whitespace-nowrap font-bold text-[#146B4A] hover:underline"
-          >
-            공식 사이트 ↗
-          </a>
-          {brand.cancelUrl && (
-            <a
-              href={brand.cancelUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="shrink-0 whitespace-nowrap font-bold text-[#59534B] hover:text-[#191715] hover:underline"
-            >
-              해지 안내 ↗
-            </a>
-          )}
-          <a
-            href={buildCategoryPath(brand.genrankCategoryKey)}
-            onClick={(e) =>
-              handleNavClick(
-                e,
-                buildCategoryPath(brand.genrankCategoryKey),
-                onNavigate,
-              )
-            }
-            className="font-bold text-[#191715] hover:text-[#A9311D] hover:underline"
-          >
-            {category?.nameKo ?? '소속 분야'} 순위 보기 →
-          </a>
-        </div>
-      </section>
-
-      {/* Metrics Strip */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] p-4 tabular-nums">
-          <p className="text-xs font-semibold text-[#59534B]">AI 추천 순위</p>
-          <p className="font-display mt-1 text-2xl font-bold text-[#191715]">
-            {ranking ? `#${ranking.rank}` : '순위 외'}
+    <div className="space-y-10 sm:space-y-14">
+      <div>
+        <PageHeader
+          crumbs={[{ label: '구독별 요금', href: '/brands' }]}
+          here={brand.name}
+          title={
+            savedKrw > 0
+              ? `${brand.name} 구독료, 월 ${bestKrw.toLocaleString('ko-KR')}원까지 깎여요`
+              : `${brand.name} 구독료, 월 ${directPriceKrw.toLocaleString('ko-KR')}원이에요`
+          }
+          weekStart={snapshot.weekStart}
+          methodologyVersion={snapshot.methodologyVersion}
+          catalogCheckedAt={catalog.catalogCheckedAt}
+          genrankHref={genrankEntityUrl(brand.genrankSlug)}
+          onNavigate={onNavigate}
+        >
+          <p>
+            {savedKrw > 0
+              ? `한 달씩 결제하고 약정이 없을 때 가장 싼 공식 가격이에요.${lowerTier ? ` ${lowerTier} 요금제로 낮춘 값이에요.` : ' 요금제는 그대로예요.'}`
+              : '한 달씩 결제할 때는 공식 홈페이지보다 싼 곳을 찾지 못했어요.'}
           </p>
-          {rankDelta !== 0 && (
-            <p
-              className={`mt-0.5 text-xs font-bold ${
-                rankDelta > 0 ? 'text-[#146B4A]' : 'text-[#A9311D]'
-              }`}
-            >
-              지난주 대비 {rankDelta > 0 ? `↑${rankDelta}` : `↓${Math.abs(rankDelta)}`}
-            </p>
-          )}
-        </div>
-        <div className="rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] p-4 tabular-nums">
-          <p className="text-xs font-semibold text-[#59534B]">모델 합의</p>
-          <p className="font-display mt-1 text-2xl font-bold text-[#191715]">
-            {flexibilityScore
-              ? `${flexibilityScore.supportedModels}/${flexibilityScore.totalModels}`
-              : '—'}
-          </p>
-          <p className="mt-0.5 text-xs text-[#59534B]">지지 모델 수</p>
-        </div>
-        <div className="rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] p-4 tabular-nums">
-          <p className="text-xs font-semibold text-[#59534B]">구독 유연성</p>
-          <p className="font-display mt-1 text-2xl font-bold text-[#191715]">
-            {flexibilityScore
-              ? `${flexibilityScore.grade} · ${flexibilityScore.totalScore}`
-              : '—'}
-          </p>
-          <p className="mt-0.5 text-xs text-[#59534B]">100점 만점</p>
-        </div>
-        <div className="rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] p-4 tabular-nums">
-          <p className="text-xs font-semibold text-[#59534B]">웹 직구독 정가</p>
-          <p className="font-display mt-1 text-2xl font-bold text-[#191715]">
-            월 {directPriceKrw.toLocaleString('ko-KR')}원
-          </p>
-          {iosExtraKrw > 0 ? (
-            <p className="mt-0.5 text-xs font-bold text-[#7A4100]">
-              앱스토어 +{iosExtraKrw.toLocaleString('ko-KR')}원
-            </p>
-          ) : (
-            <p className="mt-0.5 text-xs text-[#59534B]">
-              1$≈{Math.round(fxRate).toLocaleString('ko-KR')}원 기준
-            </p>
-          )}
-        </div>
-      </section>
+        </PageHeader>
 
-      {/* 4-Carrier Comparison */}
-      <section className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="font-serif-kr text-xl font-bold text-[#191715]">
-              통신사별 공식 최저가 비교
-            </h2>
-            <p className="mt-1 text-xs text-[#59534B]">
-              알뜰폰·SKT·KT·LG U+ 기준 무약정 최저가와 약정·연간·VIP 포함 최저가입니다.
-            </p>
-          </div>
-          <span className="text-xs font-semibold text-[#59534B] tabular-nums">
-            확인일 {catalog.catalogCheckedAt}
-          </span>
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {carrierComparisons.map((item) => {
-            const bestBase = item.baseOpt.chosenOffers[0];
-            const bestFlex = item.flexOpt.chosenOffers[0];
-            const hasLowerFlex =
-              item.flexOpt.optimalTotalKrw < item.baseOpt.optimalTotalKrw;
-            return (
-              <div
-                key={item.carrier}
-                className="flex flex-col justify-between rounded-xl border border-[#DCD5C9] bg-white p-4"
-              >
-                <div>
-                  <p className="text-xs font-extrabold text-[#191715]">
-                    {item.label}
-                  </p>
-                  <p className="font-display mt-2 text-2xl font-bold text-[#146B4A] tabular-nums">
-                    월 {item.baseOpt.optimalTotalKrw.toLocaleString('ko-KR')}원
-                  </p>
-                  <p className="mt-1 text-xs text-[#59534B] break-keep">
-                    무약정: {bestBase ? `${bestBase.offer.hubName} · ${bestBase.offer.name}` : '직구독'}
-                  </p>
-                  {hasLowerFlex && bestFlex && (
-                    <p className="mt-2 rounded-lg border border-[#A5D1BE] bg-[#E6F3ED] px-2.5 py-1.5 text-[11px] font-bold text-[#0E4D35] tabular-nums break-keep">
-                      약정·연간·VIP 시 월{' '}
-                      {item.flexOpt.optimalTotalKrw.toLocaleString('ko-KR')}원 (
-                      {bestFlex.offer.hubName})
-                    </p>
-                  )}
-                </div>
-                {bestBase && (
-                  <a
-                    href={bestBase.offer.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-3 text-xs font-bold text-[#A9311D] underline underline-offset-2"
-                  >
-                    공식 안내 확인 ↗
-                  </a>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* All Official Offers */}
-      <section className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 sm:p-6">
-        <h2 className="font-serif-kr text-xl font-bold text-[#191715]">
-          적용 가능한 공식 경로 ({matchingOffers.length}건)
-        </h2>
-        <div className="mt-4 divide-y divide-[#DCD5C9] rounded-xl border border-[#DCD5C9] bg-white">
-          {matchingOffers.map(({ offer, effectivePriceKrw }) => (
-            <div
-              key={offer.id}
-              className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0">
-                <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap">
-                  <span className="shrink-0 whitespace-nowrap rounded bg-[#191715] px-2 py-0.5 text-[11px] font-bold text-[#F7F3EC]">
-                    {offer.hubName}
-                  </span>
-                  {offer.carriers && (
-                    <span className="shrink-0 whitespace-nowrap rounded border border-[#DCD5C9] bg-[#EFECE7] px-2 py-0.5 text-[11px] font-semibold text-[#191715]">
-                      {offer.carriers.map((c) => CARRIER_LABELS[c]).join('·')}
-                    </span>
-                  )}
-                  {offer.hasAds && (
-                    <span className="shrink-0 whitespace-nowrap rounded bg-[#EFECE7] px-2 py-0.5 text-[11px] font-semibold text-[#59534B]">
-                      광고 포함
-                    </span>
-                  )}
-                  {offer.requiresContract && (
-                    <span className="shrink-0 whitespace-nowrap rounded bg-[#FDF2E0] px-2 py-0.5 text-[11px] font-bold text-[#7A4100]">
-                      12개월 약정
-                    </span>
-                  )}
-                  {offer.requiresAnnual && (
-                    <span className="shrink-0 whitespace-nowrap rounded bg-[#FAEAE7] px-2 py-0.5 text-[11px] font-bold text-[#8C2818]">
-                      연간 환산
-                    </span>
-                  )}
-                  {offer.requiresStudent && (
-                    <span className="shrink-0 whitespace-nowrap rounded bg-[#EAF1F4] px-2 py-0.5 text-[11px] font-bold text-[#14536E]">
-                      대학생
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1.5 text-sm font-extrabold text-[#191715] break-keep">
-                  {offer.name}
-                </p>
-                <p className="mt-0.5 text-xs text-[#59534B] break-keep">
-                  포함:{' '}
-                  {offer.covers.map((cid, idx) => {
-                    const cb = catalog.brands.find((b) => b.id === cid);
-                    return (
-                      <span key={cid}>
-                        {idx > 0 ? ' + ' : ''}
-                        {cb ? (
-                          <a
-                            href={buildBrandPath(cb.id)}
-                            onClick={(e) =>
-                              handleNavClick(e, buildBrandPath(cb.id), onNavigate)
-                            }
-                            className="font-semibold text-[#191715] underline decoration-[#DCD5C9] underline-offset-2 hover:text-[#A9311D]"
-                          >
-                            {cb.name}
-                          </a>
-                        ) : (
-                          cid
-                        )}
-                      </span>
-                    );
-                  })}
-                  {offer.note ? ` · ${offer.note}` : ''}
-                </p>
-              </div>
-              <div className="shrink-0 text-left sm:text-right tabular-nums">
-                <p className="font-display text-lg font-bold text-[#146B4A]">
-                  월 {effectivePriceKrw.toLocaleString('ko-KR')}원
-                </p>
-                <div className="mt-1 flex items-center gap-2 text-xs text-[#59534B] sm:justify-end">
-                  <span>{offer.checkedAt}</span>
-                  <a
-                    href={offer.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-bold text-[#A9311D] hover:underline"
-                  >
-                    안내 ↗
-                  </a>
-                </div>
-              </div>
+        <figure className="mt-7 flex items-end justify-center gap-5 rounded-[28px] bg-[#F1E2C3] px-4 pt-7 pb-5 text-center sm:gap-16 sm:px-8">
+          {[
+            { label: brand.tierLabel, krw: directPriceKrw, peeledPct: 0 },
+            ...(savedKrw > 0
+              ? [{ label: offerNames(best), krw: bestKrw, peeledPct: 100 }]
+              : []),
+          ].map((potato) => (
+            <div key={potato.peeledPct} className="w-[46%] max-w-[300px]">
+              <MiniPotato
+                peeledPct={potato.peeledPct}
+                face={potato.peeledPct > 0}
+                className="mx-auto"
+                style={{
+                  width: `${Math.max(22, Math.sqrt(potato.krw / Math.max(1, directPriceKrw)) * 100)}%`,
+                }}
+              />
+              <p className="font-jua mt-2 text-[22px] whitespace-nowrap tabular-nums sm:text-[30px]">
+                {won(potato.krw)}
+              </p>
+              <p className="text-sm leading-snug break-keep sm:text-[15px]">{potato.label}</p>
             </div>
           ))}
+          <figcaption className="sr-only">
+            감자 크기는 금액에 비례해요. 왼쪽이 정가, 오른쪽이 가장 싼 공식 가격이에요.
+          </figcaption>
+        </figure>
+        {iosExtraKrw > 0 && (
+          <p className="mt-3 text-base break-keep">
+            아이폰 앱에서 결제하면 {won(iosExtraKrw)}을 더 내요. 공식 홈페이지에서 결제하세요.
+          </p>
+        )}
+
+        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-base">
+          <button type="button" onClick={() => onAddBrandAndGoHome(brand.id)} className="btn">
+            내 구독에 담고 계산하기
+          </button>
+          <a href={brand.officialUrl} target="_blank" rel="noreferrer" className="text-link">
+            공식 사이트
+          </a>
+          {brand.cancelUrl && (
+            <a href={brand.cancelUrl} target="_blank" rel="noreferrer" className="text-link">
+              해지 방법
+            </a>
+          )}
         </div>
+      </div>
+
+      <section className="section-rule text-base">
+        <h2 className="font-serif-kr text-2xl">통신사마다 다를까요?</h2>
+        {isSameForAll ? (
+          <p className="mt-3 max-w-[46em] leading-relaxed break-keep">
+            {CARRIERS.map((carrier) => CARRIER_LABELS[carrier]).join(', ')} 모두{' '}
+            <b>{won(bestKrw)}</b>으로 같아요 ({offerNames(best)}).
+            {bestLongTerm.optimalTotalKrw < bestKrw &&
+              ` 약정을 걸거나 1년치를 한 번에 내면 ${won(bestLongTerm.optimalTotalKrw)}까지 내려가요 (${offerNames(bestLongTerm)}).`}
+          </p>
+        ) : (
+          <ul className="mt-2 divide-y divide-[#E6D6B8]">
+            {byCarrier.map((row) => (
+              <li key={row.carrier} className="flex flex-wrap items-baseline gap-x-6 py-3">
+                <b className="w-16 shrink-0 font-semibold">{CARRIER_LABELS[row.carrier]}</b>
+                <span className="font-jua w-32 shrink-0 text-xl tabular-nums">
+                  {won(row.monthly.optimalTotalKrw)}
+                </span>
+                <span className="min-w-0 flex-1 basis-[16rem] break-keep">
+                  {offerNames(row.monthly)}
+                  {row.longTerm.optimalTotalKrw < row.monthly.optimalTotalKrw && (
+                    <span className="block text-[15px] text-[#6B4B2E]">
+                      약정, 1년치 결제, VIP 할인까지 쓰면 {won(row.longTerm.optimalTotalKrw)} (
+                      {offerNames(row.longTerm)})
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
-      {/* Model Mentions & Flexibility Axes */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5">
-          <h2 className="font-serif-kr text-lg font-bold text-[#191715]">
-            AI 모델별 언급 비율
-          </h2>
+      <section className="section-rule text-base">
+        <h2 className="font-serif-kr text-2xl">결제할 수 있는 공식 상품 {offers.length}개</h2>
+        <ul className="mt-2 divide-y divide-[#E6D6B8]">
+          {offers.map(({ offer, priceKrw }) => {
+            const tier = getLowerTierLabel(offer, brand);
+            const conditions = describeConditions(offer);
+            const together = offer.covers.filter((id) => id !== brand.id);
+            return (
+              <li
+                key={offer.id}
+                className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-4"
+              >
+                <div className="min-w-0 flex-1 basis-[18rem] break-keep">
+                  <p className="font-semibold">
+                    {offer.name}
+                    {(tier || offer.hasAds) && (
+                      <span className="ml-2 rounded-md bg-[#F1E2C3] px-2 py-0.5 text-sm font-medium whitespace-nowrap">
+                        {tier ?? '광고 있음'}
+                      </span>
+                    )}
+                  </p>
+                  {conditions && <p className="text-[15px] text-[#A9311D]">{conditions}만 가능</p>}
+                  {together.length > 0 && (
+                    <p className="text-[15px]">
+                      같이 들어 있는 구독:{' '}
+                      {together.map((id, index) => {
+                        const other = catalog.brands.find((b) => b.id === id);
+                        return (
+                          <span key={id}>
+                            {index > 0 && ', '}
+                            {other ? (
+                              <a
+                                href={buildBrandPath(id)}
+                                onClick={(e) => handleNavClick(e, buildBrandPath(id), onNavigate)}
+                                className="text-link"
+                              >
+                                {other.name}
+                              </a>
+                            ) : (
+                              id
+                            )}
+                          </span>
+                        );
+                      })}
+                    </p>
+                  )}
+                  {offer.note && <p className="text-[15px] text-[#6B4B2E]">{offer.note}</p>}
+                </div>
+                <p className="shrink-0 sm:text-right">
+                  <span className="font-jua text-xl tabular-nums">{won(priceKrw)}</span>{' '}
+                  <span className="text-sm text-[#6B4B2E] tabular-nums sm:block">
+                    {offer.checkedAt} 확인{' '}
+                    <a
+                      href={offer.sourceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`${offer.name} 공식 안내`}
+                      className="text-link ml-1"
+                    >
+                      공식 안내
+                    </a>
+                  </span>
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+        {mvnoGuide && (
+          <p className="mt-4 max-w-[46em] leading-relaxed break-keep">
+            <b className="font-semibold">{mvnoGuide.title}</b> {mvnoGuide.summary}{' '}
+            <a href={mvnoGuide.sourceUrl} target="_blank" rel="noreferrer" className="text-link">
+              알뜰폰 요금제 안내
+            </a>
+          </p>
+        )}
+      </section>
+
+      <section className="section-rule grid gap-x-14 gap-y-10 text-base lg:grid-cols-2">
+        <div>
+          <h2 className="font-serif-kr text-2xl">AI는 얼마나 추천할까요?</h2>
+          <p className="mt-2 break-keep">
+            {CATEGORY_META[brand.uiCategory].label} 분야{' '}
+            {describeRankMove(ranking?.rank, ranking?.previous_rank)}
+            {flexibilityScore &&
+              `, ${describeModelSupport(flexibilityScore.supportedModels, flexibilityScore.totalModels)}했어요`}
+            . 아래 막대는 AI마다 답변에 이 이름이 나온 비율이에요.
+          </p>
           {matrixRow ? (
-            <ul className="mt-3 space-y-2.5 text-xs tabular-nums">
+            <ul className="mt-3 space-y-2.5 text-[15px] tabular-nums">
               {matrixRow.cells.map((cell) => {
-                const pct =
-                  cell.trials > 0
-                    ? Math.round((cell.mentions / cell.trials) * 100)
-                    : 0;
+                const pct = cell.trials > 0 ? Math.round((cell.mentions / cell.trials) * 100) : 0;
                 return (
-                  <li key={cell.model_id} className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#191715]">
-                        {formatModelSurfaceLabel(cell.model_id)}
+                  <li key={cell.model_id}>
+                    <span className="flex justify-between gap-2">
+                      <b className="font-semibold">{formatModelSurfaceLabel(cell.model_id)}</b>
+                      <span>
+                        {cell.trials}번 중 {cell.mentions}번
                       </span>
-                      <span className="text-[#59534B]">
-                        {cell.mentions}/{cell.trials} ({pct}%)
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFECE7]">
-                      <div
-                        className="h-full rounded-full bg-[#146B4A]"
+                    </span>
+                    <span aria-hidden="true" className="mt-1 block h-3 rounded-full bg-[#F1E2C3]">
+                      <span
+                        className="block h-full rounded-full bg-[#8A5A33]"
                         style={{ width: `${pct}%` }}
                       />
-                    </div>
+                    </span>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p className="mt-3 text-xs text-[#59534B]">
-              이번 주 매트릭스에 집계된 모델별 언급 행이 없습니다.
-            </p>
+            <p className="mt-3">이번 주에는 AI별 결과가 없어요.</p>
           )}
+          <a
+            href={genrankEntityUrl(brand.genrankSlug)}
+            target="_blank"
+            rel="noreferrer"
+            className="text-link mt-4 inline-block"
+          >
+            GenRank에서 {brand.name} 원문 보기
+          </a>
         </div>
 
-        <div className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5">
-          <h2 className="font-serif-kr text-lg font-bold text-[#191715]">
-            유연성 점수 세부 ({flexibilityScore?.grade ?? '—'})
-          </h2>
-          {flexibilityScore ? (
-            <dl className="mt-3 space-y-2 text-xs tabular-nums">
-              {[
-                ['경유 개방성', flexibilityScore.routeOpenness, 25],
-                ['티어·해지 유연성', flexibilityScore.tierAndFlexibility, 20],
-                ['공식 공유·웹 결제', flexibilityScore.legalSharingAndWeb, 15],
-                ['AI 합의·순위 안정성', flexibilityScore.aiConsensusStability, 20],
-                ['AI 대비 실효 절감', flexibilityScore.aiVsValueGap, 20],
-              ].map(([label, score, max]) => (
-                <div
-                  key={String(label)}
-                  className="flex items-center justify-between rounded-lg border border-[#DCD5C9] bg-white px-3 py-2"
-                >
-                  <dt className="font-semibold text-[#191715]">{label}</dt>
-                  <dd className="font-bold text-[#146B4A]">
-                    {score} / {max}
+        {flexibilityScore && (
+          <div>
+            <h2 className="font-serif-kr text-2xl">
+              갈아타기 점수 {flexibilityScore.totalScore}점
+            </h2>
+            <p className="mt-2 break-keep">{FLEXIBILITY_NOTE}</p>
+            <dl className="mt-2 divide-y divide-[#E6D6B8] tabular-nums">
+              {getFlexibilityParts(flexibilityScore).map((part) => (
+                <div key={part.label} className="flex justify-between gap-4 py-2.5">
+                  <dt className="break-keep">{part.label}</dt>
+                  <dd className="shrink-0 font-semibold">
+                    {part.max}점 중 {part.value}점
                   </dd>
                 </div>
               ))}
             </dl>
-          ) : (
-            <p className="mt-3 text-xs text-[#59534B]">점수 정보 없음</p>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
-      {/* MVNO Guide, Co-mentions & Related Questions */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="space-y-4">
-          {mvnoGuide && (
-            <div className="rounded-2xl border border-[#A5D1BE] bg-[#E6F3ED] p-5 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-extrabold text-[#0E4D35]">
-                  {mvnoGuide.title}
-                </h2>
-                <a
-                  href={mvnoGuide.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="shrink-0 font-bold text-[#0E4D35] underline"
-                >
-                  안내 ↗
-                </a>
-              </div>
-              <p className="mt-2 leading-relaxed text-[#191715] break-keep">
-                {mvnoGuide.summary}
-              </p>
-            </div>
+      <section className="section-rule grid gap-x-14 gap-y-10 text-base lg:grid-cols-2">
+        <div>
+          <h2 className="font-serif-kr text-2xl">같이 추천되는 구독</h2>
+          {coMentions.length === 0 ? (
+            <p className="mt-2">이번 주에는 같이 나온 구독이 없어요.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-[#E6D6B8]">
+              {coMentions.map(({ other, otherBrand, answers }) => (
+                <li key={other.id} className="flex items-center justify-between gap-3">
+                  {otherBrand ? (
+                    <a
+                      href={buildBrandPath(otherBrand.id)}
+                      onClick={(e) => handleNavClick(e, buildBrandPath(otherBrand.id), onNavigate)}
+                      className="text-link tap-target inline-flex items-center"
+                    >
+                      {otherBrand.name}
+                    </a>
+                  ) : (
+                    <a
+                      href={genrankEntityUrl(other.slug)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-link tap-target inline-flex items-center"
+                    >
+                      {other.name} (GenRank)
+                    </a>
+                  )}
+                  <span className="shrink-0 text-[15px] tabular-nums">답변 {answers}개</span>
+                </li>
+              ))}
+            </ul>
           )}
-
-          <div className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5">
-            <h2 className="font-serif-kr text-lg font-bold text-[#191715]">
-              함께 언급된 대안 서비스
-            </h2>
-            {coMentions.length === 0 ? (
-              <p className="mt-2 text-xs text-[#59534B]">
-                연결된 동반언급 항목이 없습니다.
-              </p>
-            ) : (
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {coMentions.map((item) => (
-                  <li key={item.key}>
-                    {item.brandId ? (
-                      <a
-                        href={buildBrandPath(item.brandId)}
-                        onClick={(e) =>
-                          handleNavClick(e, buildBrandPath(item.brandId!), onNavigate)
-                        }
-                        className="tap-target inline-flex items-center gap-1 rounded-full border border-[#DCD5C9] bg-white px-3.5 py-2 text-xs font-bold text-[#191715] tabular-nums hover:border-[#A9311D] hover:text-[#A9311D]"
-                      >
-                        <span>{item.name}</span>
-                        <span className="text-[#59534B]">({item.answers}건)</span>
-                      </a>
-                    ) : item.slug ? (
-                      <a
-                        href={genrankEntityUrl(item.slug)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="tap-target inline-flex items-center gap-1 rounded-full border border-[#DCD5C9] bg-white px-3.5 py-2 text-xs font-semibold text-[#191715] tabular-nums hover:border-[#146B4A]"
-                      >
-                        <span>{item.name}</span>
-                        <span className="text-[#59534B]">({item.answers}건) ↗</span>
-                      </a>
-                    ) : (
-                      <span className="inline-flex min-h-[44px] items-center rounded-full border border-[#DCD5C9] bg-white px-3.5 py-2 text-xs text-[#59534B]">
-                        {item.name} ({item.answers}건)
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
         </div>
 
-        <div className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5">
-          <h2 className="font-serif-kr text-lg font-bold text-[#191715]">
-            관련 측정 질문
-          </h2>
-          <ul className="mt-3 divide-y divide-[#DCD5C9] rounded-xl border border-[#DCD5C9] bg-white">
-            {categoryQuestions.map((q) => (
-              <li
-                key={q.slug}
-                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
-              >
+        <div>
+          <h2 className="font-serif-kr text-2xl">GenRank가 AI에게 물은 질문</h2>
+          <ul className="mt-2 divide-y divide-[#E6D6B8]">
+            {questions.map((q) => (
+              <li key={q.slug} className="flex items-center justify-between gap-4">
                 <a
                   href={buildQuestionPath(q.slug)}
-                  onClick={(e) =>
-                    handleNavClick(e, buildQuestionPath(q.slug), onNavigate)
-                  }
-                  className="min-w-0 flex-1 font-bold text-[#191715] break-keep hover:text-[#A9311D] hover:underline"
+                  onClick={(e) => handleNavClick(e, buildQuestionPath(q.slug), onNavigate)}
+                  className="tap-target flex min-w-0 flex-1 items-center py-2 leading-snug break-keep hover:underline"
                 >
                   {q.text}
                 </a>
@@ -642,13 +449,21 @@ export function BrandDetailPage({
                   href={genrankQuestionUrl(q.slug)}
                   target="_blank"
                   rel="noreferrer"
-                  className="shrink-0 font-bold text-[#146B4A] hover:underline"
+                  aria-label={`${q.text} GenRank 원문`}
+                  className="text-link shrink-0 text-sm"
                 >
-                  GenRank ↗
+                  GenRank
                 </a>
               </li>
             ))}
           </ul>
+          <a
+            href={buildCategoryPath(brand.genrankCategoryKey)}
+            onClick={(e) => handleNavClick(e, buildCategoryPath(brand.genrankCategoryKey), onNavigate)}
+            className="text-link tap-target mt-2 inline-flex items-center"
+          >
+            {category?.nameKo ?? '이 분야'} 순위 모두 보기
+          </a>
         </div>
       </section>
     </div>

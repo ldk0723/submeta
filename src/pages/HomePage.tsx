@@ -1,13 +1,17 @@
-import type { MouseEvent } from 'react';
+import { useEffect, useState } from 'react';
+import { AiMissedFacts } from '../components/AiMissedFacts';
 import { AiPotatoScale } from '../components/AiPotatoScale';
 import { CrossDataDiscoveries } from '../components/CrossDataDiscoveries';
 import { DataStatusBanner, type FetchStatus } from '../components/DataStatusBanner';
+import { DiscountConditions } from '../components/DiscountConditions';
 import { EvidenceDisclosure } from '../components/EvidenceDisclosure';
 import { PotatoPeelBoard } from '../components/PotatoPeelBoard';
 import { ReceiptSidebar } from '../components/ReceiptSidebar';
 import { RotationTimelinePanel } from '../components/RotationTimelinePanel';
 import { RouteAndSwapPanel } from '../components/RouteAndSwapPanel';
 import { SubscriptionPicker } from '../components/SubscriptionPicker';
+import { describeRankMove } from '../components/Sprout';
+import { SwitchSteps } from '../components/SwitchSteps';
 import { WeeklySproutAlert } from '../components/WeeklySproutAlert';
 import type {
   AiModelProfile,
@@ -15,6 +19,8 @@ import type {
   WeeklyMover,
   WeeklyReceiptImpact,
 } from '../engine/aiTax';
+import { getRouteMentionEvidence } from '../engine/routeMentions';
+import { getDefaultBrandIds, resolvePresets } from '../engine/presets';
 import {
   computeLockedSavingsView,
   type RedPenDiagnosis,
@@ -23,6 +29,7 @@ import {
 import type { RotationPlan } from '../engine/rotation';
 import type { ParsedStatementResult } from '../engine/statementParser';
 import type {
+  AiPlanLevel,
   CatalogLedger,
   FlexibilityScore,
   OptimizeResult,
@@ -37,6 +44,7 @@ import {
   buildCategoryPath,
   buildQuestionPath,
 } from '../router';
+import { handleNavClick } from '../components/navClick';
 
 export interface HomePageProps {
   snapshot: SnapshotData;
@@ -50,7 +58,7 @@ export interface HomePageProps {
   aiModelProfiles: AiModelProfile[];
   activeModelId: string | null;
   onSelectModelPotato: (profile: AiModelProfile) => void;
-  onResetToConsensus: () => void;
+  onResetToDefault: () => void;
   movers: WeeklyMover[];
   weeklyImpact: WeeklyReceiptImpact;
   diagnosis: RedPenDiagnosis;
@@ -67,12 +75,11 @@ export interface HomePageProps {
   onToggleBrand: (brandId: string) => void;
   constraints: UserConstraints;
   onUpdateConstraints: (patch: Partial<UserConstraints>) => void;
+  onChangeAiPlan: (brandId: string, level: AiPlanLevel | null) => void;
   flexMap: Map<string, FlexibilityScore>;
-  activePresetId: string | null;
   onApplyPreset: (preset: PresetDef) => void;
   onApplyDefaultPreset: () => void;
   onFillAiRank1: () => void;
-  onReset: () => void;
   pickerFilter: 'all' | UiCategory;
   onPickerFilterChange: (next: 'all' | UiCategory) => void;
   result: OptimizeResult;
@@ -89,30 +96,17 @@ export interface HomePageProps {
   onNavigate?: (href: string) => void;
 }
 
-function handleNavClick(
-  event: MouseEvent<HTMLAnchorElement>,
-  href: string,
-  onNavigate?: (href: string) => void,
-) {
-  if (
-    !onNavigate ||
-    event.defaultPrevented ||
-    event.button !== 0 ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  ) {
-    return;
-  }
-  event.preventDefault();
-  onNavigate(href);
-}
-
 const TOOL_LINKS = [
-  { href: '/tools/budget', title: '월 예산 맞춤 설계', desc: '예산 내 공식 조합 탐색' },
-  { href: '/tools/benefits', title: '숨은 혜택 찾기', desc: '통신사·멤버십 중복 대조' },
-  { href: '/tools/split', title: '공식 공동·분담 정산', desc: '가구·추가회원 정산' },
+  { href: '/tools/budget', title: '예산 맞추기', desc: '한 달 예산 안에서 고를 수 있는 구독' },
+  { href: '/tools/benefits', title: '숨은 혜택 찾기', desc: '내 통신사와 멤버십으로 싸지는 구독' },
+  { href: '/tools/split', title: '나눠 내기', desc: '가족과 함께 쓸 때 한 사람 몫' },
+] as const;
+
+const JUMP_LINKS = [
+  { href: '#potato-board', label: '감자 깎기' },
+  { href: '#diagnostic-workspace', label: '감자밭' },
+  { href: '#receipt-panel', label: '감자 영수증' },
+  { href: '#evidence-section', label: '자세한 근거' },
 ] as const;
 
 const FEATURED_BRAND_IDS = [
@@ -138,7 +132,7 @@ export function HomePage({
   aiModelProfiles,
   activeModelId,
   onSelectModelPotato,
-  onResetToConsensus,
+  onResetToDefault,
   movers,
   weeklyImpact,
   diagnosis,
@@ -155,12 +149,11 @@ export function HomePage({
   onToggleBrand,
   constraints,
   onUpdateConstraints,
+  onChangeAiPlan,
   flexMap,
-  activePresetId,
   onApplyPreset,
   onApplyDefaultPreset,
   onFillAiRank1,
-  onReset,
   pickerFilter,
   onPickerFilterChange,
   result,
@@ -176,9 +169,32 @@ export function HomePage({
   actionMessage,
   onNavigate,
 }: HomePageProps) {
+  // 감자나 감자밭이 보이는 동안은 하단 요약 막대를 숨겨 금액이 두 번 나오지 않게 한다.
+  const [hasOwnTotal, setHasOwnTotal] = useState(true);
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') {
+      setHasOwnTotal(false);
+      return;
+    }
+    const onScreen = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) onScreen.add(entry.target);
+        else onScreen.delete(entry.target);
+      }
+      setHasOwnTotal(onScreen.size > 0);
+    });
+    document
+      .querySelectorAll('.peel-hero, .potato-field')
+      .forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
+
+  const isExample =
+    !lastParseResult &&
+    selectedBrandIds.join(',') === getDefaultBrandIds(snapshot, catalog).join(',');
   const bannerSource = editionSource === 'fallback' ? 'snapshot' : editionSource;
   const categoryList = Object.values(snapshot.categories);
-  const sampleQuestion = crossDiscoveries.citationBlindSpot.sampleQuestionSlug;
   const activeModelLabel =
     activeModelId && activeModelId !== 'consensus'
       ? aiModelProfiles.find((p) => p.id === activeModelId)?.label ?? null
@@ -194,18 +210,30 @@ export function HomePage({
     .flatMap((cat) => cat.questions.slice(0, 1))
     .slice(0, 4);
 
-  const featuredBrands = FEATURED_BRAND_IDS.map((id) =>
-    catalog.brands.find((b) => b.id === id),
-  ).filter((b): b is NonNullable<typeof b> => Boolean(b));
+  const directory = [
+    {
+      href: '/categories',
+      label: '분야별 AI 추천 순위',
+      links: categoryList.map((cat) => ({ href: buildCategoryPath(cat.key), label: cat.nameKo })),
+    },
+    {
+      href: '/brands',
+      label: `구독 ${catalog.brands.length}개 요금 모두 보기`,
+      links: catalog.brands
+        .filter((brand) => FEATURED_BRAND_IDS.some((id) => id === brand.id))
+        .map((brand) => ({ href: buildBrandPath(brand.id), label: brand.name })),
+    },
+    {
+      href: '/questions',
+      label: `질문 ${snapshot.totalQuestions}개 모두 보기`,
+      links: sampleQuestions.map((q) => ({ href: buildQuestionPath(q.slug), label: q.text })),
+    },
+  ];
 
-  const missedOfficialPct = Math.max(
-    0,
-    100 - snapshot.globalAudit.officialRouteRatePct,
-  );
   const topMoversSummary = movers
     .slice(0, 2)
-    .map((m) => `${m.brandName} ${m.delta > 0 ? `↑${m.delta}` : `↓${Math.abs(m.delta)}`}`)
-    .join(' · ');
+    .map((m) => `${m.brandName} ${describeRankMove(m.rank, m.previousRank)}`)
+    .join(', ');
   const topCliffPct = Math.max(
     0,
     ...crossDiscoveries.coMentionBundleCliffs.map((c) => c.savingsPct),
@@ -215,19 +243,25 @@ export function HomePage({
     ...crossDiscoveries.rankPriceInversions.map((i) => i.ratio),
   );
 
+  // 오류나 지연은 맨 위에서 알리고, 평소에는 감자가 먼저 보이게 아래로 내린다.
+  const isStatusUrgent = ['slow', 'error', 'fallback', 'empty'].includes(fetchStatus);
+  const statusBanner = (
+    <DataStatusBanner
+      status={fetchStatus}
+      errorMessage={fetchError}
+      weekStart={snapshot.weekStart}
+      methodologyVersion={snapshot.methodologyVersion}
+      editionSource={bannerSource}
+      onRetry={onRetry}
+      movers={movers}
+      weeklyImpact={weeklyImpact}
+      onNavigate={onNavigate}
+    />
+  );
+
   return (
     <div className="space-y-4 pb-24 lg:space-y-6 lg:pb-0">
-      <DataStatusBanner
-        status={fetchStatus}
-        errorMessage={fetchError}
-        weekStart={snapshot.weekStart}
-        methodologyVersion={snapshot.methodologyVersion}
-        editionSource={bannerSource}
-        onRetry={onRetry}
-        movers={movers}
-        weeklyImpact={weeklyImpact}
-        onNavigate={onNavigate}
-      />
+      {isStatusUrgent && statusBanner}
 
       <PotatoPeelBoard
         weekStart={snapshot.weekStart}
@@ -242,91 +276,94 @@ export function HomePage({
         onUndoSwap={onUndoSwap}
         canUndoSwap={Boolean(onUndoSwap)}
         detectedIosBrandIds={detectedIosBrandIds}
-        onToggleIosBrand={onToggleIosBrand}
         activeModelLabel={activeModelLabel}
-        onResetToConsensus={onResetToConsensus}
+        onResetToDefault={onResetToDefault}
+        isExample={isExample}
+        answerStats={{
+          total: snapshot.globalAudit.totalAuditedResponses,
+          missed:
+            snapshot.globalAudit.totalAuditedResponses -
+            snapshot.globalAudit.officialRouteMentions,
+        }}
       />
+
+      {!isStatusUrgent && statusBanner}
 
       {/* Hydration-safe mobile sticky jump tabs */}
       <nav
         aria-label="모바일 빠른 이동"
         className="mobile-tab-bar flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar py-2 lg:hidden"
       >
-        <a
-          href="#potato-board"
-          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#4A2C17] bg-[#4A2C17] px-3.5 text-[13px] font-bold text-[#FFFDF7]"
-        >
-          계산·도마
-        </a>
-        <a
-          href="#diagnostic-workspace"
-          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#1E150F]"
-        >
-          구독·조건
-        </a>
-        <a
-          href="#receipt-panel"
-          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#1E150F]"
-        >
-          절약 영수증
-        </a>
-        <a
-          href="#evidence-section"
-          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#1E150F]"
-        >
-          상세 근거
-        </a>
+        {JUMP_LINKS.map((link) => (
+          <a key={link.href} href={link.href} className="chip">
+            {link.label}
+          </a>
+        ))}
       </nav>
 
-      {/* Core Flow First: 구독 선택 → 조건 설정 → 절약 결과·영수증 */}
+      <AiMissedFacts snapshot={snapshot}>
+        <div className="border-t border-[#CDB48F]">
+        <EvidenceDisclosure
+          title="AI마다 추천한 조합, 그대로 결제하면 얼마일까"
+          summaryLine={`AI ${Math.max(0, aiModelProfiles.length - 1)}개가 꼽은 1위 구독으로 비교했어요`}
+        >
+          <AiPotatoScale
+            profiles={aiModelProfiles}
+            globalAudit={snapshot.globalAudit}
+            activeModelId={activeModelId}
+            onSelectModelPotato={onSelectModelPotato}
+            onNavigate={onNavigate}
+          />
+        </EvidenceDisclosure>
+        </div>
+      </AiMissedFacts>
+
+      {/* 감자밭에서 구독 고르기 → 할인 조건 → 영수증 → 결제 경로 */}
       <div
         id="diagnostic-workspace"
-        className="scroll-mt-20 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-start lg:gap-7"
+        className="scroll-mt-32 grid grid-cols-1 gap-6 lg:scroll-mt-20 lg:grid-cols-[minmax(0,1fr)_390px] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-7"
       >
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 lg:col-span-2">
           <SubscriptionPicker
             selectedBrandIds={selectedBrandIds}
             onToggleBrand={onToggleBrand}
-            constraints={constraints}
-            onUpdateConstraints={onUpdateConstraints}
             flexMap={flexMap}
-            activePresetId={activePresetId}
+            totalKrw={diagnosis.originalPaidTotalKrw}
+            weekStart={snapshot.weekStart}
+            methodologyVersion={snapshot.methodologyVersion}
             onApplyPreset={onApplyPreset}
-            onReset={onReset}
             filter={pickerFilter}
             onFilterChange={onPickerFilterChange}
             brands={catalog.brands}
-            presets={catalog.presets}
-            onNavigate={onNavigate}
-          />
-
-          <RouteAndSwapPanel
-            mode="both"
-            weekStart={snapshot.weekStart}
-            result={result}
-            swaps={swaps}
-            onApplySwap={onApplySwap}
-            swapAppliedBanner={swapAppliedBanner}
-            onUndoSwap={onUndoSwap}
-            onFillAiRank1={onFillAiRank1}
+            aiPlans={constraints.aiPlans}
+            onChangeAiPlan={onChangeAiPlan}
+            fxRate={fxRate}
+            presets={resolvePresets(snapshot, catalog)}
+            naverClub={Boolean(constraints.naverClub)}
+            onToggleNaverClub={(on) => onUpdateConstraints({ naverClub: on })}
+            peeledTotalKrw={diagnosis.optimalTotalKrw}
             onNavigate={onNavigate}
           />
         </div>
 
+        <div className="min-w-0">
+          <DiscountConditions
+            constraints={constraints}
+            onUpdateConstraints={onUpdateConstraints}
+          />
+        </div>
+
         <aside
-          aria-label="알감자 영수증 사이드바"
-          className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100svh-5.5rem)] lg:overflow-y-auto lg:pr-1"
+          aria-label="감자 영수증"
+          className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-2"
         >
           <ReceiptSidebar
-            layout="sidebar"
             result={result}
             constraints={constraints}
             weekStart={snapshot.weekStart}
             methodologyVersion={snapshot.methodologyVersion}
             catalogCheckedAt={catalog.catalogCheckedAt}
             fxRate={fxRate}
-            checkedSteps={checkedSteps}
-            onToggleStep={onToggleStep}
             onSaveCombo={onSaveCombo}
             onCopyLink={onCopyLink}
             actionMessage={actionMessage}
@@ -335,68 +372,65 @@ export function HomePage({
             onNavigate={onNavigate}
             diagnosis={diagnosis}
             preSwapBaseline={preSwapBaseline}
-            detectedIosBrandIds={detectedIosBrandIds}
-            onToggleIosBrand={onToggleIosBrand}
+            routeEvidence={getRouteMentionEvidence(diagnosis.lineItems, result, snapshot)}
           />
         </aside>
+
+        <div className="min-w-0 space-y-7">
+          <RouteAndSwapPanel
+            weekStart={snapshot.weekStart}
+            result={result}
+            swaps={swaps}
+            onApplySwap={onApplySwap}
+            swapAppliedBanner={swapAppliedBanner}
+            onUndoSwap={onUndoSwap}
+            onNavigate={onNavigate}
+          />
+          <SwitchSteps
+            result={result}
+            checkedSteps={checkedSteps}
+            onToggleStep={onToggleStep}
+            detectedIosBrandIds={detectedIosBrandIds}
+            onToggleIosBrand={onToggleIosBrand}
+            onNavigate={onNavigate}
+          />
+        </div>
       </div>
 
       {/* Folded Evidence & Analysis Disclosures (Zero data deleted, 100% SSR HTML intact) */}
       <section
         id="evidence-section"
-        aria-label="상세 근거 및 추가 분석"
-        className="scroll-mt-20 space-y-3"
+        aria-label="더 아끼는 방법과 자세한 근거"
+        className="scroll-mt-20 pt-6"
       >
-        <h2 className="font-serif-kr px-0.5 text-lg font-extrabold tracking-tight text-[#1E150F] sm:text-xl">
-          자세한 근거와 추가 분석
+        <h2 className="font-serif-kr border-b border-[#CDB48F] pb-4 text-[26px] leading-tight sm:text-[32px]">
+          더 아끼는 방법과 자세한 근거
         </h2>
 
         <EvidenceDisclosure
-          eyebrow="ROTATION"
-          title="3개월 구독 로테이션 (.ics)"
-          summaryLine={`${rotationPlan.simultaneous3MonthKrw.toLocaleString('ko-KR')}원 → ${rotationPlan.rotation3MonthKrw.toLocaleString('ko-KR')}원`}
-          badgeText={
+          title="3개월 동안 번갈아 쓰기"
+          summaryLine={
+            rotationPlan.extra3MonthSavingsKrw > 0
+              ? '같은 분야 구독을 한 달씩 돌아가며 켜요'
+              : '지금 조합은 번갈아 쓰는 것보다 다 같이 쓰는 편이 싸요'
+          }
+          cutText={
             rotationPlan.extra3MonthSavingsKrw > 0
               ? `-${rotationPlan.extra3MonthSavingsKrw.toLocaleString('ko-KR')}원`
-              : '유지'
+              : undefined
           }
-          badgeTone={rotationPlan.extra3MonthSavingsKrw > 0 ? 'green' : 'neutral'}
         >
           <RotationTimelinePanel
             plan={rotationPlan}
             billingDay={billingDay}
             onBillingDayChange={onBillingDayChange}
-            weekStart={snapshot.weekStart}
-            methodologyVersion={snapshot.methodologyVersion}
             onFillAiRank1={onFillAiRank1}
           />
         </EvidenceDisclosure>
 
         <EvidenceDisclosure
-          eyebrow="AUDIT"
-          title="AI 6모델 감자 무게 비교"
-          summaryLine={`${snapshot.globalAudit.totalAuditedResponses}건 응답 감사`}
-          badgeText={`결합 누락 ${missedOfficialPct}%`}
-          badgeTone="red"
-        >
-          <AiPotatoScale
-            profiles={aiModelProfiles}
-            globalAudit={snapshot.globalAudit}
-            sampleQuestionSlug={sampleQuestion}
-            weekStart={snapshot.weekStart}
-            methodologyVersion={snapshot.methodologyVersion}
-            activeModelId={activeModelId}
-            onSelectModelPotato={onSelectModelPotato}
-            onNavigate={onNavigate}
-          />
-        </EvidenceDisclosure>
-
-        <EvidenceDisclosure
-          eyebrow="WEEKLY"
-          title="주간 순위 변동 · 알림"
-          summaryLine={topMoversSummary || `측정 주 ${snapshot.weekStart}`}
-          badgeText={`변동 ${movers.length}건`}
-          badgeTone="neutral"
+          title="이번 주에 싹이 자라고 시든 구독"
+          summaryLine={topMoversSummary || '이번 주에는 순위가 바뀐 구독이 없어요'}
         >
           <WeeklySproutAlert
             movers={movers}
@@ -412,16 +446,12 @@ export function HomePage({
 
         <div id="cross-discoveries" data-proof="true" className="scroll-mt-20">
           <EvidenceDisclosure
-            eyebrow="FINDINGS"
-            title="교차 데이터 3대 발견"
-            summaryLine={`결합 절벽 · 실체감가 최대 ${topRatio}배 역전`}
-            badgeText={`최대 -${topCliffPct}%`}
-            badgeTone="green"
+            title="AI 순위와 실제 요금을 맞대 보니"
+            summaryLine={`비슷한 순위인데 내는 돈은 최대 ${topRatio}배 차이 나요`}
+            cutText={topCliffPct > 0 ? `최대 -${topCliffPct}%` : undefined}
           >
             <CrossDataDiscoveries
               discoveries={crossDiscoveries}
-              weekStart={snapshot.weekStart}
-              methodologyVersion={snapshot.methodologyVersion}
               onApplyPair={onApplyPair}
               onNavigate={onNavigate}
             />
@@ -430,100 +460,52 @@ export function HomePage({
 
         <EvidenceDisclosure
           titleId="directory-index-heading"
-          eyebrow="INDEX"
-          title="분야·브랜드·질문 색인"
-          summaryLine={`분야 ${categoryList.length} · 브랜드 ${catalog.brands.length} · 질문 ${snapshot.totalQuestions}`}
+          title="분야, 구독, 질문 모아 보기"
+          summaryLine={`분야 ${categoryList.length}개, 구독 ${catalog.brands.length}개, GenRank 질문 ${snapshot.totalQuestions}개`}
         >
-          <div className="space-y-4 text-[#1E150F]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DAC6] pb-3">
-              <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap text-[13px] font-bold">
-                <a
-                  href="/categories"
-                  onClick={(e) => handleNavClick(e, '/categories', onNavigate)}
-                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap text-[#1A5E36] hover:underline"
-                >
-                  분야 {categoryList.length}개 →
-                </a>
-                <a
-                  href="/brands"
-                  onClick={(e) => handleNavClick(e, '/brands', onNavigate)}
-                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap text-[#1A5E36] hover:underline"
-                >
-                  브랜드 {catalog.brands.length}종 →
-                </a>
-                <a
-                  href="/questions"
-                  onClick={(e) => handleNavClick(e, '/questions', onNavigate)}
-                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap text-[#1A5E36] hover:underline"
-                >
-                  질문·근거 {snapshot.totalQuestions}개 →
-                </a>
+          <div className="grid gap-x-10 gap-y-6 text-base sm:grid-cols-2 lg:grid-cols-4">
+            {directory.map((group) => (
+              <div key={group.href}>
+                <h4 className="font-semibold">
+                  <a
+                    href={group.href}
+                    onClick={(e) => handleNavClick(e, group.href, onNavigate)}
+                    className="text-link tap-target inline-flex items-center"
+                  >
+                    {group.label}
+                  </a>
+                </h4>
+                <ul>
+                  {group.links.map((link) => (
+                    <li key={link.href}>
+                      <a
+                        href={link.href}
+                        onClick={(e) => handleNavClick(e, link.href, onNavigate)}
+                        className="tap-target flex items-center leading-snug break-keep hover:underline hover:underline-offset-4"
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
-
-            <div className="flex min-w-0 max-w-full flex-nowrap gap-2 overflow-x-auto no-scrollbar sm:flex-wrap">
-              {categoryList.map((cat) => {
-                const href = buildCategoryPath(cat.key);
-                return (
-                  <a
-                    key={cat.key}
-                    href={href}
-                    onClick={(e) => handleNavClick(e, href, onNavigate)}
-                    className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#D8CCB6] bg-[#F6F1E3] px-3.5 text-[13px] font-bold text-[#1E150F] hover:border-[#7A4B2A]"
-                  >
-                    {cat.nameKo}
-                  </a>
-                );
-              })}
-              {featuredBrands.map((brand) => {
-                const href = buildBrandPath(brand.id);
-                return (
-                  <a
-                    key={brand.id}
-                    href={href}
-                    onClick={(e) => handleNavClick(e, href, onNavigate)}
-                    className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 text-[13px] font-semibold text-[#1E150F] hover:border-[#7A4B2A]"
-                  >
-                    {brand.name}
-                  </a>
-                );
-              })}
-            </div>
-
-            {sampleQuestions.length > 0 && (
-              <div className="flex flex-wrap gap-2 text-[13px]">
-                {sampleQuestions.map((q) => (
-                  <a
-                    key={q.slug}
-                    href={buildQuestionPath(q.slug)}
-                    onClick={(e) => handleNavClick(e, buildQuestionPath(q.slug), onNavigate)}
-                    className="tap-target inline-flex items-center rounded-lg border border-[#D8CCB6] bg-[#F6F1E3]/60 px-3 py-2 font-semibold text-[#5E5348] hover:border-[#7A4B2A] hover:text-[#1E150F]"
-                  >
-                    Q. {q.text}
-                  </a>
-                ))}
-              </div>
-            )}
-
-            <div className="flex flex-wrap gap-2 border-t border-[#E5DAC6] pt-3">
-              {TOOL_LINKS.map((tool) => (
-                <a
-                  key={tool.href}
-                  href={tool.href}
-                  onClick={(e) => handleNavClick(e, tool.href, onNavigate)}
-                  className="tap-target peel-press inline-flex min-w-[180px] flex-1 items-center justify-between gap-2 rounded-xl border border-[#D8CCB6] bg-[#FFFDF7] px-4 py-3 text-[13px] hover:border-[#7A4B2A]"
-                >
-                  <span>
-                    <strong className="block font-bold text-[#1E150F]">
+            ))}
+            <div>
+              <h4 className="tap-target flex items-center font-semibold">계산 도구</h4>
+              <ul>
+                {TOOL_LINKS.map((tool) => (
+                  <li key={tool.href}>
+                    <a
+                      href={tool.href}
+                      onClick={(e) => handleNavClick(e, tool.href, onNavigate)}
+                      className="tap-target block py-2 leading-snug break-keep hover:underline hover:underline-offset-4"
+                    >
                       {tool.title}
-                    </strong>
-                    <span className="text-[13px] text-[#5E5348]">{tool.desc}</span>
-                  </span>
-                  <span aria-hidden="true" className="font-bold text-[#7A4B2A]">
-                    →
-                  </span>
-                </a>
-              ))}
+                      <span className="block text-sm text-[#6B4B2E]">{tool.desc}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </EvidenceDisclosure>
@@ -532,22 +514,22 @@ export function HomePage({
       {/* Mobile Sticky Bottom Summary Bar */}
       <div
         role="region"
-        aria-label="모바일 알감자 절약 요약"
-        className="mobile-sticky-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#D8CCB6] bg-[#FFFDF7] px-4 pt-2.5 shadow-[0_-6px_20px_-10px_rgba(31,26,22,0.18)] lg:hidden"
+        aria-label="지금 금액"
+        className={`mobile-sticky-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#E6D6B8] bg-[#FFFDF7] px-4 pt-2.5 shadow-[0_-6px_20px_-10px_rgba(31,26,22,0.18)] lg:hidden ${hasOwnTotal ? 'invisible' : ''}`}
       >
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1 tabular-nums">
-            <p className="truncate whitespace-nowrap text-xs font-bold text-[#5E5348]">
+            <p className="truncate whitespace-nowrap text-[13px] font-bold text-[#6B4B2E]">
               {savingsView.hasSwapBaseline
-                ? `최초 ${savingsView.anchorOriginalKrw.toLocaleString('ko-KR')}원 기준`
+                ? `처음 금액 ${savingsView.anchorOriginalKrw.toLocaleString('ko-KR')}원`
                 : diagnosis.persona.title}
             </p>
             <div className="flex flex-nowrap items-baseline gap-x-2 whitespace-nowrap">
-              <span className="font-display shrink-0 whitespace-nowrap text-lg font-bold text-[#1A5E36]">
+              <span className="font-display shrink-0 whitespace-nowrap text-lg font-bold text-[#3A2415]">
                 월 {savingsView.currentOptimalKrw.toLocaleString('ko-KR')}원
               </span>
               {savingsView.totalSavingsVsAnchorKrw > 0 && (
-                <span className="shrink-0 whitespace-nowrap text-[13px] font-extrabold text-[#1A5E36]">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#C9F24B] px-2.5 py-0.5 text-[#3A2415] text-[13px] font-bold">
                   -{savingsView.totalSavingsVsAnchorKrw.toLocaleString('ko-KR')}원
                 </span>
               )}
@@ -555,9 +537,9 @@ export function HomePage({
           </div>
           <a
             href="#receipt-panel"
-            className="tap-target peel-press inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#1A5E36] px-4 text-[13px] font-bold text-[#FFFDF7] hover:bg-[#144B2B]"
+            className="tap-target peel-press inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#3A2415] px-4 text-[13px] font-bold text-[#FFFDF7] hover:bg-[#573620]"
           >
-            영수증 보기 ↑
+            영수증 보기
           </a>
         </div>
       </div>

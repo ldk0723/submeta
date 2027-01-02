@@ -1,8 +1,10 @@
 import { DEFAULT_CATALOG, DEFAULT_FX_RATE } from './catalog';
 import { buildCatalogIndex } from './catalogSchema';
 import { getBrandDirectPriceKrw, optimizeBundle } from './optimizer';
+import { describeOfferLowerTiers, getLowerTierLabel } from './savingsSplit';
 import { findSwapSuggestions } from './swap';
 import type {
+  BrandDef,
   CatalogLedger,
   GenRankCategoryKey,
   OptimizeResult,
@@ -12,7 +14,7 @@ import type {
   UserConstraints,
 } from './types';
 
-const GENRANK_BASE_URL = 'https://www.genrank.com/ko-kr';
+export const GENRANK_BASE_URL = 'https://www.genrank.com/ko-kr';
 
 const ALL_UI_CATEGORIES: UiCategory[] = [
   'ott',
@@ -376,7 +378,7 @@ export function computeAiModelProfiles(
 
   const activeSurfaceCount = surfaceProfiles.length;
   const consensusLabel =
-    activeSurfaceCount > 0 ? `${activeSurfaceCount}모델 통합 1위` : '통합 1위';
+    activeSurfaceCount > 0 ? `AI ${activeSurfaceCount}개 종합 1위` : 'AI 종합 1위';
 
   const consensusProfile = buildProfile(
     {
@@ -555,6 +557,8 @@ export interface CoMentionBundleCliff {
   savingsKrw: number;
   savingsPct: number;
   annualSavingsKrw: number;
+  /** 낮은 요금제로 바꿔야 나오는 금액이면 그 요금제들. 예: "넷플릭스 광고형" */
+  lowerTiers: string;
 }
 
 export interface RankPriceInversionItem {
@@ -600,7 +604,6 @@ export interface WeeklyReceiptImpact {
     rank: number;
     delta: number;
     relation: 'selected' | 'swap-alt';
-    priceDeltaNote: string;
   }>;
   expiringOffers: Array<{
     offerId: string;
@@ -608,7 +611,6 @@ export interface WeeklyReceiptImpact {
     expiresAt: string;
     daysLeft: number;
   }>;
-  headline: string;
 }
 
 function parseIsoUtc(dateStr: string): number {
@@ -677,6 +679,10 @@ export function extractCrossDataDiscoveries(
         savingsKrw: pairOpt.savingsVsDirectKrw,
         savingsPct,
         annualSavingsKrw: pairOpt.savingsVsDirectKrw * 12,
+        lowerTiers: describeOfferLowerTiers(
+          pairOpt.chosenOffers.map(({ offer }) => offer),
+          [brandA, brandB],
+        ),
       });
     }
   }
@@ -707,15 +713,21 @@ export function extractCrossDataDiscoveries(
         const hasIosMarkup =
           brand.iosPriceKrw !== undefined && brand.iosPriceKrw > directKrw;
         const highKrw = hasIosMarkup ? brand.iosPriceKrw! : directKrw;
-        const lowKrw = optimizeBundle([brand.id], baseline, catalog, snapshot)
-          .optimalTotalKrw;
+        const cheapest = optimizeBundle([brand.id], baseline, catalog, snapshot);
+        const lowKrw = cheapest.optimalTotalKrw;
+        const lowerTier = cheapest.chosenOffers
+          .map(({ offer }) => getLowerTierLabel(offer, brand))
+          .find(Boolean);
         return {
           brand,
           rank,
           highKrw,
-          highLabel: hasIosMarkup ? '앱 결제' : '웹 직구독',
+          highLabel: hasIosMarkup ? '앱스토어 결제' : '공식 홈페이지',
           lowKrw,
-          lowLabel: lowKrw < directKrw ? '공식 결합' : '웹 직구독',
+          lowLabel:
+            lowKrw < directKrw
+              ? `공식 할인${lowerTier ? `(${lowerTier})` : ''}`
+              : '공식 홈페이지',
         };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);
@@ -730,8 +742,8 @@ export function extractCrossDataDiscoveries(
             id: `${uiCat}-${a.brand.id}-${b.brand.id}`,
             label:
               a.brand.id === b.brand.id
-                ? `${a.brand.name} 결제 경로 격차`
-                : `${a.brand.name} vs ${b.brand.name}`,
+                ? `${a.brand.name} 결제하는 곳 비교`
+                : `${a.brand.name}, ${b.brand.name} 비교`,
             categoryKey: a.brand.genrankCategoryKey,
             brandAId: a.brand.id,
             brandAName: a.brand.name,
@@ -805,13 +817,8 @@ export function computeWeeklyReceiptImpact(
         rank: mover.rank,
         delta: mover.delta,
         relation: 'selected',
-        priceDeltaNote:
-          mover.delta > 0
-            ? `선택 중 · #${mover.previousRank}→#${mover.rank}`
-            : `선택 중 · #${mover.previousRank}→#${mover.rank}`,
       });
     } else if (swapTargetMap.has(mover.brandId)) {
-      const save = swapTargetMap.get(mover.brandId) ?? 0;
       affectedMovers.push({
         brandId: mover.brandId,
         brandName: mover.brandName,
@@ -819,7 +826,6 @@ export function computeWeeklyReceiptImpact(
         rank: mover.rank,
         delta: mover.delta,
         relation: 'swap-alt',
-        priceDeltaNote: `교체 시 월 -${save.toLocaleString('ko-KR')}원`,
       });
     }
   }
@@ -837,6 +843,7 @@ export function computeWeeklyReceiptImpact(
     if (offer.requiresContract && !constraints.allowContract) continue;
     if (offer.requiresAnnual && !constraints.allowAnnual) continue;
     if (offer.requiresStudent && !constraints.isStudent) continue;
+    if (offer.requiresNaverClub && !constraints.naverClub) continue;
 
     const daysLeft = Math.floor((parseIsoUtc(offer.expiresAt) - refMs) / 86400000);
     if (daysLeft < 0 || daysLeft > 14) continue;
@@ -849,21 +856,8 @@ export function computeWeeklyReceiptImpact(
   }
   expiringOffers.sort((a, b) => a.daysLeft - b.daysLeft);
 
-  let headline = '이번 주 내 조합과 직접 관련된 만료 특가는 없습니다.';
-  if (expiringOffers.length > 0) {
-    const first = expiringOffers[0];
-    headline = `만료 임박 D-${first.daysLeft}: ${first.name} (${first.expiresAt} 종료)`;
-  } else if (affectedMovers.length > 0) {
-    const summary = affectedMovers
-      .slice(0, 3)
-      .map((m) => `${m.brandName} ${m.delta > 0 ? `↑${m.delta}` : `↓${Math.abs(m.delta)}`}`)
-      .join(' · ');
-    headline = `내 조합 관련 주간 변동: ${summary}`;
-  }
-
   return {
     affectedMovers,
     expiringOffers,
-    headline,
   };
 }

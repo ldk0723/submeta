@@ -1,5 +1,6 @@
 import { DEFAULT_CATALOG, DEFAULT_FX_RATE } from './catalog';
 import { getBrandDirectPriceKrw, resolveOfferPrice } from './optimizer';
+import { getLowerTierLabel } from './savingsSplit';
 import type {
   AdvisoryCardDef,
   CatalogLedger,
@@ -16,7 +17,14 @@ export interface HiddenBenefitOpportunity {
   directPriceKrw: number;
   effectivePriceKrw: number;
   monthlySavingsKrw: number;
-  reasonTag: '보유 멤버십 혜택' | '통신사·VIP 전용' | '대학생 공식 할인' | '공식 결합 특가';
+  reasonTag:
+    | '쓰던 멤버십 혜택'
+    | '통신사 고객 할인'
+    | '대학생 할인'
+    | '제휴·결합 할인'
+    | '요금제 낮추기';
+  /** 정가보다 낮은 요금제로 바꿔야 나오는 금액이면 그 요금제 이름 */
+  lowerTierLabel: string | null;
 }
 
 export interface HiddenBenefitsResult {
@@ -58,6 +66,7 @@ export function findHiddenBenefits(args: {
     if (offer.requiresContract && !args.constraints.allowContract) continue;
     if (offer.requiresAnnual && !args.constraints.allowAnnual) continue;
     if (offer.requiresStudent && !args.constraints.isStudent) continue;
+    if (offer.requiresNaverClub && !args.constraints.naverClub) continue;
     if (offer.carriers && !offer.carriers.includes(args.constraints.carrier)) {
       continue;
     }
@@ -109,13 +118,17 @@ export function findHiddenBenefits(args: {
       const monthlySavingsKrw = directPriceKrw - priceKrw;
       if (monthlySavingsKrw <= 0) continue;
 
+      // 공식 웹의 싼 요금제는 할인이 아니라 요금제를 낮추는 것이라 따로 부른다.
+      const lowerTierLabel = getLowerTierLabel(offer, brand);
       const reasonTag: HiddenBenefitOpportunity['reasonTag'] = isOwnedPerk
-        ? '보유 멤버십 혜택'
+        ? '쓰던 멤버십 혜택'
         : isStudentPerk
-          ? '대학생 공식 할인'
+          ? '대학생 할인'
           : isCarrierPerk
-            ? '통신사·VIP 전용'
-            : '공식 결합 특가';
+            ? '통신사 고객 할인'
+            : lowerTierLabel && offer.hubName.startsWith('공식')
+              ? '요금제 낮추기'
+              : '제휴·결합 할인';
 
       const existing = bestByBrand.get(brandId);
       if (!existing || monthlySavingsKrw > existing.monthlySavingsKrw) {
@@ -128,6 +141,7 @@ export function findHiddenBenefits(args: {
           effectivePriceKrw: priceKrw,
           monthlySavingsKrw,
           reasonTag,
+          lowerTierLabel,
         });
       }
     }

@@ -1,4 +1,8 @@
-import type { MouseEvent } from 'react';
+import { Fragment } from 'react';
+import { AnswerPotatoes } from '../components/AnswerPotatoes';
+import { MiniPotato } from '../components/MiniPotato';
+import { handleNavClick } from '../components/navClick';
+import { PageHeader } from '../components/PageHeader';
 import {
   formatModelSurfaceLabel,
   genrankCategoryUrl,
@@ -6,17 +10,14 @@ import {
   genrankQuestionUrl,
 } from '../engine/aiTax';
 import { isUnofficialDomain } from '../engine/audit';
+import { describeModelSupport, FLEXIBILITY_NOTE } from '../engine/flexibilityParts';
 import type {
   CatalogLedger,
   FlexibilityScore,
   GenRankCategoryKey,
   SnapshotData,
 } from '../engine/types';
-import {
-  buildBrandPath,
-  buildCategoryPath,
-  buildQuestionPath,
-} from '../router';
+import { buildBrandPath, buildCategoryPath, buildQuestionPath } from '../router';
 
 export interface CategoryDetailPageProps {
   categoryKey: GenRankCategoryKey;
@@ -34,35 +35,7 @@ const ORDERED_CATEGORY_KEYS: readonly GenRankCategoryKey[] = [
   'services-subscription',
 ];
 
-function handleNavClick(
-  event: MouseEvent<HTMLAnchorElement>,
-  href: string,
-  onNavigate?: (href: string) => void,
-) {
-  if (
-    !onNavigate ||
-    event.defaultPrevented ||
-    event.button !== 0 ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  ) {
-    return;
-  }
-  event.preventDefault();
-  onNavigate(href);
-}
-
-function gradeBadgeClass(grade: string): string {
-  if (grade === 'S' || grade === 'A') {
-    return 'border-[#A5D1BE] bg-[#E6F3ED] text-[#0E4D35]';
-  }
-  if (grade === 'B') {
-    return 'border-[#D4CAB8] bg-[#EFECE7] text-[#59534B]';
-  }
-  return 'border-[#E5B0A8] bg-[#FAEAE7] text-[#8C2818]';
-}
+const won = (value: number) => `월 ${value.toLocaleString('ko-KR')}원`;
 
 export function CategoryDetailPage({
   categoryKey,
@@ -72,9 +45,10 @@ export function CategoryDetailPage({
   onNavigate,
 }: CategoryDetailPageProps) {
   const category = snapshot.categories[categoryKey];
-  const catScores = flexibilityScores
+  const scores = flexibilityScores
     .filter((s) => s.genrankCategoryKey === categoryKey)
     .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999));
+  const top = scores.find((s) => s.rank !== null);
 
   const brandBySlug = new Map(
     catalog.brands
@@ -82,373 +56,208 @@ export function CategoryDetailPage({
       .map((b) => [b.genrankSlug, b]),
   );
 
-  const rigidTop = catScores.find(
+  const hardToMove = scores.find(
     (s) => s.rank !== null && s.rank <= 2 && (s.grade === 'C' || s.grade === 'D'),
   );
-  const inversionAlt = catScores.find((s) => s.isInversionHighlight);
+  const easyToMove = scores.find((s) => s.isInversionHighlight);
 
   const surfaces = category.matrix.surfaces;
-  const matrixRows = category.matrix.rows
-    .filter((r) => brandBySlug.has(r.slug))
-    .slice(0, 12);
-  const fallbackMatrixRows =
-    matrixRows.length > 0 ? matrixRows : category.matrix.rows.slice(0, 10);
+  const ownRows = category.matrix.rows.filter((r) => brandBySlug.has(r.slug)).slice(0, 12);
+  const matrixRows = ownRows.length > 0 ? ownRows : category.matrix.rows.slice(0, 10);
 
   const nodeById = new Map(category.graph.nodes.map((n) => [n.id, n]));
-  const extraRankings = category.rankings
-    .filter((r) => !brandBySlug.has(r.slug))
-    .slice(0, 8);
+  const otherRankings = category.rankings.filter((r) => !brandBySlug.has(r.slug)).slice(0, 8);
+
+  const brandLink = (brandId: string, name: string, className = 'text-link') => (
+    <a
+      href={buildBrandPath(brandId)}
+      onClick={(e) => handleNavClick(e, buildBrandPath(brandId), onNavigate)}
+      className={className}
+    >
+      {name}
+    </a>
+  );
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <section className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 sm:p-7">
-        <nav aria-label="현재 위치" className="text-xs text-[#59534B]">
-          <a
-            href="/"
-            onClick={(e) => handleNavClick(e, '/', onNavigate)}
-            className="font-semibold hover:text-[#191715] hover:underline"
-          >
-            홈
-          </a>
-          <span className="mx-1.5">/</span>
-          <a
-            href="/categories"
-            onClick={(e) => handleNavClick(e, '/categories', onNavigate)}
-            className="font-semibold hover:text-[#191715] hover:underline"
-          >
-            분야별 순위
-          </a>
-          <span className="mx-1.5">/</span>
-          <span className="font-bold text-[#191715]">{category.nameKo}</span>
-        </nav>
-
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="font-mono-label text-[10px] font-bold text-[#A9311D]">
-              CATEGORY DETAIL
+    <div className="space-y-10 sm:space-y-14">
+      <div>
+        <PageHeader
+          crumbs={[{ label: '분야별 순위', href: '/categories' }]}
+          here={category.nameKo}
+          title={
+            top ? `${category.nameKo}, AI는 ${top.brandName} 추천을 가장 많이 해요` : category.nameKo
+          }
+          weekStart={snapshot.weekStart}
+          methodologyVersion={snapshot.methodologyVersion}
+          catalogCheckedAt={catalog.catalogCheckedAt}
+          genrankHref={genrankCategoryUrl(categoryKey)}
+          art={
+            top && (
+              <MiniPotato
+                peeledPct={(1 - top.bestPriceKrw / Math.max(1, top.directPriceKrw)) * 100}
+              />
+            )
+          }
+          onNavigate={onNavigate}
+        >
+          {hardToMove && easyToMove && (
+            <p>
+              {hardToMove.rank}위 {brandLink(hardToMove.brandId, hardToMove.brandName)}보다{' '}
+              {easyToMove.rank}위 {brandLink(easyToMove.brandId, easyToMove.brandName)} 쪽이 할인받을
+              곳이 더 많아요. 갈아타기 점수로 {hardToMove.totalScore}점과 {easyToMove.totalScore}
+              점이에요.
             </p>
-            <h1 className="font-serif-kr mt-1 text-2xl font-bold tracking-tight text-[#191715] sm:text-3xl">
-              {category.nameKo}
-            </h1>
-            <p className="mt-1.5 text-xs font-semibold text-[#59534B] tabular-nums">
-              측정 주: {snapshot.weekStart} (GenRank v{snapshot.methodologyVersion}) · 요금 확인일: {catalog.catalogCheckedAt}
-            </p>
-          </div>
-          <a
-            href={genrankCategoryUrl(categoryKey)}
-            target="_blank"
-            rel="noreferrer"
-            className="tap-target inline-flex items-center rounded-xl border border-[#191715] bg-white px-4 py-2 text-xs font-bold text-[#191715] transition-colors hover:bg-[#191715] hover:text-[#F7F3EC]"
-          >
-            GenRank 분야 원문 ↗
-          </a>
-        </div>
+          )}
+        </PageHeader>
 
-        <div className="mt-4 flex min-w-0 max-w-full flex-nowrap gap-1.5 overflow-x-auto no-scrollbar border-t border-[#DCD5C9] pt-4 sm:flex-wrap sm:gap-2">
+        <nav aria-label="다른 분야" className="mt-6 flex flex-wrap gap-2">
           {ORDERED_CATEGORY_KEYS.map((key) => {
-            const meta = snapshot.categories[key];
-            if (!meta) return null;
-            const active = key === categoryKey;
+            const other = snapshot.categories[key];
+            if (!other) return null;
             const href = buildCategoryPath(key);
             return (
               <a
                 key={key}
                 href={href}
-                aria-current={active ? 'page' : undefined}
+                aria-current={key === categoryKey ? 'page' : undefined}
                 onClick={(e) => handleNavClick(e, href, onNavigate)}
-                className={`tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                  active
-                    ? 'border-[#191715] bg-[#191715] text-[#F7F3EC]'
-                    : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715] hover:text-[#191715]'
-                }`}
+                className="chip"
               >
-                {meta.nameKo}
+                {other.nameKo}
               </a>
             );
           })}
-        </div>
-      </section>
+        </nav>
+      </div>
 
-      {/* Inversion Callout */}
-      {rigidTop && inversionAlt && (
-        <section
-          aria-label="유연성 역전 비교"
-          className="flex flex-col gap-3 rounded-2xl border border-[#191715] bg-[#1C1B19] p-5 text-sm text-[#F7F3EC] sm:flex-row sm:items-center sm:justify-between"
-        >
-          <p className="break-keep">
-            <span className="font-mono-label mr-2 text-[10px] font-bold text-[#34D399]">
-              INVERSION
-            </span>
-            상위 #{rigidTop.rank}{' '}
-            <a
-              href={buildBrandPath(rigidTop.brandId)}
-              onClick={(e) =>
-                handleNavClick(e, buildBrandPath(rigidTop.brandId), onNavigate)
-              }
-              className="font-bold underline underline-offset-4"
-            >
-              {rigidTop.brandName}
-            </a>
-            는 [{rigidTop.grade} · {rigidTop.totalScore}점]인 반면, #{inversionAlt.rank}{' '}
-            <a
-              href={buildBrandPath(inversionAlt.brandId)}
-              onClick={(e) =>
-                handleNavClick(e, buildBrandPath(inversionAlt.brandId), onNavigate)
-              }
-              className="font-bold text-[#34D399] underline underline-offset-4"
-            >
-              {inversionAlt.brandName}
-            </a>
-            는 [{inversionAlt.grade} · {inversionAlt.totalScore}점]으로 공식 할인 경로가 넓습니다.
-          </p>
-          <a
-            href={buildBrandPath(inversionAlt.brandId)}
-            onClick={(e) =>
-              handleNavClick(e, buildBrandPath(inversionAlt.brandId), onNavigate)
-            }
-            className="tap-target inline-flex shrink-0 items-center justify-center rounded-xl bg-[#146B4A] px-4 py-2 text-xs font-bold text-white hover:bg-[#0E4D35]"
-          >
-            {inversionAlt.brandName} 경로 확인 →
-          </a>
-        </section>
-      )}
-
-      {/* Catalog Brands Ranking & Flexibility */}
-      <section className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 className="font-serif-kr text-xl font-bold text-[#191715]">
-            등록 브랜드 순위 · 공식 최저가
-          </h2>
-          <span className="text-xs font-semibold text-[#59534B] tabular-nums">
-            {catScores.length}개 브랜드 (알뜰폰 기준)
-          </span>
-        </div>
-
-        {/* Mobile Cards */}
-        <div className="mt-4 space-y-2.5 md:hidden">
-          {catScores.map((s) => {
-            const brandHref = buildBrandPath(s.brandId);
+      <section className="section-rule text-base">
+        <h2 className="font-serif-kr text-2xl">추천 순위와 가장 싼 공식 가격</h2>
+        <p className="mt-2 text-[15px] text-[#6B4B2E] break-keep">
+          한 달씩 결제할 때 가격이에요. 껍질이 많이 벗겨질수록 정가보다 많이 싸져요.
+        </p>
+        <ol className="mt-3 divide-y divide-[#E6D6B8]">
+          {scores.map((s) => {
+            const previousRank = s.previousRank;
             return (
-              <div
-                key={s.brandId}
-                className="rounded-xl border border-[#DCD5C9] bg-white p-4"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-display text-sm font-bold text-[#59534B] tabular-nums">
-                        #{s.rank ?? '-'}
-                      </span>
-                      <a
-                        href={brandHref}
-                        onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
-                        className="text-base font-extrabold text-[#191715] hover:text-[#A9311D] hover:underline"
+              <li key={s.brandId} className="flex items-center gap-3 py-3 sm:gap-5">
+                <span className="font-jua w-9 shrink-0 text-lg whitespace-nowrap tabular-nums sm:w-12 sm:text-xl">
+                  {s.rank ? `${s.rank}위` : '-'}
+                </span>
+                <MiniPotato
+                  peeledPct={Math.max(0, (1 - s.bestPriceKrw / Math.max(1, s.directPriceKrw)) * 100)}
+                  className="w-12 shrink-0 sm:w-[72px]"
+                />
+                <div className="min-w-0 flex-1 break-keep">
+                  <p className="font-semibold">
+                    {brandLink(s.brandId, s.brandName, 'hover:underline')}
+                    {s.rank && previousRank && previousRank !== s.rank ? (
+                      <span
+                        className={`ml-2 text-[15px] font-medium whitespace-nowrap ${previousRank > s.rank ? 'text-[#4B6F1B]' : 'text-[#A9311D]'}`}
                       >
-                        {s.brandName}
-                      </a>
-                    </div>
-                    <p className="mt-1 text-xs text-[#59534B] tabular-nums">
-                      모델 합의 {s.supportedModels}/{s.totalModels}
-                    </p>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-extrabold tabular-nums ${gradeBadgeClass(
-                      s.grade,
-                    )}`}
-                  >
-                    {s.grade} · {s.totalScore}
-                  </span>
+                        지난주 {previousRank}위
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="text-[15px] text-[#6B4B2E] tabular-nums">
+                    {describeModelSupport(s.supportedModels, s.totalModels)}, 갈아타기 점수 {s.totalScore}점{' '}
+                    <a
+                      href={genrankEntityUrl(s.genrankSlug)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`${s.brandName} GenRank 원문`}
+                      className="text-link text-sm whitespace-nowrap"
+                    >
+                      GenRank 원문
+                    </a>
+                  </p>
                 </div>
-                <div className="mt-3 flex items-center justify-between gap-2 text-xs tabular-nums">
-                  <span className="font-display text-base font-bold text-[#146B4A]">
-                    최적 월 {s.bestPriceKrw.toLocaleString('ko-KR')}원
+                <p className="shrink-0 text-right tabular-nums">
+                  {s.bestPriceKrw < s.directPriceKrw && (
+                    <s className="block text-sm text-[#80603F]">{won(s.directPriceKrw)}</s>
+                  )}
+                  <span className="font-jua text-lg whitespace-nowrap sm:text-xl">
+                    {won(s.bestPriceKrw)}
                   </span>
-                  <a
-                    href={genrankEntityUrl(s.genrankSlug)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-bold text-[#146B4A] hover:underline"
-                  >
-                    GenRank ↗
-                  </a>
-                </div>
-              </div>
+                </p>
+              </li>
             );
           })}
-        </div>
+        </ol>
+        <p className="mt-3 text-sm text-[#6B4B2E] break-keep">
+          갈아타기 점수는 {FLEXIBILITY_NOTE}
+        </p>
 
-        {/* Desktop Table */}
-        <div className="mt-4 hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b-2 border-[#191715] text-xs font-bold text-[#59534B]">
-                <th className="py-2.5 pr-4">AI 순위</th>
-                <th className="py-2.5 pr-4">브랜드</th>
-                <th className="py-2.5 pr-4">모델 합의</th>
-                <th className="py-2.5 pr-4">유연성 등급</th>
-                <th className="py-2.5 pr-4">직구독 정가</th>
-                <th className="py-2.5 pr-4">공식 최저가</th>
-                <th className="py-2.5 text-right">출처</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#DCD5C9] tabular-nums">
-              {catScores.map((s) => {
-                const brandHref = buildBrandPath(s.brandId);
-                return (
-                  <tr key={s.brandId} className="hover:bg-white/70">
-                    <td className="py-3 pr-4 font-display font-bold text-[#59534B]">
-                      #{s.rank ?? '-'}
-                    </td>
-                    <td className="py-3 pr-4 font-extrabold text-[#191715]">
-                      <a
-                        href={brandHref}
-                        onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
-                        className="hover:text-[#A9311D] hover:underline hover:underline-offset-4"
-                      >
-                        {s.brandName}
-                      </a>
-                    </td>
-                    <td className="py-3 pr-4 text-xs font-semibold text-[#59534B]">
-                      {s.supportedModels}/{s.totalModels}
-                    </td>
-                    <td className="py-3 pr-4">
-                      <span
-                        className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-extrabold ${gradeBadgeClass(
-                          s.grade,
-                        )}`}
-                      >
-                        {s.grade} · {s.totalScore}
-                      </span>
-                    </td>
-                    <td className="py-3 pr-4 text-xs text-[#59534B]">
-                      월 {s.directPriceKrw.toLocaleString('ko-KR')}원
-                    </td>
-                    <td className="py-3 pr-4 font-display font-bold text-[#146B4A]">
-                      월 {s.bestPriceKrw.toLocaleString('ko-KR')}원
-                    </td>
-                    <td className="py-3 text-right text-xs">
-                      <a
-                        href={genrankEntityUrl(s.genrankSlug)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-bold text-[#146B4A] hover:underline"
-                      >
-                        GenRank ↗
-                      </a>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        {extraRankings.length > 0 && (
-          <div className="mt-5 border-t border-[#DCD5C9] pt-4">
-            <h3 className="text-xs font-bold text-[#59534B]">
-              요금 원장 외 GenRank 상위 순위
-            </h3>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {extraRankings.map((r) => (
-                <a
-                  key={r.id}
-                  href={genrankEntityUrl(r.slug)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="tap-target inline-flex items-center gap-1 rounded-full border border-[#DCD5C9] bg-white px-3.5 py-2 text-xs font-semibold text-[#191715] tabular-nums hover:border-[#146B4A] hover:text-[#146B4A]"
-                >
-                  <span className="text-[#59534B]">#{r.rank}</span>
-                  <span>{r.name}</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
+        {otherRankings.length > 0 && (
+          <div className="mt-5">
+            <h3 className="font-semibold">아직 요금을 넣지 않은 구독의 순위</h3>
+            <p className="mt-1 leading-loose">
+              {otherRankings.map((r, index) => (
+                <Fragment key={r.id}>
+                  {index > 0 && ', '}
+                  <span className="whitespace-nowrap">
+                    {r.rank}위{' '}
+                    <a
+                      href={genrankEntityUrl(r.slug)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-link"
+                    >
+                      {r.name}
+                    </a>
+                  </span>
+                </Fragment>
               ))}
-            </div>
+            </p>
           </div>
         )}
       </section>
 
-      {/* AI Model Support Matrix */}
-      <section className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="font-serif-kr text-xl font-bold text-[#191715]">
-              AI 모델별 언급 매트릭스
-            </h2>
-            <p className="mt-1 text-xs text-[#59534B]">
-              측정 모델 {surfaces.length}종의 응답 횟수 대비 언급 횟수 (언급/시도)
-            </p>
-          </div>
-          <a
-            href={genrankCategoryUrl(categoryKey)}
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs font-bold text-[#146B4A] underline underline-offset-2"
-          >
-            원본 매트릭스 근거 ↗
-          </a>
-        </div>
-
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+      <section className="section-rule text-base">
+        <h2 className="font-serif-kr text-2xl">어떤 AI가 어떤 구독을 말했을까요?</h2>
+        <p className="mt-2 text-[15px] text-[#6B4B2E] break-keep">
+          AI마다 답변에 이름이 나온 비율이에요. 색이 진할수록 자주 말했어요.
+        </p>
+        <div className="mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="AI별 언급 비율 표">
+          <table className="w-full min-w-[680px] table-fixed border-separate border-spacing-1 text-[15px] tabular-nums">
             <thead>
-              <tr className="border-b-2 border-[#191715] font-bold text-[#59534B]">
-                <th className="py-2.5 pr-4">브랜드</th>
+              <tr>
+                <th scope="col" className="w-36 pr-3 text-left font-semibold">
+                  구독
+                </th>
                 {surfaces.map((surfaceId) => (
-                  <th key={surfaceId} className="px-2 py-2.5 text-center whitespace-nowrap">
+                  <th key={surfaceId} scope="col" className="pb-1 text-sm font-semibold">
                     {formatModelSurfaceLabel(surfaceId)}
                   </th>
                 ))}
-                <th className="py-2.5 pl-3 text-right whitespace-nowrap">합계</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DCD5C9] tabular-nums">
-              {fallbackMatrixRows.map((row) => {
+            <tbody>
+              {matrixRows.map((row) => {
                 const matched = brandBySlug.get(row.slug);
                 return (
                   <tr key={row.id}>
-                    <td className="py-2.5 pr-4 font-bold text-[#191715] whitespace-nowrap">
-                      {matched ? (
-                        <a
-                          href={buildBrandPath(matched.id)}
-                          onClick={(e) =>
-                            handleNavClick(e, buildBrandPath(matched.id), onNavigate)
-                          }
-                          className="hover:text-[#A9311D] hover:underline"
-                        >
-                          {matched.name}
-                        </a>
-                      ) : (
-                        row.name
-                      )}
-                    </td>
+                    <th scope="row" className="pr-3 text-left font-semibold whitespace-nowrap">
+                      {matched ? brandLink(matched.id, matched.name, 'hover:underline') : row.name}
+                    </th>
                     {surfaces.map((surfaceId) => {
                       const cell = row.cells.find((c) => c.model_id === surfaceId);
-                      if (!cell || cell.trials === 0) {
-                        return (
-                          <td key={surfaceId} className="px-2 py-2.5 text-center text-[#59534B]">
-                            —
-                          </td>
-                        );
-                      }
-                      const pct = Math.round((cell.mentions / cell.trials) * 100);
+                      const pct =
+                        cell && cell.trials > 0
+                          ? Math.round((cell.mentions / cell.trials) * 100)
+                          : null;
                       return (
                         <td
                           key={surfaceId}
-                          className={`px-2 py-2.5 text-center font-semibold ${
-                            cell.mentions > 0 ? 'text-[#0E4D35]' : 'text-[#59534B]'
-                          }`}
+                          title={cell ? `${cell.trials}번 중 ${cell.mentions}번` : undefined}
+                          className="h-10 rounded-lg text-center"
+                          style={{
+                            backgroundColor: `color-mix(in srgb, #6B4322 ${(pct ?? 0) * 0.52}%, #F1E2C3)`,
+                          }}
                         >
-                          {cell.mentions}/{cell.trials}
-                          <span className="ml-1 text-[10.5px] text-[#59534B]">
-                            ({pct}%)
-                          </span>
+                          {pct === null ? '-' : `${pct}%`}
                         </td>
                       );
                     })}
-                    <td className="py-2.5 pl-3 text-right font-bold text-[#191715]">
-                      {row.total.mentions}/{row.total.trials}
-                    </td>
                   </tr>
                 );
               })}
@@ -457,164 +266,105 @@ export function CategoryDetailPage({
         </div>
       </section>
 
-      {/* Questions in Category */}
-      <section className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 className="font-serif-kr text-xl font-bold text-[#191715]">
-            측정 질문 ({category.questionsTotal}문항)
-          </h2>
-          <a
-            href="/questions"
-            onClick={(e) => handleNavClick(e, '/questions', onNavigate)}
-            className="text-xs font-bold text-[#191715] underline underline-offset-4 hover:text-[#A9311D]"
-          >
-            전체 질문 감사 로그 →
-          </a>
-        </div>
-
-        <ul className="mt-4 divide-y divide-[#DCD5C9] rounded-xl border border-[#DCD5C9] bg-white">
+      <section className="section-rule text-base">
+        <h2 className="font-serif-kr text-2xl">GenRank가 AI에게 물은 질문 {category.questionsTotal}개</h2>
+        <p className="mt-2 text-[15px] text-[#6B4B2E] break-keep">
+          감자 하나가 AI 답변 하나예요. 껍질이 벗겨진 감자는 공식 할인 상품을 알려준 답변이에요.
+        </p>
+        <ul className="mt-3 divide-y divide-[#E6D6B8]">
           {category.questions.map((q) => {
-            const qHref = buildQuestionPath(q.slug);
+            const href = buildQuestionPath(q.slug);
             return (
               <li
                 key={q.slug}
-                className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-x-6 gap-y-1 py-3 sm:flex-row sm:items-center"
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {q.audit && (
-                      <span className="rounded bg-[#E6F3ED] px-2 py-0.5 text-[11px] font-bold text-[#0E4D35]">
-                        실측 감사 완료
-                      </span>
-                    )}
-                    {q.status === 'retired' && (
-                      <span className="rounded bg-[#EFECE7] px-2 py-0.5 text-[11px] font-bold text-[#59534B]">
-                        종료
-                      </span>
-                    )}
-                  </div>
-                  <a
-                    href={qHref}
-                    onClick={(e) => handleNavClick(e, qHref, onNavigate)}
-                    className="mt-1 block text-sm font-bold text-[#191715] break-keep hover:text-[#A9311D] hover:underline"
-                  >
-                    {q.text}
-                  </a>
-                  {q.audit && (
-                    <p className="mt-1 text-xs text-[#59534B] tabular-nums">
-                      공식 결합 언급 {q.audit.officialRouteMentions}/{q.audit.totalResponses} ({q.audit.officialRouteRatePct}%) · 가격 언급 {q.audit.priceMentionRatePct}% · 인앱 경고 {q.audit.inAppWarningRatePct}%
-                    </p>
+                <a
+                  href={href}
+                  onClick={(e) => handleNavClick(e, href, onNavigate)}
+                  className="min-w-0 flex-1 leading-snug break-keep hover:underline"
+                >
+                  {q.text}
+                  {q.status === 'retired' && (
+                    <span className="text-sm text-[#80603F]"> (지금은 묻지 않는 질문)</span>
                   )}
-                </div>
-                <div className="flex shrink-0 items-center gap-3 text-xs">
-                  <a
-                    href={qHref}
-                    onClick={(e) => handleNavClick(e, qHref, onNavigate)}
-                    className="font-bold text-[#191715] hover:text-[#A9311D] hover:underline"
-                  >
-                    상세 →
-                  </a>
+                </a>
+                <span className="flex items-center justify-between gap-5">
+                  {q.audit && (
+                    <AnswerPotatoes
+                      total={q.audit.totalResponses}
+                      mentioned={q.audit.officialRouteMentions}
+                      className="w-[22px] sm:w-7"
+                    />
+                  )}
                   <a
                     href={genrankQuestionUrl(q.slug)}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-bold text-[#146B4A] hover:underline"
+                    aria-label={`${q.text} GenRank 원문`}
+                    className="text-link text-sm whitespace-nowrap"
                   >
-                    GenRank ↗
+                    GenRank 원문
                   </a>
-                </div>
+                </span>
               </li>
             );
           })}
         </ul>
       </section>
 
-      {/* Graph & Citations */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5">
-          <h2 className="font-serif-kr text-lg font-bold text-[#191715]">
-            동반언급 연결
-          </h2>
-          <p className="mt-1 text-xs text-[#59534B] tabular-nums">
-            노드 {category.graph.nodes.length}개 · 연결 {category.graph.edges.length}건
-          </p>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {category.graph.edges.slice(0, 10).map((edge, idx) => {
-              const aNode = nodeById.get(edge.a);
-              const bNode = nodeById.get(edge.b);
-              const aBrand = aNode ? brandBySlug.get(aNode.slug) : undefined;
-              const bBrand = bNode ? brandBySlug.get(bNode.slug) : undefined;
+      <section className="section-rule grid gap-x-14 gap-y-10 text-base lg:grid-cols-2">
+        <div>
+          <h2 className="font-serif-kr text-2xl">자주 같이 추천되는 구독</h2>
+          <ul className="mt-2 divide-y divide-[#E6D6B8]">
+            {category.graph.edges.slice(0, 8).map((edge) => {
+              const pair = [nodeById.get(edge.a), nodeById.get(edge.b)];
               return (
-                <li
-                  key={`${edge.a}-${edge.b}-${idx}`}
-                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[#DCD5C9] bg-white px-2.5 text-xs text-[#191715] tabular-nums"
-                >
-                  {aBrand ? (
-                    <a
-                      href={buildBrandPath(aBrand.id)}
-                      onClick={(e) =>
-                        handleNavClick(e, buildBrandPath(aBrand.id), onNavigate)
-                      }
-                      className="tap-target inline-flex items-center px-1 font-bold hover:text-[#A9311D] hover:underline"
-                    >
-                      {aBrand.name}
-                    </a>
-                  ) : (
-                    <span className="font-semibold">{aNode?.name ?? edge.a}</span>
-                  )}
-                  <span className="mx-1 text-[#59534B]">↔</span>
-                  {bBrand ? (
-                    <a
-                      href={buildBrandPath(bBrand.id)}
-                      onClick={(e) =>
-                        handleNavClick(e, buildBrandPath(bBrand.id), onNavigate)
-                      }
-                      className="tap-target inline-flex items-center px-1 font-bold hover:text-[#A9311D] hover:underline"
-                    >
-                      {bBrand.name}
-                    </a>
-                  ) : (
-                    <span className="font-semibold">{bNode?.name ?? edge.b}</span>
-                  )}
-                  <span className="ml-1.5 text-[#59534B]">({edge.answers}건)</span>
+                <li key={`${edge.a}-${edge.b}`} className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 break-keep">
+                    {pair.map((node, index) => {
+                      const brand = node && brandBySlug.get(node.slug);
+                      return (
+                        <Fragment key={index}>
+                          {index > 0 && ', '}
+                          {brand
+                            ? brandLink(
+                                brand.id,
+                                brand.name,
+                                'text-link tap-target inline-flex items-center',
+                              )
+                            : (node?.name ?? '이름 없음')}
+                        </Fragment>
+                      );
+                    })}
+                  </span>
+                  <span className="shrink-0 text-[15px] tabular-nums">답변 {edge.answers}개</span>
                 </li>
               );
             })}
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5">
-          <h2 className="font-serif-kr text-lg font-bold text-[#191715]">
-            상위 인용 도메인
-          </h2>
-          <p className="mt-1 text-xs text-[#59534B] tabular-nums">
-            인용 출처 분석 대상 답변 {category.citations.answers}건
-          </p>
-          <ul className="mt-3 divide-y divide-[#DCD5C9] rounded-xl border border-[#DCD5C9] bg-white">
-            {category.citations.domains.slice(0, 8).map((dom) => {
-              const unofficial = isUnofficialDomain(dom.domain);
-              return (
-                <li
-                  key={dom.domain}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2 text-xs tabular-nums"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate font-bold text-[#191715]">
-                      {dom.domain}
+        <div>
+          <h2 className="font-serif-kr text-2xl">AI가 근거로 든 사이트</h2>
+          <ul className="mt-2 divide-y divide-[#E6D6B8]">
+            {category.citations.domains.slice(0, 8).map((dom) => (
+              <li key={dom.domain} className="flex min-h-11 items-center justify-between gap-3">
+                <span className="min-w-0 break-all">
+                  {dom.domain}
+                  {isUnofficialDomain(dom.domain) && (
+                    <span className="ml-2 text-[15px] font-semibold text-[#A9311D]">
+                      공식 판매처 아님
                     </span>
-                    {unofficial && (
-                      <span className="shrink-0 rounded bg-[#FAEAE7] px-1.5 py-0.5 text-[10.5px] font-bold text-[#8C2818]">
-                        비공식 주의
-                      </span>
-                    )}
-                  </div>
-                  <span className="shrink-0 text-[#59534B]">
-                    {dom.responses}건
-                  </span>
-                </li>
-              );
-            })}
+                  )}
+                </span>
+                <span className="shrink-0 text-[15px] tabular-nums">답변 {dom.responses}개</span>
+              </li>
+            ))}
           </ul>
+          <p className="mt-3 text-sm text-[#6B4B2E]">
+            근거를 밝힌 답변 {category.citations.answers}개를 살펴본 결과예요.
+          </p>
         </div>
       </section>
     </div>

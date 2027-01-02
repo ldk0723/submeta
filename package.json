@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "구독메타 (SubMeta) — GenRank AI 사각지대 감사 및 한국 공식 구독 절약 경로 최적화",
+  "description": "감자 깎기(GAMJA PEEL): GenRank AI 추천 순위와 한국 공식 구독 할인을 맞대 구독료를 줄여 주는 웹앱",
   "scripts": {
     "dev": "vite",
     "dev:client": "vite",
@@ -11,17 +11,19 @@
     "build": "tsc --noEmit && vite build --outDir dist/client && vite build --ssr src/entry-server.tsx --outDir dist/server && esbuild server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/index.mjs",
     "start": "node dist-server/index.mjs",
     "test": "vitest run",
-    "refresh-snapshot": "node scripts/refresh-snapshot.mjs",
+    "refresh-snapshot": "tsx scripts/refresh-snapshot.mjs",
     "check-catalog": "node scripts/check-catalog-freshness.mjs"
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
+    "compression": "^1.8.2",
     "express": "^5.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",
+    "@types/compression": "^1.8.1",
     "@types/express": "^5.0.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",

@@ -1,4 +1,5 @@
-import { BRAND_BY_ID } from './catalog';
+import { sanitizeAiPlans } from './aiPlans';
+import { BRAND_BY_ID, BRANDS } from './catalog';
 import type { Carrier, ShareState } from './types';
 
 const VALID_CARRIERS = new Set<Carrier>(['MVNO', 'SKT', 'KT', 'LGU']);
@@ -16,6 +17,13 @@ export function serializeShareQuery(state: ShareState): string {
   params.set('con', state.allowContract ? '1' : '0');
   params.set('ann', state.allowAnnual ? '1' : '0');
   params.set('stu', state.isStudent ? '1' : '0');
+  if (state.naverClub) {
+    params.set('nvc', '1');
+  }
+  const plans = Object.entries(state.aiPlans ?? {}).filter(([id]) => state.brandIds.includes(id));
+  if (plans.length > 0) {
+    params.set('plan', plans.map((entry) => entry.join('.')).join(','));
+  }
   if (state.ownedMemberships.length > 0) {
     params.set('own', state.ownedMemberships.join(','));
   }
@@ -82,10 +90,16 @@ export function parseShareQuery(search: string): ShareState | null {
     allowContract: parseBool('con', false),
     allowAnnual: parseBool('ann', false),
     isStudent: parseBool('stu', false),
+    ...(parseBool('nvc', false) ? { naverClub: true } : {}),
     ownedMemberships,
     uplusVip: parseBool('vip', false),
     swapApplied: parseBool('swap', false),
   };
+  const aiPlans = sanitizeAiPlans(
+    Object.fromEntries((params.get('plan') ?? '').split(',').map((entry) => entry.split('.'))),
+    BRANDS,
+  );
+  if (aiPlans) state.aiPlans = aiPlans;
   const rawModelId = params.get('m')?.trim();
   if (rawModelId) {
     state.modelId = rawModelId;
@@ -116,12 +130,12 @@ export function buildPriceReportUrl(payload: {
   const base = (payload.repoUrl ?? DEFAULT_REPORT_REPO).replace(/\/+$/, '');
   const title = `[요금 제보] ${payload.brandNames.join(', ') || '구독 요금 확인 요청'}`;
   const bodyLines = [
-    '## 가격·조건 변동 제보',
-    `- **대상 브랜드:** ${payload.brandNames.join(', ') || '미지정'}`,
-    `- **표시된 공식 경로:** ${payload.offerNames.join(' / ') || '미지정'}`,
-    `- **메모/확인 내용:** ${payload.note ?? '(변동된 가격이나 종료된 프로모션 링크를 적어주세요)'}`,
+    '## 바뀐 요금 알리기',
+    `- **구독:** ${payload.brandNames.join(', ') || '미지정'}`,
+    `- **화면에 나온 상품:** ${payload.offerNames.join(' / ') || '미지정'}`,
+    `- **바뀐 내용:** ${payload.note ?? '(바뀐 가격이나 끝난 할인 링크를 적어 주세요)'}`,
     '',
-    '제보 기준: 감자 깎기 2026-12-28 원장',
+    '보고 있던 요금: 감자 깎기 2026-12-28 기준',
   ];
   return `${base}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
 }

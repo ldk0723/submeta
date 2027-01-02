@@ -148,7 +148,7 @@ describe('Task 1: statementParser, shareState ios, redPenDiagnosis, receipt SVG'
     expect(defaultDiag.originalPaidTotalKrw).toBe(69200);
     expect(defaultDiag.optimalTotalKrw).toBe(54600);
     expect(defaultDiag.persona.code).toBe('bundle-missed');
-    expect(defaultDiag.persona.title).toBe('결합 껍질 두꺼운 감자');
+    expect(defaultDiag.persona.title).toBe('할인 놓친 감자');
 
     const allocSum = defaultDiag.lineItems.reduce(
       (sum, item) => sum + item.optimalAllocatedKrw,
@@ -231,7 +231,7 @@ describe('Task 1: statementParser, shareState ios, redPenDiagnosis, receipt SVG'
     expect(saverDiag.persona.code).toBe('saver-top');
   });
 
-  it('renders upgraded v5 receipt SVG with persona title, 3-tax breakdown, and stamp clearance', () => {
+  it('영수증 그림에 제목, AI가 빠뜨린 할인, 나눈 절약액을 넣고 도장이 아래 줄과 겹치지 않는다', () => {
     const svg = generateReceiptSvg({
       weekStart: '2026-12-27',
       methodologyVersion: '7.3',
@@ -248,27 +248,30 @@ describe('Task 1: statementParser, shareState ios, redPenDiagnosis, receipt SVG'
       optimalTotalKrw: 54600,
       savingsVsDirectKrw: 14600,
       annualSavingsKrw: 175200,
-      personaTitle: '결합 껍질 두꺼운 감자',
-      bundleMissTaxKrw: 14600,
-      aiPopularityTaxKrw: 12100,
-      confirmedAppStoreTaxKrw: 0,
+      title: '할인 놓친 감자',
+      missedSummary: '할인받은 구독 2개 모두, AI 답변 절반 이상이 그 할인을 빠뜨렸어요',
+      savingsRows: [
+        { label: '같은 요금제로 할인', cutKrw: 8100 },
+        { label: '요금제를 낮춰서', cutKrw: 6500 },
+      ],
       originalPaidTotalKrw: 69200,
     });
 
-    expect(svg).toContain('결합 껍질 두꺼운 감자');
-    expect(svg).toContain('결합 누락 껍질');
-    expect(svg).toContain('AI 1위 인기 껍질');
+    expect(svg).toContain('할인 놓친 감자');
+    expect(svg).toContain('AI 답변 절반 이상이 그 할인을 빠뜨렸어요');
+    expect(svg).toContain('-8,100원');
+    expect(svg).toContain('-6,500원');
+    expect(svg).toContain('매달 14,600원 깎음');
     expect(svg).toContain('69,200원');
     expect(svg).toContain('54,600원');
     expect(svg).toContain('line-through');
 
-    const stampMatch = svg.match(/translate\(270,\s*(\d+)\)/);
-    const footerLines = [...svg.matchAll(/<line x1="48" y1="(\d+)"/g)].map((m) =>
-      Number(m[1]),
-    );
-    const stampY = Number(stampMatch?.[1] ?? 0);
-    const footerDividerY = footerLines[footerLines.length - 1] ?? 0;
-    expect(footerDividerY - stampY).toBeGreaterThanOrEqual(40);
+    const stampY = Number(svg.match(/translate\(\d+, (\d+)\) rotate/)?.[1]);
+    const nextLineY = [...svg.matchAll(/<line x1="62" y1="(\d+)"/g)]
+      .map((m) => Number(m[1]))
+      .find((lineY) => lineY > stampY);
+    // 도장은 가운데에서 아래로 31px 내려오고 살짝 기울어 있다.
+    expect(nextLineY! - stampY).toBeGreaterThanOrEqual(40);
   });
 });
 
@@ -436,7 +439,7 @@ describe('Task 2: rotation, multi-event ICS, cross-data discoveries, weekly impa
     });
     expect(ics).toContain('BEGIN:VCALENDAR\r\n');
     expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=MO\r\n');
-    expect(ics).toContain('[감자 깎기] 주간 AI 구독 시세·순위 변동 점검');
+    expect(ics).toContain('[감자 깎기] 이번 주 구독 순위 확인하기');
     expect(ics).toContain('DTSTART;VALUE=DATE:20270104');
     expect(ics).toContain('Spotify #2→#1');
     expect(ics).toContain('END:VCALENDAR');

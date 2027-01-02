@@ -1,7 +1,10 @@
-import { useMemo, type MouseEvent } from 'react';
+import { useMemo } from 'react';
 import { findHiddenBenefits } from '../engine/hiddenBenefits';
-import type { Carrier, CatalogLedger, UserConstraints } from '../engine/types';
+import type { CatalogLedger, UserConstraints } from '../engine/types';
 import { buildBrandPath } from '../router';
+import { ConditionFields } from './DiscountConditions';
+import { MiniPotato } from './MiniPotato';
+import { handleNavClick } from './navClick';
 
 interface HiddenBenefitsRoomProps {
   selectedBrandIds: string[];
@@ -14,32 +17,7 @@ interface HiddenBenefitsRoomProps {
   onNavigate?: (href: string) => void;
 }
 
-const CARRIERS: Array<{ key: Carrier; label: string }> = [
-  { key: 'MVNO', label: '알뜰폰' },
-  { key: 'SKT', label: 'SKT' },
-  { key: 'KT', label: 'KT' },
-  { key: 'LGU', label: 'LG U+' },
-];
-
-function handleNavClick(
-  event: MouseEvent<HTMLAnchorElement>,
-  href: string,
-  onNavigate?: (href: string) => void,
-) {
-  if (
-    !onNavigate ||
-    event.defaultPrevented ||
-    event.button !== 0 ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  ) {
-    return;
-  }
-  event.preventDefault();
-  onNavigate(href);
-}
+const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
 export function HiddenBenefitsRoom({
   selectedBrandIds,
@@ -51,282 +29,144 @@ export function HiddenBenefitsRoom({
   onAddBrand,
   onNavigate,
 }: HiddenBenefitsRoomProps) {
-  const result = useMemo(
-    () =>
-      findHiddenBenefits({
-        selectedBrandIds,
-        constraints,
-        ownedCardIds,
-        catalog,
-      }),
+  const { opportunities, cardGuides, mvnoGuides } = useMemo(
+    () => findHiddenBenefits({ selectedBrandIds, constraints, ownedCardIds, catalog }),
     [selectedBrandIds, constraints, ownedCardIds, catalog],
   );
 
-  const toggleMembership = (id: string) => {
-    const exists = constraints.ownedMemberships.includes(id);
-    onUpdateConstraints({
-      ownedMemberships: exists
-        ? constraints.ownedMemberships.filter((m) => m !== id)
-        : [...constraints.ownedMemberships, id],
-    });
-  };
-
   return (
-    <section
-      id="hidden-benefits-room"
-      aria-label="숨은 혜택 찾기"
-      className="gogung-panel rounded-2xl p-5 sm:p-7 2xl:p-9"
-    >
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-mono-label text-[10px] font-bold text-[#146B4A]">
-            TOOL 02 / HIDDEN BENEFITS
-          </p>
-          <h2 className="font-serif-kr mt-1 text-xl font-bold tracking-tight text-[#191715] sm:text-2xl">
-            내 조건으로 바로 아낄 수 있는 구독
-          </h2>
-          <p className="mt-1 text-xs text-[#59534B] break-keep sm:text-sm">
-            이미 보유한 통신사·멤버십·대학생 조건으로 할인되는 미선택 구독을 절약액 순으로 정리했습니다.
-          </p>
-        </div>
-        <span className="rounded-full border border-[#A5D1BE] bg-[#E6F3ED] px-3 py-1 text-xs font-bold text-[#146B4A] tabular-nums">
-          {result.opportunities.length}개 혜택 발견
-        </span>
+    <section id="hidden-benefits-room" aria-label="숨은 혜택 찾기" className="space-y-10 text-base">
+      <div className="section-rule">
+        <ConditionFields constraints={constraints} onUpdateConstraints={onUpdateConstraints} />
       </div>
 
-      {/* Interactive Eligibility Controls */}
-      <div className="mt-6 space-y-4 rounded-xl border border-[#DCD5C9] bg-[#EFECE7] p-4 sm:p-5">
-        <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar sm:gap-2">
-          <span className="mr-1 shrink-0 whitespace-nowrap text-xs font-bold text-[#191715]">
-            통신사
-          </span>
-          {CARRIERS.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              aria-pressed={constraints.carrier === c.key}
-              onClick={() => onUpdateConstraints({ carrier: c.key })}
-              className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
-                constraints.carrier === c.key
-                  ? 'border-[#191715] bg-[#191715] text-[#F7F3EC]'
-                  : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715] hover:text-[#191715]'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
-          {constraints.carrier === 'LGU' && (
-            <button
-              type="button"
-              aria-pressed={Boolean(constraints.uplusVip)}
-              onClick={() => onUpdateConstraints({ uplusVip: !constraints.uplusVip })}
-              className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
-                constraints.uplusVip
-                  ? 'border-[#C43A24] bg-[#FAEAE7] text-[#8C2818]'
-                  : 'border-[#DCD5C9] bg-white text-[#59534B]'
-              }`}
-            >
-              {constraints.uplusVip ? '선택 · U+ VIP콕' : 'U+ VIP콕'}
-            </button>
-          )}
-        </div>
-
-        <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar sm:gap-2">
-          <span className="mr-1 shrink-0 whitespace-nowrap text-xs font-bold text-[#191715]">
-            보유 혜택
-          </span>
-          <button
-            type="button"
-            aria-pressed={constraints.ownedMemberships.includes('naver-membership')}
-            onClick={() => toggleMembership('naver-membership')}
-            className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
-              constraints.ownedMemberships.includes('naver-membership')
-                ? 'border-[#146B4A] bg-[#E6F3ED] text-[#0E4D35]'
-                : 'border-[#DCD5C9] bg-white text-[#59534B]'
-            }`}
-          >
-            {constraints.ownedMemberships.includes('naver-membership') ? '선택 · ' : ''}
-            네이버 플러스
-          </button>
-          <button
-            type="button"
-            aria-pressed={constraints.ownedMemberships.includes('coupang-wow')}
-            onClick={() => toggleMembership('coupang-wow')}
-            className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
-              constraints.ownedMemberships.includes('coupang-wow')
-                ? 'border-[#146B4A] bg-[#E6F3ED] text-[#0E4D35]'
-                : 'border-[#DCD5C9] bg-white text-[#59534B]'
-            }`}
-          >
-            {constraints.ownedMemberships.includes('coupang-wow') ? '선택 · ' : ''}
-            쿠팡 와우
-          </button>
-          <button
-            type="button"
-            aria-pressed={constraints.isStudent}
-            onClick={() => onUpdateConstraints({ isStudent: !constraints.isStudent })}
-            className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
-              constraints.isStudent
-                ? 'border-[#C43A24] bg-[#FAEAE7] text-[#8C2818]'
-                : 'border-[#DCD5C9] bg-white text-[#59534B]'
-            }`}
-          >
-            {constraints.isStudent ? '선택 · ' : ''}
-            대학생
-          </button>
-        </div>
-
-        <div>
-          <p className="mb-2 text-xs font-bold text-[#191715]">
-            보유 카드 선택 (추가 절감 참고용)
-          </p>
-          <div className="flex min-w-0 max-w-full flex-nowrap gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap sm:gap-2">
-            {catalog.advisoryCards.map((card) => {
-              const owned = ownedCardIds.includes(card.id);
-              return (
-                <button
-                  key={card.id}
-                  type="button"
-                  aria-pressed={owned}
-                  onClick={() => onToggleOwnedCard(card.id)}
-                  className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                    owned
-                      ? 'border-[#C43A24] bg-[#FAEAE7] text-[#8C2818]'
-                      : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715] hover:text-[#191715]'
-                  }`}
-                >
-                  {owned ? '선택 · ' : ''}
-                  {card.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Section 1: Concrete KRW-sorted opportunities */}
-      <div className="mt-6">
-        <h3 className="text-sm font-extrabold text-[#191715]">
-          지금 바로 아낄 수 있는 숨은 구독
-        </h3>
-        {result.opportunities.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-[#DCD5C9] bg-[#EFECE7] p-4 text-xs text-[#59534B]">
-            현재 조건에서 아직 담지 않은 추가 할인 구독이 없습니다. 보유 멤버십이나 통신사 조건을 바꿔 확인해 보세요.
-          </p>
+      <div className="section-rule">
+        <h2 className="font-serif-kr text-2xl break-keep">
+          {opportunities.length > 0
+            ? `아직 안 담은 구독 ${opportunities.length}개가 더 싸져요`
+            : '지금 조건으로 더 싸지는 구독은 없어요'}
+        </h2>
+        {opportunities.length === 0 ? (
+          <p className="mt-2">위에서 통신사나 쓰는 멤버십을 바꿔 보세요.</p>
         ) : (
-          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-            {result.opportunities.map((item) => {
-              const brandHref = buildBrandPath(item.brandId);
+          <ul className="mt-2 divide-y divide-[#E6D6B8]">
+            {opportunities.map((item) => {
+              const href = buildBrandPath(item.brandId);
               return (
-                <div
+                <li
                   key={`${item.brandId}-${item.offer.id}`}
-                  className="flex flex-col justify-between rounded-xl border border-[#DCD5C9] bg-white p-4 transition hover:border-[#146B4A]"
+                  className="flex flex-wrap items-center gap-x-5 gap-y-2 py-4"
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-[#E6F3ED] px-2.5 py-0.5 text-[11px] font-bold text-[#0E4D35]">
-                        {item.reasonTag}
-                      </span>
-                      <span className="text-xs font-bold text-[#A9311D] tabular-nums">
-                        -{item.monthlySavingsKrw.toLocaleString('ko-KR')}원/월
-                      </span>
-                    </div>
-                    <h4 className="mt-2 text-base font-extrabold text-[#191715]">
+                  <MiniPotato
+                    peeledPct={(item.monthlySavingsKrw / Math.max(1, item.directPriceKrw)) * 100}
+                    className="w-14 shrink-0 sm:w-20"
+                  />
+                  <div className="min-w-0 flex-1 basis-[13rem] break-keep">
+                    <h3 className="font-semibold">
                       <a
-                        href={brandHref}
-                        onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
-                        className="hover:text-[#A9311D] hover:underline hover:underline-offset-4"
+                        href={href}
+                        onClick={(e) => handleNavClick(e, href, onNavigate)}
+                        className="hover:underline hover:underline-offset-4"
                       >
                         {item.brandName}
                       </a>
-                    </h4>
-                    <p className="mt-0.5 text-xs text-[#59534B] break-keep">
-                      {item.offer.hubName} · {item.offer.name}
+                    </h3>
+                    <p className="text-[15px]">
+                      {item.offer.name}{' '}
+                      <a
+                        href={item.offer.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`${item.offer.name} 공식 안내`}
+                        className="text-link ml-1 text-sm whitespace-nowrap"
+                      >
+                        공식 안내
+                      </a>
                     </p>
-                    <div className="mt-2 flex items-baseline gap-2 tabular-nums">
-                      <span className="text-xs text-[#59534B] line-through">
-                        {item.directPriceKrw.toLocaleString('ko-KR')}원
-                      </span>
-                      <span className="font-display text-xl font-bold text-[#146B4A]">
-                        월 {item.effectivePriceKrw.toLocaleString('ko-KR')}원
-                      </span>
-                    </div>
+                    <p className="text-[15px] text-[#6B4B2E]">
+                      {item.reasonTag}
+                      {item.lowerTierLabel && `, ${item.lowerTierLabel} 요금제로 바뀌어요`}
+                    </p>
                   </div>
-                  <div className="mt-4 flex items-center justify-between gap-2">
-                    <a
-                      href={item.offer.sourceUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-xs font-semibold text-[#59534B] underline underline-offset-2 hover:text-[#A9311D]"
-                    >
-                      공식 안내 ↗
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => onAddBrand(item.brandId)}
-                      className="tap-target cursor-pointer rounded-xl bg-[#146B4A] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0E4D35]"
-                    >
-                      내 구독에 담기
-                    </button>
-                  </div>
-                </div>
+                  <p className="shrink-0 tabular-nums sm:text-right">
+                    <s className="mr-2 text-sm text-[#80603F] sm:mr-0 sm:block">
+                      월 {won(item.directPriceKrw)}
+                    </s>
+                    <span className="font-jua text-xl">월 {won(item.effectivePriceKrw)}</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onAddBrand(item.brandId)}
+                    aria-label={`${item.brandName} 담기`}
+                    className="chip ml-auto sm:ml-0"
+                  >
+                    담기
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </div>
 
-      {/* Section 2: Separate non-numeric reference guides */}
-      <div className="mt-8 border-t border-[#DCD5C9] pt-6">
-        <h3 className="text-sm font-extrabold text-[#191715]">
-          참고 · 추가 절감 가이드 (최적화 총액 별도)
-        </h3>
-        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-          {result.cardGuides.map((card) => (
-            <div
+      <div className="section-rule">
+        <h2 className="font-serif-kr text-2xl">카드 할인은 따로 확인하세요</h2>
+        <p className="mt-2 max-w-[46em] leading-relaxed break-keep">
+          카드 할인은 지난달에 쓴 금액에 따라 달라서 위 계산에 넣지 않았어요. 쓰는 카드를 고르면 그
+          카드만 보여 줘요. 조건은 바뀔 수 있으니 신청 전에 카드사에서
+          확인하세요.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="쓰는 카드">
+          {catalog.advisoryCards.map((card) => (
+            <button
               key={card.id}
-              className="rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] p-4 text-xs"
+              type="button"
+              aria-pressed={ownedCardIds.includes(card.id)}
+              onClick={() => onToggleOwnedCard(card.id)}
+              className="chip"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-extrabold text-[#191715]">{card.name}</span>
-                <span className="font-bold text-[#A9311D] tabular-nums">
-                  월 최대 {card.monthlyCapKrw.toLocaleString('ko-KR')}원
-                </span>
-              </div>
-              <p className="mt-1.5 text-[#59534B] break-keep">{card.benefitSummary}</p>
-              <p className="mt-1 text-[11px] text-[#59534B]">{card.note}</p>
-            </div>
+              {card.name}
+            </button>
           ))}
-          {result.mvnoGuides.map((guide) => {
-            const brandHref = buildBrandPath(guide.brandId);
-            return (
-              <div
-                key={guide.brandId}
-                className="rounded-xl border border-[#A5D1BE] bg-[#E6F3ED] p-4 text-xs"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <a
-                    href={brandHref}
-                    onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
-                    className="font-extrabold text-[#191715] hover:text-[#146B4A] hover:underline hover:underline-offset-2"
-                  >
-                    {guide.title}
-                  </a>
-                  <a
-                    href={guide.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="shrink-0 font-bold text-[#0E4D35] underline"
-                  >
-                    안내 ↗
-                  </a>
-                </div>
-                <p className="mt-1.5 text-[#59534B] break-keep">{guide.summary}</p>
-              </div>
-            );
-          })}
         </div>
+        <ul className="mt-4 divide-y divide-[#E6D6B8]">
+          {cardGuides.map((card) => (
+            <li key={card.id} className="flex items-baseline justify-between gap-5 py-3">
+              <span className="min-w-0 break-keep">
+                <b className="font-semibold">{card.name}</b>
+                <span className="block text-[15px]">{card.benefitSummary}</span>
+                <span className="block text-sm text-[#6B4B2E]">{card.note}</span>
+              </span>
+              <span className="shrink-0 text-[15px] tabular-nums">
+                월 최대 {won(card.monthlyCapKrw)}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
+
+      {mvnoGuides.length > 0 && (
+        <div className="section-rule">
+          <h2 className="font-serif-kr text-2xl">구독이 들어 있는 알뜰폰 요금제</h2>
+          <ul className="mt-2 divide-y divide-[#E6D6B8]">
+            {mvnoGuides.map((guide) => (
+              <li key={guide.brandId} className="py-3.5 leading-relaxed break-keep">
+                <b className="font-semibold">{guide.title}</b>{' '}
+                <span className="text-[15px]">{guide.summary}</span>{' '}
+                <a
+                  href={guide.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`${guide.brandName} 알뜰폰 요금제 공식 안내`}
+                  className="text-link text-sm whitespace-nowrap"
+                >
+                  공식 안내
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

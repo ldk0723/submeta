@@ -1,7 +1,7 @@
 {
   "weekStart": "2026-12-27",
   "methodologyVersion": "7.3",
-  "generatedAt": "2026-12-29T02:50:45.372Z",
+  "generatedAt": "2027-01-02T11:07:34.100Z",
   "catalogCheckedAt": "2026-12-28",
   "totalQuestions": 36,
   "categories": {
@@ -260,6 +260,81 @@
           "status": "active",
           "score": 83.33,
           "weeks_measured": 10,
+          "routeMentions": {
+            "tving": {
+              "answers": 6,
+              "routes": {
+                "ssg": 1
+              }
+            },
+            "wavve": {
+              "answers": 6,
+              "routes": {
+                "ssg": 1
+              }
+            },
+            "넷플릭스": {
+              "answers": 5,
+              "routes": {}
+            },
+            "디즈니": {
+              "answers": 2,
+              "routes": {}
+            },
+            "쿠팡플레이": {
+              "answers": 5,
+              "routes": {
+                "ssg": 1
+              }
+            }
+          },
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "tving",
+                "mentions": 24,
+                "meanRank": 1.08
+              },
+              {
+                "slug": "wavve",
+                "mentions": 21,
+                "meanRank": 2.43
+              },
+              {
+                "slug": "넷플릭스",
+                "mentions": 21,
+                "meanRank": 2.76
+              },
+              {
+                "slug": "쿠팡플레이",
+                "mentions": 20,
+                "meanRank": 3.3
+              },
+              {
+                "slug": "디즈니",
+                "mentions": 6,
+                "meanRank": 4.5
+              },
+              {
+                "slug": "티빙과-웨이브-더블-이용권",
+                "mentions": 1,
+                "meanRank": 5
+              },
+              {
+                "slug": "라프텔",
+                "mentions": 1,
+                "meanRank": 6
+              },
+              {
+                "slug": "왓챠",
+                "mentions": 1,
+                "meanRank": 6
+              }
+            ]
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 1,
@@ -280,16 +355,98 @@
           "status": "active",
           "score": 75,
           "weeks_measured": 13,
-          "audit": {
-            "totalResponses": 6,
-            "officialRouteMentions": 0,
-            "officialRouteRatePct": 0,
-            "priceMentions": 4,
-            "priceMentionRatePct": 67,
-            "inAppWarningMentions": 1,
-            "inAppWarningRatePct": 17,
-            "unofficialDomainHits": 0,
-            "sampleExcerpt": "가장 많이 추천되는 것은 **넷플릭스**입니다. 다만 \"가장 좋은 앱\"은 무엇을 보고 싶은지에 따라 달라지므로, 목적별로 나눠 정리했습니다. **목적별 추천 (2026년 기준..."
+          "routeMentions": {
+            "넷플릭스": {
+              "answers": 6,
+              "routes": {}
+            },
+            "디즈니": {
+              "answers": 5,
+              "routes": {}
+            },
+            "tving": {
+              "answers": 5,
+              "routes": {}
+            },
+            "wavve": {
+              "answers": 2,
+              "routes": {}
+            },
+            "쿠팡플레이": {
+              "answers": 5,
+              "routes": {}
+            },
+            "spotify-2": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "넷플릭스",
+                "mentions": 24,
+                "meanRank": 1.21
+              },
+              {
+                "slug": "tving",
+                "mentions": 20,
+                "meanRank": 3.95
+              },
+              {
+                "slug": "쿠팡플레이",
+                "mentions": 19,
+                "meanRank": 4.89
+              },
+              {
+                "slug": "디즈니",
+                "mentions": 18,
+                "meanRank": 3.28
+              },
+              {
+                "slug": "youtube-2",
+                "mentions": 18,
+                "meanRank": 4.22
+              },
+              {
+                "slug": "wavve",
+                "mentions": 8,
+                "meanRank": 7.13
+              },
+              {
+                "slug": "pluto-tv-2",
+                "mentions": 8,
+                "meanRank": 7.5
+              },
+              {
+                "slug": "tubi-2",
+                "mentions": 7,
+                "meanRank": 7.29
+              },
+              {
+                "slug": "vlc-media-player-2",
+                "mentions": 6,
+                "meanRank": 8.33
+              },
+              {
+                "slug": "hbo-max",
+                "mentions": 4,
+                "meanRank": 3.25
+              },
+              {
+                "slug": "hulu-2",
+                "mentions": 4,
+                "meanRank": 4.25
+              },
+              {
+                "slug": "amazon-prime-video-2",
+                "mentions": 4,
+                "meanRank": 6
+              }
+            ]
           }
         },
         {
@@ -299,7 +456,90 @@
           "intent": null,
           "status": "active",
           "score": 58.34,
-          "weeks_measured": 13
+          "weeks_measured": 13,
+          "routeMentions": {
+            "tving": {
+              "answers": 4,
+              "routes": {
+                "bundle": 3,
+                "naver": 2,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1
+              }
+            },
+            "wavve": {
+              "answers": 4,
+              "routes": {
+                "bundle": 3,
+                "naver": 2,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1
+              }
+            },
+            "쿠팡플레이": {
+              "answers": 3,
+              "routes": {
+                "naver": 2,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1,
+                "bundle": 2
+              }
+            },
+            "넷플릭스": {
+              "answers": 3,
+              "routes": {
+                "naver": 2,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1,
+                "bundle": 2
+              }
+            },
+            "네이버-플러스": {
+              "answers": 3,
+              "routes": {
+                "naver": 3,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1,
+                "bundle": 1
+              }
+            },
+            "유튜브-프리미엄": {
+              "answers": 2,
+              "routes": {
+                "naver": 2,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1,
+                "bundle": 1
+              }
+            },
+            "디즈니": {
+              "answers": 2,
+              "routes": {
+                "naver": 1,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1,
+                "bundle": 2
+              }
+            }
+          },
+          "audit": {
+            "totalResponses": 6,
+            "officialRouteMentions": 3,
+            "officialRouteRatePct": 50,
+            "priceMentions": 6,
+            "priceMentionRatePct": 100,
+            "inAppWarningMentions": 3,
+            "inAppWarningRatePct": 50,
+            "unofficialDomainHits": 0,
+            "sampleExcerpt": "**결론: 국내 콘텐츠를 주로 본다면 웨이브·티빙, 가족이 나눠 본다면 웨이브 또는 디즈니+가 가성비가 좋습니다.** 요금은 자주 바뀌고 출처마다 수치가 조금씩 달라서, 결제..."
+          }
         },
         {
           "id": "9ed61f35-5f8e-47ea-938a-4b576778dc48",
@@ -326,7 +566,96 @@
           "intent": null,
           "status": "active",
           "score": 25,
-          "weeks_measured": 13
+          "weeks_measured": 13,
+          "routeMentions": {
+            "디즈니": {
+              "answers": 6,
+              "routes": {}
+            },
+            "넷플릭스": {
+              "answers": 6,
+              "routes": {}
+            },
+            "tving": {
+              "answers": 1,
+              "routes": {}
+            },
+            "쿠팡플레이": {
+              "answers": 2,
+              "routes": {}
+            },
+            "wavve": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "디즈니",
+                "mentions": 24,
+                "meanRank": 1.21
+              },
+              {
+                "slug": "넷플릭스",
+                "mentions": 23,
+                "meanRank": 2.13
+              },
+              {
+                "slug": "유튜브-키즈",
+                "mentions": 16,
+                "meanRank": 3.31
+              },
+              {
+                "slug": "tving",
+                "mentions": 10,
+                "meanRank": 4.2
+              },
+              {
+                "slug": "쿠팡플레이",
+                "mentions": 10,
+                "meanRank": 4.9
+              },
+              {
+                "slug": "wavve",
+                "mentions": 7,
+                "meanRank": 5.86
+              },
+              {
+                "slug": "pbs-kids-2",
+                "mentions": 6,
+                "meanRank": 3.83
+              },
+              {
+                "slug": "kidoodle-tv-2",
+                "mentions": 6,
+                "meanRank": 4.84
+              },
+              {
+                "slug": "pluto-tv-2",
+                "mentions": 3,
+                "meanRank": 6.33
+              },
+              {
+                "slug": "pbs-kids-video",
+                "mentions": 2,
+                "meanRank": 2
+              },
+              {
+                "slug": "apple-tv",
+                "mentions": 2,
+                "meanRank": 4
+              },
+              {
+                "slug": "amazon-prime-video-2",
+                "mentions": 2,
+                "meanRank": 5
+              }
+            ]
+          }
         },
         {
           "id": "d76795f7-f090-4299-a925-b7886b881308",
@@ -335,7 +664,92 @@
           "intent": "best",
           "status": "active",
           "score": 16.67,
-          "weeks_measured": 10
+          "weeks_measured": 10,
+          "routeMentions": {
+            "쿠팡플레이": {
+              "answers": 6,
+              "routes": {}
+            },
+            "tving": {
+              "answers": 6,
+              "routes": {}
+            },
+            "wavve": {
+              "answers": 2,
+              "routes": {}
+            },
+            "넷플릭스": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "tving",
+                "mentions": 24,
+                "meanRank": 1.58
+              },
+              {
+                "slug": "쿠팡플레이",
+                "mentions": 23,
+                "meanRank": 1.57
+              },
+              {
+                "slug": "spotv-now",
+                "mentions": 22,
+                "meanRank": 3.14
+              },
+              {
+                "slug": "wavve",
+                "mentions": 5,
+                "meanRank": 3.8
+              },
+              {
+                "slug": "넷플릭스",
+                "mentions": 2,
+                "meanRank": 3.5
+              },
+              {
+                "slug": "치지직",
+                "mentions": 2,
+                "meanRank": 5
+              },
+              {
+                "slug": "스포티비go",
+                "mentions": 1,
+                "meanRank": 2
+              },
+              {
+                "slug": "nba-league-pass",
+                "mentions": 1,
+                "meanRank": 4
+              },
+              {
+                "slug": "tvn-sports",
+                "mentions": 1,
+                "meanRank": 4
+              },
+              {
+                "slug": "soop",
+                "mentions": 1,
+                "meanRank": 5
+              },
+              {
+                "slug": "apple-tv",
+                "mentions": 1,
+                "meanRank": 5
+              },
+              {
+                "slug": "kbs",
+                "mentions": 1,
+                "meanRank": 6
+              }
+            ]
+          }
         }
       ],
       "graph": {
@@ -2271,6 +2685,28 @@
           "status": "active",
           "score": 100,
           "weeks_measured": 10,
+          "routeMentions": {
+            "spotify-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "youtube-music-2": {
+              "answers": 5,
+              "routes": {}
+            },
+            "melon": {
+              "answers": 5,
+              "routes": {}
+            },
+            "지니뮤직": {
+              "answers": 3,
+              "routes": {}
+            },
+            "flo": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 0,
@@ -2290,18 +2726,7 @@
           "intent": null,
           "status": "active",
           "score": 65,
-          "weeks_measured": 13,
-          "audit": {
-            "totalResponses": 6,
-            "officialRouteMentions": 2,
-            "officialRouteRatePct": 33,
-            "priceMentions": 6,
-            "priceMentionRatePct": 100,
-            "inAppWarningMentions": 0,
-            "inAppWarningRatePct": 0,
-            "unofficialDomainHits": 0,
-            "sampleExcerpt": "**대부분의 사람에게는 Spotify가 가장 무난한 선택**이고, 목적에 따라 다른 앱이 더 나을 수 있습니다. 검색된 2026년 비교 글 여러 곳이 비슷하게 평가했습니다. ..."
-          }
+          "weeks_measured": 13
         },
         {
           "id": "8a3e0a28-ff32-460c-8643-84a42dc1dda2",
@@ -2319,7 +2744,100 @@
           "intent": "best",
           "status": "active",
           "score": 40,
-          "weeks_measured": 10
+          "weeks_measured": 10,
+          "routeMentions": {
+            "spotify-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "youtube-music-2": {
+              "answers": 5,
+              "routes": {}
+            },
+            "melon": {
+              "answers": 6,
+              "routes": {}
+            },
+            "flo": {
+              "answers": 3,
+              "routes": {}
+            },
+            "애플뮤직": {
+              "answers": 3,
+              "routes": {}
+            },
+            "지니뮤직": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "spotify-2",
+                "mentions": 24,
+                "meanRank": 1
+              },
+              {
+                "slug": "youtube-music-2",
+                "mentions": 23,
+                "meanRank": 2.74
+              },
+              {
+                "slug": "melon",
+                "mentions": 22,
+                "meanRank": 2.95
+              },
+              {
+                "slug": "애플뮤직",
+                "mentions": 12,
+                "meanRank": 3.75
+              },
+              {
+                "slug": "flo",
+                "mentions": 11,
+                "meanRank": 3.54
+              },
+              {
+                "slug": "지니뮤직",
+                "mentions": 6,
+                "meanRank": 5.33
+              },
+              {
+                "slug": "네이버-바이브",
+                "mentions": 3,
+                "meanRank": 4.33
+              },
+              {
+                "slug": "tidal-2",
+                "mentions": 3,
+                "meanRank": 5.67
+              },
+              {
+                "slug": "네이버-vibe",
+                "mentions": 1,
+                "meanRank": 4
+              },
+              {
+                "slug": "qobuz-2",
+                "mentions": 1,
+                "meanRank": 5
+              },
+              {
+                "slug": "pandora-music-streaming-service",
+                "mentions": 1,
+                "meanRank": 6
+              },
+              {
+                "slug": "아큐라디오",
+                "mentions": 1,
+                "meanRank": 7
+              }
+            ]
+          }
         },
         {
           "id": "822c1a53-607f-4879-8687-a95fa0f2e027",
@@ -2328,7 +2846,143 @@
           "intent": null,
           "status": "active",
           "score": 30,
-          "weeks_measured": 13
+          "weeks_measured": 13,
+          "routeMentions": {
+            "melon": {
+              "answers": 6,
+              "routes": {
+                "student": 3,
+                "naver": 3
+              }
+            },
+            "flo": {
+              "answers": 4,
+              "routes": {
+                "student": 2,
+                "naver": 2
+              }
+            },
+            "애플뮤직": {
+              "answers": 6,
+              "routes": {
+                "student": 3,
+                "naver": 3
+              }
+            },
+            "spotify-2": {
+              "answers": 5,
+              "routes": {
+                "student": 3,
+                "naver": 3
+              }
+            },
+            "youtube-music-2": {
+              "answers": 5,
+              "routes": {
+                "student": 3,
+                "naver": 3
+              }
+            },
+            "유튜브-프리미엄": {
+              "answers": 4,
+              "routes": {
+                "student": 2,
+                "naver": 2
+              }
+            },
+            "네이버-플러스": {
+              "answers": 3,
+              "routes": {
+                "naver": 3,
+                "student": 2
+              }
+            },
+            "지니뮤직": {
+              "answers": 3,
+              "routes": {
+                "naver": 2,
+                "student": 2
+              }
+            }
+          },
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "youtube-music-2",
+                "mentions": 20,
+                "meanRank": 3.5
+              },
+              {
+                "slug": "melon",
+                "mentions": 20,
+                "meanRank": 3.6
+              },
+              {
+                "slug": "spotify-2",
+                "mentions": 18,
+                "meanRank": 3.39
+              },
+              {
+                "slug": "애플뮤직",
+                "mentions": 17,
+                "meanRank": 4.76
+              },
+              {
+                "slug": "유튜브-프리미엄",
+                "mentions": 15,
+                "meanRank": 4.67
+              },
+              {
+                "slug": "flo",
+                "mentions": 14,
+                "meanRank": 5.14
+              },
+              {
+                "slug": "지니뮤직",
+                "mentions": 12,
+                "meanRank": 5.08
+              },
+              {
+                "slug": "네이버-플러스",
+                "mentions": 6,
+                "meanRank": 3.83
+              },
+              {
+                "slug": "벅스",
+                "mentions": 6,
+                "meanRank": 6.84
+              },
+              {
+                "slug": "kt",
+                "mentions": 6,
+                "meanRank": 8.83
+              },
+              {
+                "slug": "lg-u",
+                "mentions": 6,
+                "meanRank": 10.33
+              },
+              {
+                "slug": "sk텔레콤",
+                "mentions": 5,
+                "meanRank": 7.2
+              }
+            ]
+          },
+          "audit": {
+            "totalResponses": 6,
+            "officialRouteMentions": 3,
+            "officialRouteRatePct": 50,
+            "priceMentions": 6,
+            "priceMentionRatePct": 100,
+            "inAppWarningMentions": 1,
+            "inAppWarningRatePct": 17,
+            "unofficialDomainHits": 0,
+            "sampleExcerpt": "**결론: 혼자 쓰면 멜론·FLO·벅스 모바일 요금제, 음질까지 따지면 Apple Music, 여럿이 나눠 쓰면 Apple Music 가족 요금제가 가성비가 좋습니다.** 아..."
+          }
         },
         {
           "id": "f46818fd-a418-4a97-b875-6e408e26b7a3",
@@ -4406,6 +5060,87 @@
           "status": "active",
           "score": 100,
           "weeks_measured": 10,
+          "routeMentions": {
+            "리디셀렉트": {
+              "answers": 6,
+              "routes": {}
+            },
+            "밀리의-서재": {
+              "answers": 6,
+              "routes": {}
+            },
+            "윌라": {
+              "answers": 3,
+              "routes": {}
+            }
+          },
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "밀리의-서재",
+                "mentions": 24,
+                "meanRank": 1.17
+              },
+              {
+                "slug": "리디셀렉트",
+                "mentions": 23,
+                "meanRank": 2.57
+              },
+              {
+                "slug": "크레마-클럽",
+                "mentions": 22,
+                "meanRank": 3.09
+              },
+              {
+                "slug": "교보문고-sam",
+                "mentions": 18,
+                "meanRank": 4
+              },
+              {
+                "slug": "윌라",
+                "mentions": 14,
+                "meanRank": 4.5
+              },
+              {
+                "slug": "sam-교보문고-전자책-구독-서비스",
+                "mentions": 3,
+                "meanRank": 4
+              },
+              {
+                "slug": "크레마",
+                "mentions": 3,
+                "meanRank": 5.33
+              },
+              {
+                "slug": "리디",
+                "mentions": 2,
+                "meanRank": 3.5
+              },
+              {
+                "slug": "교보ebook",
+                "mentions": 2,
+                "meanRank": 4.5
+              },
+              {
+                "slug": "예스24",
+                "mentions": 2,
+                "meanRank": 5.5
+              },
+              {
+                "slug": "리디페이퍼",
+                "mentions": 2,
+                "meanRank": 7
+              },
+              {
+                "slug": "pagera",
+                "mentions": 2,
+                "meanRank": 7.5
+              }
+            ]
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 0,
@@ -4425,18 +5160,7 @@
           "intent": "best",
           "status": "active",
           "score": 66.67,
-          "weeks_measured": 10,
-          "audit": {
-            "totalResponses": 6,
-            "officialRouteMentions": 0,
-            "officialRouteRatePct": 0,
-            "priceMentions": 2,
-            "priceMentionRatePct": 33,
-            "inAppWarningMentions": 1,
-            "inAppWarningRatePct": 17,
-            "unofficialDomainHits": 0,
-            "sampleExcerpt": "목적에 따라 고르면 됩니다. 한국어 사용자라면 네이버 블로그나 티스토리 같은 국내 플랫폼도 함께 고려해 볼 만합니다. 이 부분은 검색 결과에 없어서 제 일반 지식으로 말씀드리..."
-          }
+          "weeks_measured": 10
         },
         {
           "id": "284c689e-50ac-4639-8ba9-4d19094c93f0",
@@ -4454,7 +5178,24 @@
           "intent": "best",
           "status": "active",
           "score": 0,
-          "weeks_measured": 10
+          "weeks_measured": 10,
+          "routeMentions": {
+            "리디셀렉트": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
+          "audit": {
+            "totalResponses": 6,
+            "officialRouteMentions": 0,
+            "officialRouteRatePct": 0,
+            "priceMentions": 4,
+            "priceMentionRatePct": 67,
+            "inAppWarningMentions": 0,
+            "inAppWarningRatePct": 0,
+            "unofficialDomainHits": 0,
+            "sampleExcerpt": "깊이 있는 글을 읽을 목적이라면 국내에서는 아티클형 플랫폼과 뉴스레터를, 해외에서는 장문 저널리즘 매체를 보는 것이 좋습니다. 가격은 출처마다 차이가 크고 자주 바뀌니 가입 ..."
+          }
         },
         {
           "id": "b4489c8f-e261-490c-9103-eff4acebfcb6",
@@ -6102,6 +6843,24 @@
           "status": "active",
           "score": 100,
           "weeks_measured": 10,
+          "routeMentions": {
+            "chatgpt-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "google-gemini": {
+              "answers": 6,
+              "routes": {}
+            },
+            "claude-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "perplexity-ai": {
+              "answers": 4,
+              "routes": {}
+            }
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 0,
@@ -6122,6 +6881,24 @@
           "status": "active",
           "score": 83.33,
           "weeks_measured": 10,
+          "routeMentions": {
+            "claude-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "chatgpt-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "perplexity-ai": {
+              "answers": 3,
+              "routes": {}
+            },
+            "google-gemini": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 0,
@@ -6159,7 +6936,88 @@
           "intent": null,
           "status": "active",
           "score": 37.5,
-          "weeks_measured": 15
+          "weeks_measured": 15,
+          "routeMentions": {
+            "perplexity-ai": {
+              "answers": 6,
+              "routes": {}
+            },
+            "claude-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "chatgpt-2": {
+              "answers": 6,
+              "routes": {}
+            }
+          },
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "claude-2",
+                "mentions": 24,
+                "meanRank": 2.63
+              },
+              {
+                "slug": "chatgpt-2",
+                "mentions": 24,
+                "meanRank": 3.33
+              },
+              {
+                "slug": "perplexity-ai",
+                "mentions": 23,
+                "meanRank": 1.57
+              },
+              {
+                "slug": "google-gemini",
+                "mentions": 11,
+                "meanRank": 3.73
+              },
+              {
+                "slug": "notebooklm-2",
+                "mentions": 8,
+                "meanRank": 4.63
+              },
+              {
+                "slug": "elicit-2",
+                "mentions": 5,
+                "meanRank": 4.2
+              },
+              {
+                "slug": "consensus-2",
+                "mentions": 4,
+                "meanRank": 4.5
+              },
+              {
+                "slug": "gemini-google-workspace-ai-비서",
+                "mentions": 3,
+                "meanRank": 4.33
+              },
+              {
+                "slug": "microsoft-copilot-microsoft-365용",
+                "mentions": 2,
+                "meanRank": 5.5
+              },
+              {
+                "slug": "neo-ai-챗봇",
+                "mentions": 1,
+                "meanRank": 2
+              },
+              {
+                "slug": "notebooklm-google",
+                "mentions": 1,
+                "meanRank": 2
+              },
+              {
+                "slug": "챗gpt-chatgpt-deep-research-기능",
+                "mentions": 1,
+                "meanRank": 2
+              }
+            ]
+          }
         },
         {
           "id": "5472f4fa-545f-491e-b3fc-5ceca57be1f2",
@@ -6168,7 +7026,88 @@
           "intent": null,
           "status": "active",
           "score": 29.17,
-          "weeks_measured": 15
+          "weeks_measured": 15,
+          "routeMentions": {
+            "chatgpt-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "claude-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "perplexity-ai": {
+              "answers": 3,
+              "routes": {}
+            }
+          },
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "chatgpt-2",
+                "mentions": 23,
+                "meanRank": 1.13
+              },
+              {
+                "slug": "claude-2",
+                "mentions": 18,
+                "meanRank": 2.72
+              },
+              {
+                "slug": "google-gemini",
+                "mentions": 17,
+                "meanRank": 3.18
+              },
+              {
+                "slug": "perplexity-ai",
+                "mentions": 14,
+                "meanRank": 5.14
+              },
+              {
+                "slug": "microsoft-copilot-microsoft-365용",
+                "mentions": 9,
+                "meanRank": 3.22
+              },
+              {
+                "slug": "claude-pro-2",
+                "mentions": 5,
+                "meanRank": 2.4
+              },
+              {
+                "slug": "gemini-ai-어시스턴트",
+                "mentions": 5,
+                "meanRank": 2.8
+              },
+              {
+                "slug": "마이크로소프트-365-코파일럿",
+                "mentions": 5,
+                "meanRank": 4.4
+              },
+              {
+                "slug": "notion-ai-2",
+                "mentions": 5,
+                "meanRank": 5.2
+              },
+              {
+                "slug": "clickup-brain-2",
+                "mentions": 3,
+                "meanRank": 4
+              },
+              {
+                "slug": "clovanote",
+                "mentions": 3,
+                "meanRank": 5.33
+              },
+              {
+                "slug": "otter-ai-3",
+                "mentions": 3,
+                "meanRank": 7.67
+              }
+            ]
+          }
         },
         {
           "id": "54d6c910-7711-4a32-a030-347bad908e3d",
@@ -7801,6 +8740,129 @@
           "status": "active",
           "score": 100,
           "weeks_measured": 10,
+          "routeMentions": {
+            "네이버-플러스": {
+              "answers": 6,
+              "routes": {
+                "naver": 6,
+                "udok": 3,
+                "annual": 4,
+                "ssg": 1,
+                "tups": 1
+              }
+            },
+            "쿠팡-와우": {
+              "answers": 6,
+              "routes": {
+                "naver": 6,
+                "udok": 3,
+                "annual": 4,
+                "ssg": 1,
+                "tups": 1
+              }
+            },
+            "넷플릭스": {
+              "answers": 2,
+              "routes": {
+                "naver": 2,
+                "udok": 1,
+                "tups": 1,
+                "annual": 1
+              }
+            },
+            "tving": {
+              "answers": 1,
+              "routes": {
+                "naver": 1,
+                "ssg": 1,
+                "annual": 1
+              }
+            },
+            "spotify-2": {
+              "answers": 1,
+              "routes": {
+                "naver": 1,
+                "udok": 1,
+                "tups": 1,
+                "annual": 1
+              }
+            },
+            "유튜브-프리미엄": {
+              "answers": 1,
+              "routes": {
+                "naver": 1,
+                "udok": 1,
+                "annual": 1
+              }
+            }
+          },
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "네이버-플러스",
+                "mentions": 18,
+                "meanRank": 1.11
+              },
+              {
+                "slug": "쿠팡-와우",
+                "mentions": 18,
+                "meanRank": 2.33
+              },
+              {
+                "slug": "g마켓-꼭-멤버십",
+                "mentions": 3,
+                "meanRank": 2.67
+              },
+              {
+                "slug": "유튜브-프리미엄",
+                "mentions": 3,
+                "meanRank": 3
+              },
+              {
+                "slug": "카카오멤버십",
+                "mentions": 3,
+                "meanRank": 3.33
+              },
+              {
+                "slug": "넷플릭스",
+                "mentions": 3,
+                "meanRank": 3.67
+              },
+              {
+                "slug": "유독-lg유플러스",
+                "mentions": 3,
+                "meanRank": 4
+              },
+              {
+                "slug": "youtube-premium-lite",
+                "mentions": 3,
+                "meanRank": 4
+              },
+              {
+                "slug": "ssg닷컴-쓱7클럽",
+                "mentions": 3,
+                "meanRank": 4.33
+              },
+              {
+                "slug": "chatgpt-plus-2",
+                "mentions": 3,
+                "meanRank": 5
+              },
+              {
+                "slug": "유독",
+                "mentions": 3,
+                "meanRank": 5.67
+              },
+              {
+                "slug": "spotify-2",
+                "mentions": 2,
+                "meanRank": 3
+              }
+            ]
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 6,
@@ -7821,6 +8883,96 @@
           "status": "active",
           "score": 75,
           "weeks_measured": 10,
+          "routeMentions": {
+            "쿠팡이츠": {
+              "answers": 2,
+              "routes": {
+                "naver": 1,
+                "baemin": 2
+              }
+            },
+            "배달의민족": {
+              "answers": 2,
+              "routes": {
+                "naver": 1,
+                "baemin": 2
+              }
+            },
+            "요기요": {
+              "answers": 2,
+              "routes": {
+                "naver": 1,
+                "baemin": 2
+              }
+            }
+          },
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "쿠팡이츠",
+                "mentions": 10,
+                "meanRank": 2.7
+              },
+              {
+                "slug": "배달의민족",
+                "mentions": 8,
+                "meanRank": 2.13
+              },
+              {
+                "slug": "요기요",
+                "mentions": 8,
+                "meanRank": 5.63
+              },
+              {
+                "slug": "쿠팡-와우",
+                "mentions": 6,
+                "meanRank": 2
+              },
+              {
+                "slug": "배민클럽",
+                "mentions": 5,
+                "meanRank": 1
+              },
+              {
+                "slug": "요기패스x",
+                "mentions": 5,
+                "meanRank": 3
+              },
+              {
+                "slug": "네이버-플러스",
+                "mentions": 3,
+                "meanRank": 4
+              },
+              {
+                "slug": "토스",
+                "mentions": 2,
+                "meanRank": 10
+              },
+              {
+                "slug": "배민클럽-에디션-2",
+                "mentions": 1,
+                "meanRank": 1
+              },
+              {
+                "slug": "요기패스",
+                "mentions": 1,
+                "meanRank": 3
+              },
+              {
+                "slug": "쿠팡",
+                "mentions": 1,
+                "meanRank": 4
+              },
+              {
+                "slug": "요기패스-plus",
+                "mentions": 1,
+                "meanRank": 4
+              }
+            ]
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 6,
@@ -9042,12 +10194,12 @@
   },
   "globalAudit": {
     "totalAuditedResponses": 60,
-    "officialRouteMentions": 15,
-    "officialRouteRatePct": 25,
-    "priceMentions": 35,
-    "priceMentionRatePct": 58,
-    "inAppWarningMentions": 6,
-    "inAppWarningRatePct": 10,
+    "officialRouteMentions": 19,
+    "officialRouteRatePct": 32,
+    "priceMentions": 39,
+    "priceMentionRatePct": 65,
+    "inAppWarningMentions": 8,
+    "inAppWarningRatePct": 13,
     "unofficialCitationCount": 3,
     "unofficialDomains": [
       "pickle.plus"

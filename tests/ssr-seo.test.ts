@@ -106,8 +106,8 @@ describe('Express SSR pipeline, SEO endpoints, OG PNG routes, and security', () 
     expect(res.headers.get('content-type')).toContain('text/html');
 
     const html = await res.text();
-    expect(html).toContain('69,200');
-    expect(html).toContain('54,600');
+    expect(html).toContain('65,200');
+    expect(html).toContain('50,700');
     expect(html).toContain('2026-12-27');
     expect(html).toContain('/ko-kr/c/');
     expect(html).toContain('/ko-kr/e/');
@@ -121,6 +121,17 @@ describe('Express SSR pipeline, SEO endpoints, OG PNG routes, and security', () 
 
     expect(html.match(/<title>/g)?.length ?? 0).toBe(1);
     expect(html.match(/<meta name="description"/g)?.length ?? 0).toBe(1);
+  });
+
+  it('화면과 데이터를 gzip으로 줄여서 보낸다', async () => {
+    for (const pathname of ['/', '/brands', '/api/edition']) {
+      const res = await fetch(`${baseUrl}${pathname}`, {
+        headers: { 'Accept-Encoding': 'gzip' },
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-encoding'), pathname).toBe('gzip');
+      expect((await res.text()).length).toBeGreaterThan(1000);
+    }
   });
 
   it('renders route-specific titles, descriptions, canonicals, and og:image URLs', async () => {
@@ -206,13 +217,13 @@ describe('Express SSR pipeline, SEO endpoints, OG PNG routes, and security', () 
     expect(text).toContain(`Sitemap: ${TEST_ORIGIN}/sitemap.xml`);
   });
 
-  it('serves /sitemap.xml with 69 <loc> entries', async () => {
+  it('serves /sitemap.xml with 71 <loc> entries', async () => {
     const res = await fetch(`${baseUrl}/sitemap.xml`);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('xml');
     const xml = await res.text();
     const locMatches = xml.match(/<loc>[^<]+<\/loc>/g) ?? [];
-    expect(locMatches.length).toBe(69);
+    expect(locMatches.length).toBe(71);
     expect(xml).toContain(`<loc>${TEST_ORIGIN}/</loc>`);
   });
 

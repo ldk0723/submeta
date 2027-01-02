@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import App from '../src/App';
 import { DEFAULT_CATALOG } from '../src/engine/catalog';
 import type { SnapshotData } from '../src/engine/types';
+import { CategoriesPage } from '../src/pages/CategoriesPage';
 import { parseRoute } from '../src/router';
 import type { InitialSsrState } from '../src/types/ssr';
 
@@ -75,26 +76,28 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
       }),
     );
 
-    expect(html).toContain('69,200');
-    expect(html).toContain('54,600');
-    expect(html).toContain('결합 껍질 두꺼운 감자');
+    expect(html).toContain('65,200');
+    expect(html).toContain('50,700');
+    expect(html).toContain('갈아타면 가벼운 감자');
     expect(html).toContain('pickle.plus');
     expect(html).toContain('2026-12-27');
     expect(html).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
     expect(html).toContain('월말 카드 명세서');
     expect(html).toContain('내 구독료 계산하기');
-    expect(html).toContain('도마에 올려 깎기');
+    expect(html).toContain('이 조합 깎기');
     expect(html).toContain('id="potato-board"');
     expect(html).toContain('id="sec-ai-scale"');
     expect(html).toContain('id="sec-weekly-sprout"');
-    expect(html).toContain('6모델 통합 1위');
+    expect(html).toContain('AI 6개 종합 1위');
     expect(html).toContain('네이버 AI 모드');
     expect(html).toContain('lg:grid-cols-[minmax(0,1fr)_390px]');
-    expect(html).toContain('lg:sticky');
+    expect(html).toContain('예시 조합');
+    expect(html).toContain('AI 답변 60개 중 41개는 공식 할인을');
+    expect(html).toContain('요금제를 낮춰(넷플릭스 광고형) 6,500원');
     expect(html).toContain('id="diagnostic-workspace"');
     expect(html).toContain('id="sec-rotation"');
     expect(html).toContain('id="cross-discoveries"');
-    expect(html).toContain('1개월 차 · 2027.01');
+    expect(html).toContain('1개월째, 2027년 1월');
     expect(html).toContain('mobile-tab-bar');
     expect(html).toContain('/categories/software-ai-assistants');
     expect(html).toContain('/brands/chatgpt');
@@ -105,8 +108,11 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
     expect(html.indexOf('id="potato-board"')).toBeLessThan(
       html.indexOf('id="diagnostic-workspace"'),
     );
-    expect(html.indexOf('id="diagnostic-workspace"')).toBeLessThan(
-      html.indexOf('id="sec-ai-scale"'),
+    expect(html.indexOf('id="potato-board"')).toBeLessThan(
+      html.indexOf('id="ai-missed-facts"'),
+    );
+    expect(html.indexOf('id="ai-missed-facts"')).toBeLessThan(
+      html.indexOf('id="diagnostic-workspace"'),
     );
     expect(html.indexOf('id="diagnostic-workspace"')).toBeLessThan(
       html.indexOf('id="cross-discoveries"'),
@@ -143,11 +149,11 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
     expect(detailHtml).toContain('/brands/chatgpt');
     expect(detailHtml).toContain('/questions/');
     expect(detailHtml).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
-    expect(detailHtml).toContain('요금 원장 외 GenRank 상위 순위');
-    const extraSection = detailHtml.split('요금 원장 외 GenRank 상위 순위')[1]?.split('</section>')[0] ?? '';
-    expect(extraSection).toContain('class="tap-target inline-flex items-center gap-1 rounded-full');
-    const graphSection = detailHtml.split('동반언급 연결')[1]?.split('상위 인용 도메인')[0] ?? '';
-    expect(graphSection).toContain('class="tap-target inline-flex items-center px-1 font-bold');
+    expect(detailHtml).toContain('아직 요금을 넣지 않은 구독의 순위');
+    const extraSection = detailHtml.split('아직 요금을 넣지 않은 구독의 순위')[1]?.split('</section>')[0] ?? '';
+    expect(extraSection).toMatch(/위 <a href="https:\/\/www\.genrank\.com\/ko-kr\/e\//);
+    const graphSection = detailHtml.split('자주 같이 추천되는 구독')[1]?.split('AI가 근거로 든 사이트')[0] ?? '';
+    expect(graphSection).toMatch(/href="\/brands\/.*답변 \d+개/);
     assertCleanMarkup(detailHtml);
   });
 
@@ -172,8 +178,8 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
     expect(detailHtml).toContain('KT');
     expect(detailHtml).toContain('LG U+');
     expect(detailHtml).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
-    const coMentionSection = detailHtml.split('함께 언급된 대안 서비스')[1]?.split('관련 측정 질문')[0] ?? '';
-    expect(coMentionSection).toContain('class="tap-target inline-flex items-center gap-1 rounded-full');
+    const coMentionSection = detailHtml.split('같이 추천되는 구독')[1]?.split('GenRank가 AI에게 물은 질문')[0] ?? '';
+    expect(coMentionSection).toMatch(/href="\/brands\/.*답변 \d+개/);
     assertCleanMarkup(detailHtml);
   });
 
@@ -193,8 +199,8 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
       }),
     );
     expect(detailHtml).toContain('/ko-kr/q/ai-assistants-best-general');
-    expect(detailHtml).toContain('분석 응답');
-    expect(detailHtml).toContain('공식 결합 경로 언급');
+    expect(detailHtml).toContain('답변 6개 중 0개가 공식 할인 상품을 말했어요');
+    expect(detailHtml).toContain('가격을 말한 답변');
     expect(detailHtml).toContain('측정 주: 2026-12-27 (GenRank v7.3)');
     assertCleanMarkup(detailHtml);
   });
@@ -233,7 +239,7 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
         initialState: createInitialState('/does-not-exist'),
       }),
     );
-    expect(html).toContain('404');
+    expect(html).toContain('이 자리에는 감자가 없어요');
     expect(html).toContain('/does-not-exist');
     expect(html).toContain('href="/"');
     expect(html).toContain('href="/categories"');
@@ -262,5 +268,21 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
     expect(appSource).toContain("if (nextRoute.kind === 'home' && !target.search)");
     expect(appSource).toContain('hasUserInteractedRef.current = false;');
     expect(appSource).toMatch(/onClick=\{\(\) => setRankChangeNotice\(null\)\}\s+className="tap-target /);
+  });
+});
+
+describe('심사 지적 사항', () => {
+  it('분야별 순위의 모든 1~3위는 클릭할 수 있고, 비공식 인용은 어디인지 설명한다', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(CategoriesPage, {
+        snapshot: loadRealSnapshot(),
+        catalog: DEFAULT_CATALOG,
+      }),
+    );
+    const rows = html.match(/<li.*?<\/li>/g) ?? [];
+    expect(rows).toHaveLength(15);
+    for (const row of rows) expect(row).toContain('<a href=');
+    expect(html).toContain('pickle.plus');
+    expect(html).not.toContain('측정 규모 비교');
   });
 });
