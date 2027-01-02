@@ -1,7 +1,7 @@
 {
   "weekStart": "2026-12-27",
   "methodologyVersion": "7.3",
-  "generatedAt": "2027-01-02T09:13:19.943Z",
+  "generatedAt": "2027-01-02T09:58:01.569Z",
   "catalogCheckedAt": "2026-12-28",
   "totalQuestions": 36,
   "categories": {
@@ -260,6 +260,53 @@
           "status": "active",
           "score": 83.33,
           "weeks_measured": 10,
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "tving",
+                "mentions": 24,
+                "meanRank": 1.08
+              },
+              {
+                "slug": "wavve",
+                "mentions": 21,
+                "meanRank": 2.43
+              },
+              {
+                "slug": "넷플릭스",
+                "mentions": 21,
+                "meanRank": 2.76
+              },
+              {
+                "slug": "쿠팡플레이",
+                "mentions": 20,
+                "meanRank": 3.3
+              },
+              {
+                "slug": "디즈니",
+                "mentions": 6,
+                "meanRank": 4.5
+              },
+              {
+                "slug": "티빙과-웨이브-더블-이용권",
+                "mentions": 1,
+                "meanRank": 5
+              },
+              {
+                "slug": "라프텔",
+                "mentions": 1,
+                "meanRank": 6
+              },
+              {
+                "slug": "왓챠",
+                "mentions": 1,
+                "meanRank": 6
+              }
+            ]
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 1,
@@ -279,7 +326,74 @@
           "intent": null,
           "status": "active",
           "score": 75,
-          "weeks_measured": 13
+          "weeks_measured": 13,
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "넷플릭스",
+                "mentions": 24,
+                "meanRank": 1.21
+              },
+              {
+                "slug": "tving",
+                "mentions": 20,
+                "meanRank": 3.95
+              },
+              {
+                "slug": "쿠팡플레이",
+                "mentions": 19,
+                "meanRank": 4.89
+              },
+              {
+                "slug": "디즈니",
+                "mentions": 18,
+                "meanRank": 3.28
+              },
+              {
+                "slug": "youtube-2",
+                "mentions": 18,
+                "meanRank": 4.22
+              },
+              {
+                "slug": "wavve",
+                "mentions": 8,
+                "meanRank": 7.13
+              },
+              {
+                "slug": "pluto-tv-2",
+                "mentions": 8,
+                "meanRank": 7.5
+              },
+              {
+                "slug": "tubi-2",
+                "mentions": 7,
+                "meanRank": 7.29
+              },
+              {
+                "slug": "vlc-media-player-2",
+                "mentions": 6,
+                "meanRank": 8.33
+              },
+              {
+                "slug": "hbo-max",
+                "mentions": 4,
+                "meanRank": 3.25
+              },
+              {
+                "slug": "hulu-2",
+                "mentions": 4,
+                "meanRank": 4.25
+              },
+              {
+                "slug": "amazon-prime-video-2",
+                "mentions": 4,
+                "meanRank": 6
+              }
+            ]
+          }
         },
         {
           "id": "7cc1f424-05ea-48ed-baf4-4bcc7b432202",
@@ -326,7 +440,74 @@
           "intent": null,
           "status": "active",
           "score": 25,
-          "weeks_measured": 13
+          "weeks_measured": 13,
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "디즈니",
+                "mentions": 24,
+                "meanRank": 1.21
+              },
+              {
+                "slug": "넷플릭스",
+                "mentions": 23,
+                "meanRank": 2.13
+              },
+              {
+                "slug": "유튜브-키즈",
+                "mentions": 16,
+                "meanRank": 3.31
+              },
+              {
+                "slug": "tving",
+                "mentions": 10,
+                "meanRank": 4.2
+              },
+              {
+                "slug": "쿠팡플레이",
+                "mentions": 10,
+                "meanRank": 4.9
+              },
+              {
+                "slug": "wavve",
+                "mentions": 7,
+                "meanRank": 5.86
+              },
+              {
+                "slug": "pbs-kids-2",
+                "mentions": 6,
+                "meanRank": 3.83
+              },
+              {
+                "slug": "kidoodle-tv-2",
+                "mentions": 6,
+                "meanRank": 4.84
+              },
+              {
+                "slug": "pluto-tv-2",
+                "mentions": 3,
+                "meanRank": 6.33
+              },
+              {
+                "slug": "pbs-kids-video",
+                "mentions": 2,
+                "meanRank": 2
+              },
+              {
+                "slug": "apple-tv",
+                "mentions": 2,
+                "meanRank": 4
+              },
+              {
+                "slug": "amazon-prime-video-2",
+                "mentions": 2,
+                "meanRank": 5
+              }
+            ]
+          }
         },
         {
           "id": "d76795f7-f090-4299-a925-b7886b881308",
@@ -335,7 +516,74 @@
           "intent": "best",
           "status": "active",
           "score": 16.67,
-          "weeks_measured": 10
+          "weeks_measured": 10,
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "tving",
+                "mentions": 24,
+                "meanRank": 1.58
+              },
+              {
+                "slug": "쿠팡플레이",
+                "mentions": 23,
+                "meanRank": 1.57
+              },
+              {
+                "slug": "spotv-now",
+                "mentions": 22,
+                "meanRank": 3.14
+              },
+              {
+                "slug": "wavve",
+                "mentions": 5,
+                "meanRank": 3.8
+              },
+              {
+                "slug": "넷플릭스",
+                "mentions": 2,
+                "meanRank": 3.5
+              },
+              {
+                "slug": "치지직",
+                "mentions": 2,
+                "meanRank": 5
+              },
+              {
+                "slug": "스포티비go",
+                "mentions": 1,
+                "meanRank": 2
+              },
+              {
+                "slug": "nba-league-pass",
+                "mentions": 1,
+                "meanRank": 4
+              },
+              {
+                "slug": "tvn-sports",
+                "mentions": 1,
+                "meanRank": 4
+              },
+              {
+                "slug": "soop",
+                "mentions": 1,
+                "meanRank": 5
+              },
+              {
+                "slug": "apple-tv",
+                "mentions": 1,
+                "meanRank": 5
+              },
+              {
+                "slug": "kbs",
+                "mentions": 1,
+                "meanRank": 6
+              }
+            ]
+          }
         }
       ],
       "graph": {
@@ -2308,7 +2556,74 @@
           "intent": "best",
           "status": "active",
           "score": 40,
-          "weeks_measured": 10
+          "weeks_measured": 10,
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "spotify-2",
+                "mentions": 24,
+                "meanRank": 1
+              },
+              {
+                "slug": "youtube-music-2",
+                "mentions": 23,
+                "meanRank": 2.74
+              },
+              {
+                "slug": "melon",
+                "mentions": 22,
+                "meanRank": 2.95
+              },
+              {
+                "slug": "애플뮤직",
+                "mentions": 12,
+                "meanRank": 3.75
+              },
+              {
+                "slug": "flo",
+                "mentions": 11,
+                "meanRank": 3.54
+              },
+              {
+                "slug": "지니뮤직",
+                "mentions": 6,
+                "meanRank": 5.33
+              },
+              {
+                "slug": "네이버-바이브",
+                "mentions": 3,
+                "meanRank": 4.33
+              },
+              {
+                "slug": "tidal-2",
+                "mentions": 3,
+                "meanRank": 5.67
+              },
+              {
+                "slug": "네이버-vibe",
+                "mentions": 1,
+                "meanRank": 4
+              },
+              {
+                "slug": "qobuz-2",
+                "mentions": 1,
+                "meanRank": 5
+              },
+              {
+                "slug": "pandora-music-streaming-service",
+                "mentions": 1,
+                "meanRank": 6
+              },
+              {
+                "slug": "아큐라디오",
+                "mentions": 1,
+                "meanRank": 7
+              }
+            ]
+          }
         },
         {
           "id": "822c1a53-607f-4879-8687-a95fa0f2e027",
@@ -2318,6 +2633,73 @@
           "status": "active",
           "score": 30,
           "weeks_measured": 13,
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "youtube-music-2",
+                "mentions": 20,
+                "meanRank": 3.5
+              },
+              {
+                "slug": "melon",
+                "mentions": 20,
+                "meanRank": 3.6
+              },
+              {
+                "slug": "spotify-2",
+                "mentions": 18,
+                "meanRank": 3.39
+              },
+              {
+                "slug": "애플뮤직",
+                "mentions": 17,
+                "meanRank": 4.76
+              },
+              {
+                "slug": "유튜브-프리미엄",
+                "mentions": 15,
+                "meanRank": 4.67
+              },
+              {
+                "slug": "flo",
+                "mentions": 14,
+                "meanRank": 5.14
+              },
+              {
+                "slug": "지니뮤직",
+                "mentions": 12,
+                "meanRank": 5.08
+              },
+              {
+                "slug": "네이버-플러스",
+                "mentions": 6,
+                "meanRank": 3.83
+              },
+              {
+                "slug": "벅스",
+                "mentions": 6,
+                "meanRank": 6.84
+              },
+              {
+                "slug": "kt",
+                "mentions": 6,
+                "meanRank": 8.83
+              },
+              {
+                "slug": "lg-u",
+                "mentions": 6,
+                "meanRank": 10.33
+              },
+              {
+                "slug": "sk텔레콤",
+                "mentions": 5,
+                "meanRank": 7.2
+              }
+            ]
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 3,
@@ -4406,6 +4788,73 @@
           "status": "active",
           "score": 100,
           "weeks_measured": 10,
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "밀리의-서재",
+                "mentions": 24,
+                "meanRank": 1.17
+              },
+              {
+                "slug": "리디셀렉트",
+                "mentions": 23,
+                "meanRank": 2.57
+              },
+              {
+                "slug": "크레마-클럽",
+                "mentions": 22,
+                "meanRank": 3.09
+              },
+              {
+                "slug": "교보문고-sam",
+                "mentions": 18,
+                "meanRank": 4
+              },
+              {
+                "slug": "윌라",
+                "mentions": 14,
+                "meanRank": 4.5
+              },
+              {
+                "slug": "sam-교보문고-전자책-구독-서비스",
+                "mentions": 3,
+                "meanRank": 4
+              },
+              {
+                "slug": "크레마",
+                "mentions": 3,
+                "meanRank": 5.33
+              },
+              {
+                "slug": "리디",
+                "mentions": 2,
+                "meanRank": 3.5
+              },
+              {
+                "slug": "교보ebook",
+                "mentions": 2,
+                "meanRank": 4.5
+              },
+              {
+                "slug": "예스24",
+                "mentions": 2,
+                "meanRank": 5.5
+              },
+              {
+                "slug": "리디페이퍼",
+                "mentions": 2,
+                "meanRank": 7
+              },
+              {
+                "slug": "pagera",
+                "mentions": 2,
+                "meanRank": 7.5
+              }
+            ]
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 0,
@@ -6159,7 +6608,74 @@
           "intent": null,
           "status": "active",
           "score": 37.5,
-          "weeks_measured": 15
+          "weeks_measured": 15,
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "claude-2",
+                "mentions": 24,
+                "meanRank": 2.63
+              },
+              {
+                "slug": "chatgpt-2",
+                "mentions": 24,
+                "meanRank": 3.33
+              },
+              {
+                "slug": "perplexity-ai",
+                "mentions": 23,
+                "meanRank": 1.57
+              },
+              {
+                "slug": "google-gemini",
+                "mentions": 11,
+                "meanRank": 3.73
+              },
+              {
+                "slug": "notebooklm-2",
+                "mentions": 8,
+                "meanRank": 4.63
+              },
+              {
+                "slug": "elicit-2",
+                "mentions": 5,
+                "meanRank": 4.2
+              },
+              {
+                "slug": "consensus-2",
+                "mentions": 4,
+                "meanRank": 4.5
+              },
+              {
+                "slug": "gemini-google-workspace-ai-비서",
+                "mentions": 3,
+                "meanRank": 4.33
+              },
+              {
+                "slug": "microsoft-copilot-microsoft-365용",
+                "mentions": 2,
+                "meanRank": 5.5
+              },
+              {
+                "slug": "neo-ai-챗봇",
+                "mentions": 1,
+                "meanRank": 2
+              },
+              {
+                "slug": "notebooklm-google",
+                "mentions": 1,
+                "meanRank": 2
+              },
+              {
+                "slug": "챗gpt-chatgpt-deep-research-기능",
+                "mentions": 1,
+                "meanRank": 2
+              }
+            ]
+          }
         },
         {
           "id": "5472f4fa-545f-491e-b3fc-5ceca57be1f2",
@@ -6168,7 +6684,74 @@
           "intent": null,
           "status": "active",
           "score": 29.17,
-          "weeks_measured": 15
+          "weeks_measured": 15,
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "chatgpt-2",
+                "mentions": 23,
+                "meanRank": 1.13
+              },
+              {
+                "slug": "claude-2",
+                "mentions": 18,
+                "meanRank": 2.72
+              },
+              {
+                "slug": "google-gemini",
+                "mentions": 17,
+                "meanRank": 3.18
+              },
+              {
+                "slug": "perplexity-ai",
+                "mentions": 14,
+                "meanRank": 5.14
+              },
+              {
+                "slug": "microsoft-copilot-microsoft-365용",
+                "mentions": 9,
+                "meanRank": 3.22
+              },
+              {
+                "slug": "claude-pro-2",
+                "mentions": 5,
+                "meanRank": 2.4
+              },
+              {
+                "slug": "gemini-ai-어시스턴트",
+                "mentions": 5,
+                "meanRank": 2.8
+              },
+              {
+                "slug": "마이크로소프트-365-코파일럿",
+                "mentions": 5,
+                "meanRank": 4.4
+              },
+              {
+                "slug": "notion-ai-2",
+                "mentions": 5,
+                "meanRank": 5.2
+              },
+              {
+                "slug": "clickup-brain-2",
+                "mentions": 3,
+                "meanRank": 4
+              },
+              {
+                "slug": "clovanote",
+                "mentions": 3,
+                "meanRank": 5.33
+              },
+              {
+                "slug": "otter-ai-3",
+                "mentions": 3,
+                "meanRank": 7.67
+              }
+            ]
+          }
         },
         {
           "id": "54d6c910-7711-4a32-a030-347bad908e3d",
@@ -7801,6 +8384,73 @@
           "status": "active",
           "score": 100,
           "weeks_measured": 10,
+          "mentions4w": {
+            "fromWeek": "2026-12-06",
+            "toWeek": "2026-12-27",
+            "trials": 24,
+            "brands": [
+              {
+                "slug": "네이버-플러스",
+                "mentions": 18,
+                "meanRank": 1.11
+              },
+              {
+                "slug": "쿠팡-와우",
+                "mentions": 18,
+                "meanRank": 2.33
+              },
+              {
+                "slug": "g마켓-꼭-멤버십",
+                "mentions": 3,
+                "meanRank": 2.67
+              },
+              {
+                "slug": "유튜브-프리미엄",
+                "mentions": 3,
+                "meanRank": 3
+              },
+              {
+                "slug": "카카오멤버십",
+                "mentions": 3,
+                "meanRank": 3.33
+              },
+              {
+                "slug": "넷플릭스",
+                "mentions": 3,
+                "meanRank": 3.67
+              },
+              {
+                "slug": "유독-lg유플러스",
+                "mentions": 3,
+                "meanRank": 4
+              },
+              {
+                "slug": "youtube-premium-lite",
+                "mentions": 3,
+                "meanRank": 4
+              },
+              {
+                "slug": "ssg닷컴-쓱7클럽",
+                "mentions": 3,
+                "meanRank": 4.33
+              },
+              {
+                "slug": "chatgpt-plus-2",
+                "mentions": 3,
+                "meanRank": 5
+              },
+              {
+                "slug": "유독",
+                "mentions": 3,
+                "meanRank": 5.67
+              },
+              {
+                "slug": "spotify-2",
+                "mentions": 2,
+                "meanRank": 3
+              }
+            ]
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 6,

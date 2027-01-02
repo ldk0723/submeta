@@ -6,6 +6,7 @@ import {
   extractCrossDataDiscoveries,
 } from '../src/engine/aiTax';
 import { getBrandDirectPriceKrw, optimizeBundle } from '../src/engine/optimizer';
+import { getDefaultBrandIds } from '../src/engine/presets';
 import type {
   CatalogLedger,
   GenRankCategoryKey,
@@ -178,11 +179,12 @@ function buildOgPayload(args: {
   const footerLine = `출처: GenRank.com · 측정 주 ${snapshot.weekStart} · 환율 ${Math.round(fxRate).toLocaleString('ko-KR')}원/$`;
 
   if (kind === 'home') {
-    const consensus = computeAiModelProfiles(
-      snapshot,
+    const basic = optimizeBundle(
+      getDefaultBrandIds(snapshot, catalog),
       constraints,
       catalog,
-    )[0];
+      snapshot,
+    );
     const cross = extractCrossDataDiscoveries(
       snapshot,
       constraints,
@@ -195,8 +197,8 @@ function buildOgPayload(args: {
     return {
       eyebrow: '구독료 깎기',
       title: '내 구독료, 껍질만 깎아요',
-      metric: `월 -${formatKrw(consensus.monthlyAiTaxKrw)}`,
-      metricSub: `직구독 ${formatKrw(consensus.directTotalKrw)} → 알감자 ${formatKrw(consensus.optimalResult.optimalTotalKrw)} · 동반추천 최대 -${maxCliffPct}%`,
+      metric: `월 -${formatKrw(basic.directTotalKrw - basic.optimalTotalKrw)}`,
+      metricSub: `직구독 ${formatKrw(basic.directTotalKrw)} → 알감자 ${formatKrw(basic.optimalTotalKrw)} · 동반추천 최대 -${maxCliffPct}%`,
       footerLine,
     };
   }

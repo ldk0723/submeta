@@ -17,6 +17,7 @@ import type {
   WeeklyMover,
   WeeklyReceiptImpact,
 } from '../engine/aiTax';
+import { resolvePresets } from '../engine/presets';
 import {
   computeLockedSavingsView,
   type RedPenDiagnosis,
@@ -52,7 +53,7 @@ export interface HomePageProps {
   aiModelProfiles: AiModelProfile[];
   activeModelId: string | null;
   onSelectModelPotato: (profile: AiModelProfile) => void;
-  onResetToConsensus: () => void;
+  onResetToDefault: () => void;
   movers: WeeklyMover[];
   weeklyImpact: WeeklyReceiptImpact;
   diagnosis: RedPenDiagnosis;
@@ -70,11 +71,9 @@ export interface HomePageProps {
   constraints: UserConstraints;
   onUpdateConstraints: (patch: Partial<UserConstraints>) => void;
   flexMap: Map<string, FlexibilityScore>;
-  activePresetId: string | null;
   onApplyPreset: (preset: PresetDef) => void;
   onApplyDefaultPreset: () => void;
   onFillAiRank1: () => void;
-  onReset: () => void;
   pickerFilter: 'all' | UiCategory;
   onPickerFilterChange: (next: 'all' | UiCategory) => void;
   result: OptimizeResult;
@@ -140,7 +139,7 @@ export function HomePage({
   aiModelProfiles,
   activeModelId,
   onSelectModelPotato,
-  onResetToConsensus,
+  onResetToDefault,
   movers,
   weeklyImpact,
   diagnosis,
@@ -158,11 +157,9 @@ export function HomePage({
   constraints,
   onUpdateConstraints,
   flexMap,
-  activePresetId,
   onApplyPreset,
   onApplyDefaultPreset,
   onFillAiRank1,
-  onReset,
   pickerFilter,
   onPickerFilterChange,
   result,
@@ -267,7 +264,7 @@ export function HomePage({
         canUndoSwap={Boolean(onUndoSwap)}
         detectedIosBrandIds={detectedIosBrandIds}
         activeModelLabel={activeModelLabel}
-        onResetToConsensus={onResetToConsensus}
+        onResetToDefault={onResetToDefault}
       />
 
       {!isStatusUrgent && statusBanner}
@@ -334,13 +331,11 @@ export function HomePage({
             totalKrw={diagnosis.originalPaidTotalKrw}
             weekStart={snapshot.weekStart}
             methodologyVersion={snapshot.methodologyVersion}
-            activePresetId={activePresetId}
             onApplyPreset={onApplyPreset}
-            onReset={onReset}
             filter={pickerFilter}
             onFilterChange={onPickerFilterChange}
             brands={catalog.brands}
-            presets={catalog.presets}
+            presets={resolvePresets(snapshot, catalog)}
             onNavigate={onNavigate}
           />
         </div>

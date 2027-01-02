@@ -11,6 +11,7 @@ import {
 } from './engine/aiTax';
 import { computeFlexibilityScores } from './engine/flexibility';
 import { optimizeBundle } from './engine/optimizer';
+import { getDefaultBrandIds } from './engine/presets';
 import {
   buildRedPenDiagnosis,
   type SwapBaselineSnapshot,
@@ -102,7 +103,7 @@ function buildInitialSelection(
   }
 
   return {
-    brandIds: getDefaultConsensusBrandIds(snapshot, catalog),
+    brandIds: getDefaultBrandIds(snapshot, catalog),
     constraints: { ...DEFAULT_BASE_CONSTRAINTS },
     iosBrandIds: [],
   };
@@ -183,8 +184,7 @@ export default function App({ initialState }: AppProps) {
     useState<ParsedStatementResult | null>(null);
   const [billingDay, setBillingDay] = useState<number>(25);
 
-  const [activePresetId, setActivePresetId] = useState<string | null>(null);
-  const [activeModelId, setActiveModelId] = useState<string | null>('consensus');
+  const [activeModelId, setActiveModelId] = useState<string | null>(null);
   const [pickerFilter, setPickerFilter] = useState<'all' | UiCategory>('all');
   const [swapAppliedBanner, setSwapAppliedBanner] = useState<string | null>(null);
   const [preSwapBaseline, setPreSwapBaseline] =
@@ -314,12 +314,11 @@ export default function App({ initialState }: AppProps) {
           });
         } else {
           hasUserInteractedRef.current = false;
-          setSelectedBrandIds(getDefaultConsensusBrandIds(snapshot, catalog));
+          setSelectedBrandIds(getDefaultBrandIds(snapshot, catalog));
           setDetectedIosBrandIds([]);
           setPastedAmountsByBrand({});
           setLastParseResult(null);
           setConstraints({ ...DEFAULT_BASE_CONSTRAINTS });
-          setActivePresetId(null);
           setSwapAppliedBanner(null);
           setPreSwapBaseline(null);
         }
@@ -528,7 +527,6 @@ export default function App({ initialState }: AppProps) {
       setSelectedBrandIds(parsed.brandIds);
       setDetectedIosBrandIds(parsed.detectedIosBrandIds);
       setPastedAmountsByBrand(parsed.pastedAmountsByBrand);
-      setActivePresetId(null);
       setSwapAppliedBanner(null);
       setPreSwapBaseline(null);
       showToast(`${parsed.brandIds.length}개 구독의 껍질을 계산했습니다.`);
@@ -552,7 +550,6 @@ export default function App({ initialState }: AppProps) {
     setSelectedBrandIds(brandIds);
     setDetectedIosBrandIds([]);
     setPastedAmountsByBrand({});
-    setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
     showToast('선택한 결합 세트를 영수증에 적용했습니다.');
@@ -565,7 +562,6 @@ export default function App({ initialState }: AppProps) {
 
   const handleToggleBrand = (brandId: string) => {
     hasUserInteractedRef.current = true;
-    setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
     setSelectedBrandIds((prev) => {
@@ -582,7 +578,6 @@ export default function App({ initialState }: AppProps) {
 
   const handleUpdateConstraints = (patch: Partial<UserConstraints>) => {
     hasUserInteractedRef.current = true;
-    setActivePresetId(null);
     setConstraints((prev) => ({ ...prev, ...patch }));
   };
 
@@ -605,7 +600,6 @@ export default function App({ initialState }: AppProps) {
     setSelectedBrandIds(getDefaultConsensusBrandIds(snapshot, catalog));
     setDetectedIosBrandIds([]);
     setPastedAmountsByBrand({});
-    setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
     showToast('AI 통합 1위 조합을 채웠습니다.');
@@ -613,10 +607,10 @@ export default function App({ initialState }: AppProps) {
 
   const handleApplyPreset = (preset: PresetDef) => {
     hasUserInteractedRef.current = true;
-    setActivePresetId(preset.id);
     setSelectedBrandIds([...preset.brandIds]);
     setDetectedIosBrandIds([]);
     setPastedAmountsByBrand({});
+    setLastParseResult(null);
     setConstraints({
       carrier: preset.constraints.carrier ?? 'MVNO',
       allowAds: preset.constraints.allowAds ?? true,
@@ -631,19 +625,13 @@ export default function App({ initialState }: AppProps) {
     showToast(`'${preset.label}' 조합을 적용했습니다.`);
   };
 
-  const handleApplyDefaultPreset = () => {
-    const def = catalog.presets[0];
-    if (def) handleApplyPreset(def);
-  };
-
   const handleReset = () => {
     hasUserInteractedRef.current = true;
-    setSelectedBrandIds(getDefaultConsensusBrandIds(snapshot, catalog));
+    setSelectedBrandIds(getDefaultBrandIds(snapshot, catalog));
     setDetectedIosBrandIds([]);
     setPastedAmountsByBrand({});
     setLastParseResult(null);
     setConstraints({ ...DEFAULT_BASE_CONSTRAINTS });
-    setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
     showToast('기본 조합으로 초기화했습니다.');
@@ -679,7 +667,6 @@ export default function App({ initialState }: AppProps) {
           },
     );
     setSelectedBrandIds([...swap.nextBrandIds]);
-    setActivePresetId(null);
     setSwapAppliedBanner(
       `${swap.fromBrandName} → ${swap.toBrandName} 적용 (월 ${swap.extraSavingsKrw.toLocaleString('ko-KR')}원 추가 절감)`,
     );
@@ -738,7 +725,6 @@ export default function App({ initialState }: AppProps) {
       ? selectedBrandIds
       : [...selectedBrandIds, brandId];
     setSelectedBrandIds(nextIds);
-    setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
     const query = serializeShareQuery({
@@ -761,7 +747,6 @@ export default function App({ initialState }: AppProps) {
   const handleApplyBudgetCombo = (brandIds: string[]) => {
     hasUserInteractedRef.current = true;
     setSelectedBrandIds(brandIds);
-    setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
     const query = serializeShareQuery({
@@ -786,7 +771,6 @@ export default function App({ initialState }: AppProps) {
     setSelectedBrandIds([...profile.brandIds]);
     setDetectedIosBrandIds([]);
     setPastedAmountsByBrand({});
-    setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
     showToast(`'${profile.label}' 조합을 깎았습니다.`);
@@ -843,9 +827,9 @@ export default function App({ initialState }: AppProps) {
             aiModelProfiles={aiModelProfiles}
             activeModelId={activeModelId}
             onSelectModelPotato={handleSelectModelPotato}
-            onResetToConsensus={() => {
-              setActiveModelId('consensus');
-              handleFillAiRank1();
+            onResetToDefault={() => {
+              setActiveModelId(null);
+              handleReset();
             }}
             movers={weeklyMovers}
             weeklyImpact={weeklyImpact}
@@ -873,22 +857,17 @@ export default function App({ initialState }: AppProps) {
             constraints={constraints}
             onUpdateConstraints={handleUpdateConstraints}
             flexMap={flexMap}
-            activePresetId={activePresetId}
             onApplyPreset={(preset) => {
               setActiveModelId(null);
               handleApplyPreset(preset);
             }}
             onApplyDefaultPreset={() => {
               setActiveModelId(null);
-              handleApplyDefaultPreset();
+              handleReset();
             }}
             onFillAiRank1={() => {
               setActiveModelId('consensus');
               handleFillAiRank1();
-            }}
-            onReset={() => {
-              setActiveModelId('consensus');
-              handleReset();
             }}
             pickerFilter={pickerFilter}
             onPickerFilterChange={setPickerFilter}

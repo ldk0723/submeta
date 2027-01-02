@@ -106,8 +106,8 @@ describe('Express SSR pipeline, SEO endpoints, OG PNG routes, and security', () 
     expect(res.headers.get('content-type')).toContain('text/html');
 
     const html = await res.text();
-    expect(html).toContain('69,200');
-    expect(html).toContain('54,600');
+    expect(html).toContain('65,200');
+    expect(html).toContain('50,700');
     expect(html).toContain('2026-12-27');
     expect(html).toContain('/ko-kr/c/');
     expect(html).toContain('/ko-kr/e/');

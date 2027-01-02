@@ -31,9 +31,13 @@ describe('catalog ledger (2026-12-28)', () => {
       if (o.expiresAt) expect(o.expiresAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
     expect(PRESETS.map((p) => p.id)).toEqual([
-      'office-ai-yt',
-      'ott-binger',
-      'mvno-student',
+      'basic',
+      'ai-worker',
+      'student',
+      'drama',
+      'sports',
+      'kids',
+      'book-music',
     ]);
     expect(ADVISORY_CARDS.some((c) => /톡톡O/i.test(c.name))).toBe(false);
     expect(calcDynamicKrw(20, 1450)).toBe(31900);

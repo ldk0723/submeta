@@ -1,6 +1,7 @@
 import { useEffect, useState, type MouseEvent } from 'react';
-import { genrankEntityUrl } from '../engine/aiTax';
-import { BRANDS, CATEGORY_META, PRESETS } from '../engine/catalog';
+import { genrankEntityUrl, genrankQuestionUrl } from '../engine/aiTax';
+import { BRANDS, CATEGORY_META } from '../engine/catalog';
+import type { ResolvedPreset } from '../engine/presets';
 import type {
   BrandDef,
   FlexibilityScore,
@@ -18,13 +19,11 @@ export interface SubscriptionPickerProps {
   totalKrw: number;
   weekStart: string;
   methodologyVersion: string;
-  activePresetId: string | null;
   onApplyPreset: (preset: PresetDef) => void;
-  onReset: () => void;
   filter?: 'all' | UiCategory;
   onFilterChange?: (next: 'all' | UiCategory) => void;
   brands?: BrandDef[];
-  presets?: PresetDef[];
+  presets?: ResolvedPreset[];
   onNavigate?: (href: string) => void;
 }
 
@@ -39,15 +38,15 @@ const FILTER_TABS: Array<{ key: 'all' | UiCategory; label: string }> = [
 
 /** 펼치기 전에 보이는 아홉 가지. 기본으로 뽑혀 있는 감자와 싹이 번갈아 보이는 순서다. */
 const FRONT_ROW_IDS = [
-  'chatgpt',
-  'claude',
   'netflix',
+  'claude',
+  'youtube-premium',
   'tving',
+  'naver-membership',
   'spotify',
+  'chatgpt',
   'gemini',
-  'millie',
   'coupang-wow',
-  'ridi-select',
 ];
 
 const won = (value: number) => value.toLocaleString('ko-KR');
@@ -79,13 +78,11 @@ export function SubscriptionPicker({
   totalKrw,
   weekStart,
   methodologyVersion,
-  activePresetId,
   onApplyPreset,
-  onReset,
   filter = 'all',
   onFilterChange,
   brands = BRANDS,
-  presets = PRESETS,
+  presets = [],
   onNavigate,
 }: SubscriptionPickerProps) {
   const [expanded, setExpanded] = useState(false);
@@ -100,6 +97,11 @@ export function SubscriptionPicker({
   }, [selectedBrandIds]);
 
   const count = selectedBrandIds.length;
+  const activePreset = presets.find(
+    (preset) =>
+      preset.brandIds.length === count &&
+      preset.brandIds.every((id) => selectedBrandIds.includes(id)),
+  );
   const query = searchQuery.trim().toLowerCase();
   const showAll = expanded || filter !== 'all' || query !== '';
 
@@ -291,10 +293,10 @@ export function SubscriptionPicker({
           <button
             key={preset.id}
             type="button"
-            aria-pressed={activePresetId === preset.id}
+            aria-pressed={activePreset === preset}
             onClick={() => onApplyPreset(preset)}
             className={`tap-target cursor-pointer rounded-full px-4 font-medium whitespace-nowrap ${
-              activePresetId === preset.id
+              activePreset === preset
                 ? 'bg-[#FCF5E3] text-[#3A2415]'
                 : 'bg-[#563519] hover:bg-[#4A2D14]'
             }`}
@@ -302,14 +304,39 @@ export function SubscriptionPicker({
             {preset.label}
           </button>
         ))}
-        <button
-          type="button"
-          onClick={onReset}
-          className="tap-target cursor-pointer px-2 underline underline-offset-4"
-        >
-          기본 조합
-        </button>
       </div>
+
+      {activePreset && (
+        <div className="mt-4 max-w-[46em] text-[15px] leading-relaxed break-keep">
+          <p className="font-semibold">{activePreset.description}</p>
+          {activePreset.evidence.length > 0 && (
+            <>
+              <ul className="mt-1">
+                {activePreset.evidence.map((item) => (
+                  <li key={item.brandId}>
+                    {brands.find((brand) => brand.id === item.brandId)?.name}
+                    {item.mentionedAs && `(${item.mentionedAs} 기준)`}:{' '}
+                    <a
+                      href={genrankQuestionUrl(item.questionSlug)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline underline-offset-4"
+                    >
+                      {item.questionText}
+                    </a>{' '}
+                    답변 {item.trials}개 중 {item.mentions}개
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1 text-sm">
+                최근 4주 GenRank 답변에 많이 나온 구독이에요. 질문은 감자 깎기가 골랐고, 이용자
+                수는 아니에요.
+              </p>
+            </>
+          )}
+          {activePreset.note && <p className="mt-1 text-sm">{activePreset.note}</p>}
+        </div>
+      )}
 
       <p className="mt-4 pb-6 text-sm">
         순위는 월요일마다 바뀌어요. 측정 주: {weekStart} (GenRank v{methodologyVersion}){' '}

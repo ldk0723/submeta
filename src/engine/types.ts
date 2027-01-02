@@ -83,11 +83,15 @@ export interface UserConstraints {
 }
 
 export interface PresetDef {
-  id: 'office-ai-yt' | 'ott-binger' | 'mvno-student';
+  id: string;
   label: string;
   description: string;
+  /** 통계를 못 받았을 때만 쓰는 저장값 */
   brandIds: string[];
+  /** 어느 GenRank 질문에서 몇 개를 고를지 */
+  picks: Array<{ question: string; take: number; studentPriceOnly?: boolean }>;
   constraints: Partial<UserConstraints>;
+  note?: string;
 }
 
 export interface AdvisoryCardDef {
@@ -171,6 +175,13 @@ export interface SnapshotRanking {
   previous_rank: number | null;
 }
 
+export interface SnapshotQuestionMentions {
+  fromWeek: string;
+  toWeek: string;
+  trials: number;
+  brands: Array<{ slug: string; mentions: number; meanRank: number }>;
+}
+
 export interface SnapshotQuestion {
   id: string;
   slug: string;
@@ -180,6 +191,8 @@ export interface SnapshotQuestion {
   score: number;
   weeks_measured: number;
   audit?: AuditSummary;
+  /** 추천 조합에 쓰는 질문에만 있는 최근 4주 언급 집계 */
+  mentions4w?: SnapshotQuestionMentions;
 }
 
 export interface SnapshotGraphNode {

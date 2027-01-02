@@ -18,7 +18,7 @@ npm run build
 # 3. SSR 서버 실행 (기본 http://localhost:8080)
 npm start
 
-# 4. 오프라인 원장 감사 + 전체 테스트 (19파일 · 128테스트)
+# 4. 오프라인 원장 감사 + 전체 테스트 (20파일 · 133테스트)
 npm run check-catalog -- --offline-audit && npm test
 
 # 5. GenRank 스냅샷 갱신 (서버 환경변수 GENRANK_API_KEY 필요)
@@ -32,6 +32,10 @@ npm run refresh-snapshot
 1. **감자밭과 감자 깎기** (`SubscriptionPicker.tsx`, `PotatoPeelBoard.tsx`, `statementParser.ts`): 구독을 뽑거나 카드 결제 문자를 붙여 넣고 드래그·탭·키보드로 껍질을 깎습니다. 결제 문자에 금액이 있으면 정가가 아니라 실제로 내는 금액에서 계산하고, 지금 내는 금액이 더 싸면 바꾸라고 하지 않습니다. 싹의 모양은 GenRank 주간 순위 변동입니다.
 2. **AI가 빠뜨린 공식 할인** (`AiMissedFacts.tsx`, `audit.ts`): AI 답변 60개 중 41개가 네이버 멤버십, 유독, T우주 같은 공식 결합 상품을 말하지 않았습니다. 멤버십을 직접 물은 질문 2개를 빼면 48개 중 7개만 말했습니다. 질문마다 GenRank 원문으로 연결합니다.
 3. **알감자 영수증** (`ReceiptSidebar.tsx`, `receipt.ts`): 구독별 할인 이유와 광고형·약정·연간 결제 조건, 갈아타기 순서를 보여주고 PNG·SVG·공유 문구·`.ics` 알림으로 내보냅니다. 3개월 교체표는 아래 상세 근거에서 볼 수 있습니다.
+
+### 기본 조합과 특성별 추천 조합
+
+`기본`, `AI로 일하는 직장인`, `대학생`, `드라마·예능`, `스포츠 중계`, `아이 있는 집`, `책·음악`마다 어울리는 GenRank 질문을 정해 두고(`data/catalog.json`의 `presets`), 그 질문의 최근 4주 답변에 가장 많이 나온 구독을 담습니다(`presets.ts`). 매주 데이터가 바뀌면 조합도 바뀌며, 구독마다 질문 링크와 언급 횟수를 보여줍니다. 질문 선택은 감자 깎기가 했고, 언급 횟수는 AI 추천 빈도이지 실제 이용자 수가 아닙니다. 결제 상품이 다른 두 가지는 바꿔 담습니다(YouTube Music → YouTube Premium, 쿠팡플레이 → 쿠팡 와우).
 
 ### 답변을 확인한 질문을 고른 기준
 
@@ -52,7 +56,7 @@ npm run refresh-snapshot
 | `/questions/ai-assistants-best-general` | 질문별 공식 경유·인앱 경고 감사 결과 | `/og/question/ai-assistants-best-general.png` |
 | `/tools/budget`, `/tools/benefits`, `/tools/split` | 예산 설계·숨은 혜택·공식 공동 정산 도구 | `/og/tool/{budget,benefits,split}.png` |
 
-## GenRank.com API v2 호출 경로 (1회 갱신 = 36콜)
+## GenRank.com API v2 호출 경로 (1회 갱신 = 42콜)
 
 | 엔드포인트 | 호출 | 용도 |
 | --- | ---: | --- |
@@ -62,7 +66,7 @@ npm run refresh-snapshot
 | `GET /categories/{key}/graph?language=ko&nodes=20&domains=5` | 5 | 동반언급 스왑·세트 결합 절벽 |
 | `GET /categories/{key}/matrix?language=ko&limit=15` | 5 | 모델 지지 수(`N/6`)·유연성 채점 |
 | `GET /categories/{key}/citations?language=ko&limit=8&urls=2` | 5 | 비공식 계정공유 도메인 인용 검출 |
-| `GET /questions/{slug}/results?language=ko` | 10 | 문항별 공식 경로 언급 집계(원문 미저장) |
+| `GET /questions/{slug}/results?language=ko` | 16 | 문항별 공식 경로 언급(10문항)과 추천 조합용 최근 4주 구독 언급 집계(원문 미저장) |
 
 - **캐싱·보안:** 콜드스타트 시 `data/snapshot.json` 즉시 응답 + 6시간 TTL SWR 갱신. `GENRANK_API_KEY`는 런타임 중 **`server/genrank.ts`에서만** 읽습니다.
 - AI 추천 순위는 추천 빈도 측정치이며 GenRank.com이 보증하지 않습니다.

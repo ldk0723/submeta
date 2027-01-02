@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { describeRankMove, getSproutTrend } from '../src/components/Sprout';
 import { SubscriptionPicker } from '../src/components/SubscriptionPicker';
 import { DEFAULT_CATALOG } from '../src/engine/catalog';
+import { getDefaultBrandIds } from '../src/engine/presets';
 import type { FlexibilityScore, SnapshotData } from '../src/engine/types';
 
 const snapshot = JSON.parse(
@@ -37,9 +38,7 @@ function render(selectedBrandIds: string[], totalKrw: number) {
       totalKrw,
       weekStart: snapshot.weekStart,
       methodologyVersion: snapshot.methodologyVersion,
-      activePresetId: null,
       onApplyPreset: () => {},
-      onReset: () => {},
     }),
   );
 }
@@ -58,7 +57,7 @@ describe('감자밭', () => {
   });
 
   it('접혀 있어도 모든 구독과 GenRank 링크가 첫 HTML에 있고, 아홉 개만 보인다', () => {
-    const html = render(['chatgpt', 'netflix', 'spotify', 'millie'], 69200);
+    const html = render(getDefaultBrandIds(snapshot, DEFAULT_CATALOG), 65200);
     const items = html.match(/<li class="[^"]*">/g) ?? [];
     expect(items).toHaveLength(DEFAULT_CATALOG.brands.length);
     expect(items.filter((item) => !item.includes('hidden'))).toHaveLength(9);
@@ -67,7 +66,7 @@ describe('감자밭', () => {
     }
     expect(html).toContain('21개 모두 보기');
     expect(html).toContain('2위에서 1위');
-    expect(html).toContain('69,200');
+    expect(html).toContain('65,200');
     expect(html).toContain('깎으러 가기');
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(4);
   });

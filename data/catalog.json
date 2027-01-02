@@ -1712,32 +1712,32 @@
   ],
   "presets": [
     {
-      "id": "office-ai-yt",
-      "label": "직장인 AI+유튜브",
-      "description": "AI 1위와 유튜브를 같이 쓰는 가장 흔한 조합",
-      "brandIds": [
-        "chatgpt",
-        "youtube-premium"
-      ],
-      "constraints": {
-        "carrier": "MVNO",
-        "allowAds": true,
-        "allowContract": false,
-        "allowAnnual": false,
-        "isStudent": false,
-        "ownedMemberships": [],
-        "uplusVip": false
-      }
-    },
-    {
-      "id": "ott-binger",
-      "label": "OTT 정주행러",
-      "description": "4대 OTT를 한 번에 보는 조합",
+      "id": "basic",
+      "label": "기본",
+      "description": "영상, 음악, 멤버십, AI를 하나씩 쓰는 조합",
       "brandIds": [
         "netflix",
-        "tving",
-        "wavve",
-        "disney-plus"
+        "youtube-premium",
+        "naver-membership",
+        "chatgpt"
+      ],
+      "picks": [
+        {
+          "question": "video-streaming-apps-ko",
+          "take": 1
+        },
+        {
+          "question": "music-streaming-apps-offer-value-money-ko",
+          "take": 1
+        },
+        {
+          "question": "subscription-best-general",
+          "take": 1
+        },
+        {
+          "question": "ai-assistants-everyday-tasks-ko",
+          "take": 1
+        }
       ],
       "constraints": {
         "carrier": "MVNO",
@@ -1750,13 +1750,57 @@
       }
     },
     {
-      "id": "mvno-student",
-      "label": "알뜰폰·대학생",
-      "description": "학생 공식 할인과 독서·음악 조합",
+      "id": "ai-worker",
+      "label": "AI로 일하는 직장인",
+      "description": "일상 업무용과 글쓰기용 AI를 함께 쓰는 조합",
       "brandIds": [
-        "gemini",
-        "spotify",
-        "millie"
+        "chatgpt",
+        "claude",
+        "youtube-premium"
+      ],
+      "picks": [
+        {
+          "question": "ai-assistants-everyday-tasks-ko",
+          "take": 1
+        },
+        {
+          "question": "ai-chatbots-research-writing-ko",
+          "take": 1
+        },
+        {
+          "question": "music-streaming-apps-offer-value-money-ko",
+          "take": 1
+        }
+      ],
+      "constraints": {
+        "carrier": "MVNO",
+        "allowAds": true,
+        "allowContract": false,
+        "allowAnnual": false,
+        "isStudent": false,
+        "ownedMemberships": [],
+        "uplusVip": false
+      }
+    },
+    {
+      "id": "student",
+      "label": "대학생",
+      "description": "공식 학생 할인이 있는 구독만 담은 조합",
+      "brandIds": [
+        "perplexity",
+        "spotify"
+      ],
+      "picks": [
+        {
+          "question": "ai-chatbots-research-writing-ko",
+          "take": 1,
+          "studentPriceOnly": true
+        },
+        {
+          "question": "entertainment-musicstreaming-best-general",
+          "take": 1,
+          "studentPriceOnly": true
+        }
       ],
       "constraints": {
         "carrier": "MVNO",
@@ -1764,6 +1808,113 @@
         "allowContract": false,
         "allowAnnual": false,
         "isStudent": true,
+        "ownedMemberships": [],
+        "uplusVip": false
+      }
+    },
+    {
+      "id": "drama",
+      "label": "드라마·예능",
+      "description": "국내 드라마와 예능을 챙겨 보는 조합",
+      "brandIds": [
+        "tving",
+        "wavve",
+        "netflix"
+      ],
+      "picks": [
+        {
+          "question": "entertainment-videostreaming-best-general-3",
+          "take": 3
+        }
+      ],
+      "constraints": {
+        "carrier": "MVNO",
+        "allowAds": true,
+        "allowContract": false,
+        "allowAnnual": false,
+        "isStudent": false,
+        "ownedMemberships": [],
+        "uplusVip": false
+      }
+    },
+    {
+      "id": "sports",
+      "label": "스포츠 중계",
+      "description": "야구와 축구 중계를 보는 조합",
+      "brandIds": [
+        "tving",
+        "coupang-wow"
+      ],
+      "picks": [
+        {
+          "question": "entertainment-videostreaming-best-general-2",
+          "take": 2
+        }
+      ],
+      "constraints": {
+        "carrier": "MVNO",
+        "allowAds": true,
+        "allowContract": false,
+        "allowAnnual": false,
+        "isStudent": false,
+        "ownedMemberships": [],
+        "uplusVip": false
+      },
+      "note": "해외 축구는 쿠팡플레이 스포츠 패스가 따로 필요할 수 있어요."
+    },
+    {
+      "id": "kids",
+      "label": "아이 있는 집",
+      "description": "아이와 함께 보는 OTT와 장보기 멤버십 조합",
+      "brandIds": [
+        "disney-plus",
+        "netflix",
+        "naver-membership"
+      ],
+      "picks": [
+        {
+          "question": "video-streaming-apps-families-kids-ko",
+          "take": 2
+        },
+        {
+          "question": "subscription-best-general",
+          "take": 1
+        }
+      ],
+      "constraints": {
+        "carrier": "MVNO",
+        "allowAds": true,
+        "allowContract": false,
+        "allowAnnual": false,
+        "isStudent": false,
+        "ownedMemberships": [],
+        "uplusVip": false
+      }
+    },
+    {
+      "id": "book-music",
+      "label": "책·음악",
+      "description": "전자책과 음악을 함께 즐기는 조합",
+      "brandIds": [
+        "millie",
+        "spotify"
+      ],
+      "picks": [
+        {
+          "question": "online-best-general-4",
+          "take": 1
+        },
+        {
+          "question": "entertainment-musicstreaming-best-general",
+          "take": 1
+        }
+      ],
+      "constraints": {
+        "carrier": "MVNO",
+        "allowAds": true,
+        "allowContract": false,
+        "allowAnnual": false,
+        "isStudent": false,
         "ownedMemberships": [],
         "uplusVip": false
       }

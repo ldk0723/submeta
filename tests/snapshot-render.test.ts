@@ -75,9 +75,9 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
       }),
     );
 
-    expect(html).toContain('69,200');
-    expect(html).toContain('54,600');
-    expect(html).toContain('결합 껍질 두꺼운 감자');
+    expect(html).toContain('65,200');
+    expect(html).toContain('50,700');
+    expect(html).toContain('AI 1위 껍질감자');
     expect(html).toContain('pickle.plus');
     expect(html).toContain('2026-12-27');
     expect(html).toContain('측정 주: 2026-12-27 (GenRank v7.3)');

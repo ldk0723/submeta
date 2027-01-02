@@ -27,7 +27,7 @@ export interface PotatoPeelBoardProps {
   canUndoSwap: boolean;
   detectedIosBrandIds: string[];
   activeModelLabel?: string | null;
-  onResetToConsensus: () => void;
+  onResetToDefault: () => void;
   /** 처음 그릴 때의 깎기 진행률(0~100). 기본은 통감자. */
   initialPct?: number;
 }
@@ -56,7 +56,7 @@ export function PotatoPeelBoard({
   canUndoSwap,
   detectedIosBrandIds,
   activeModelLabel,
-  onResetToConsensus,
+  onResetToDefault,
   initialPct = 0,
 }: PotatoPeelBoardProps) {
   const [pct, setPct] = useState(initialPct);
@@ -287,7 +287,7 @@ export function PotatoPeelBoard({
           {activeModelLabel && (
             <button
               type="button"
-              onClick={onResetToConsensus}
+              onClick={onResetToDefault}
               className="tap-target mx-auto flex cursor-pointer items-center gap-1.5 text-sm font-semibold underline underline-offset-4"
             >
               {activeModelLabel} 추천 감자 · 되돌리기

@@ -303,9 +303,7 @@ describe('v5.0 SSR-safe core UI components', () => {
           totalKrw: diagnosis.originalPaidTotalKrw,
           weekStart: snapshot.weekStart,
           methodologyVersion: snapshot.methodologyVersion,
-          activePresetId: null,
           onApplyPreset: () => {},
-          onReset: () => {},
         }),
       ),
       renderToStaticMarkup(
@@ -422,7 +420,7 @@ describe('v5.0 SSR-safe core UI components', () => {
         onUndoSwap: null,
         canUndoSwap: false,
         detectedIosBrandIds: [],
-        onResetToConsensus: () => {},
+        onResetToDefault: () => {},
       }),
     );
 
@@ -494,7 +492,7 @@ describe('v5.0 SSR-safe core UI components', () => {
         onUndoSwap: () => {},
         canUndoSwap: true,
         detectedIosBrandIds: [],
-        onResetToConsensus: () => {},
+        onResetToDefault: () => {},
       }),
     );
     expect(boardHtml).toContain('최초 지출 기준 (고정)');

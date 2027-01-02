@@ -6,6 +6,7 @@ import {
   genrankQuestionUrl,
 } from '../src/engine/aiTax';
 import { getBrandDirectPriceKrw, optimizeBundle } from '../src/engine/optimizer';
+import { getDefaultBrandIds } from '../src/engine/presets';
 import type {
   CatalogLedger,
   GenRankCategoryKey,
@@ -239,24 +240,25 @@ export function buildPageMeta(args: {
 
   switch (route.kind) {
     case 'home': {
-      const consensus = computeAiModelProfiles(
-        snapshot,
+      const basic = optimizeBundle(
+        getDefaultBrandIds(snapshot, catalog),
         constraints,
         catalog,
-      )[0];
+        snapshot,
+      );
       const cross = extractCrossDataDiscoveries(
         snapshot,
         constraints,
         catalog,
       );
-      const directKrw = formatKrw(consensus.directTotalKrw);
-      const optimalKrw = formatKrw(consensus.optimalResult.optimalTotalKrw);
-      const taxKrw = formatKrw(consensus.monthlyAiTaxKrw);
+      const directKrw = formatKrw(basic.directTotalKrw);
+      const optimalKrw = formatKrw(basic.optimalTotalKrw);
+      const taxKrw = formatKrw(basic.directTotalKrw - basic.optimalTotalKrw);
       const topCliff = cross.coMentionBundleCliffs[0];
       const cliffPhrase = topCliff
         ? ` 동반추천 ${topCliff.brandAName}+${topCliff.brandBName}는 공식 결합 시 -${topCliff.savingsPct}%입니다.`
         : '';
-      const description = `측정 주 ${snapshot.weekStart} 기준 AI 1위 4분야 직구독 ${directKrw}을 깎아 알감자 최적 ${optimalKrw}(결합 누락 껍질 ${taxKrw}/월)로 줄이고 6개 AI 모델 추천과 3개월 구독 로테이션을 비교합니다.${cliffPhrase}`;
+      const description = `측정 주 ${snapshot.weekStart} 기준 영상·음악·멤버십·AI 기본 조합 ${directKrw}을 깎아 알감자 최적 ${optimalKrw}(결합 누락 껍질 ${taxKrw}/월)로 줄이고 6개 AI 모델 추천과 3개월 구독 로테이션을 비교합니다.${cliffPhrase}`;
 
       return {
         title: `감자 깎기 — ${directKrw} → 알감자 최적 ${optimalKrw} 구독료 깎기`,

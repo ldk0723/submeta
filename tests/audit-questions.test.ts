@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import snapshot from '../data/snapshot.json';
+import snapshotJson from '../data/snapshot.json';
 import { pickAuditQuestions } from '../server/genrank';
+import type { SnapshotData } from '../src/engine/types';
+
+const snapshot = snapshotJson as unknown as SnapshotData;
 
 describe('감사 질문 선택', () => {
   it('가격·구독 질문을 먼저, 모자라면 점수 순으로 채우고 측정이 끝난 질문은 뺀다', () => {
@@ -17,7 +20,7 @@ describe('감사 질문 선택', () => {
 
   it('저장된 스냅샷도 서버와 같은 규칙으로 고른 질문만 감사한다', () => {
     for (const category of Object.values(snapshot.categories)) {
-      const audited = category.questions.filter((q) => 'audit' in q).map((q) => q.slug);
+      const audited = category.questions.filter((q) => q.audit).map((q) => q.slug);
       const picked = pickAuditQuestions(category.questions).map((q) => q.slug);
       expect(audited.sort()).toEqual(picked.sort());
     }

@@ -4,7 +4,11 @@ import {
   auditQuestionResults,
   isUnofficialDomain,
 } from '../src/engine/audit';
-import { CATALOG_CHECKED_AT } from '../src/engine/catalog';
+import { CATALOG_CHECKED_AT, DEFAULT_CATALOG } from '../src/engine/catalog';
+import {
+  getPresetQuestionSlugs,
+  summarizeQuestionMentions,
+} from '../src/engine/presets';
 import type {
   GenRankCategoryKey,
   SnapshotCategoryData,
@@ -132,6 +136,7 @@ export function createGenRankEditionStore(options: GenRankStoreOptions = {}) {
 
     const categories = {} as Record<GenRankCategoryKey, SnapshotCategoryData>;
     let totalQuestions = 0;
+    const presetSlugs = new Set(getPresetQuestionSlugs(DEFAULT_CATALOG));
     let globalTotalResp = 0;
     let globalOfficial = 0;
     let globalPrice = 0;
@@ -208,7 +213,9 @@ export function createGenRankEditionStore(options: GenRankStoreOptions = {}) {
       }));
       totalQuestions += questionsJson.total ?? normalizedQuestions.length;
 
-      for (const q of pickAuditQuestions(normalizedQuestions)) {
+      const audited = pickAuditQuestions(normalizedQuestions);
+      const forPresets = normalizedQuestions.filter((q) => presetSlugs.has(q.slug));
+      for (const q of new Set([...audited, ...forPresets])) {
         const resultsJson = (await apiGet(
           `/questions/${encodeURIComponent(q.slug)}/results?language=ko`,
           apiKey,
@@ -218,7 +225,12 @@ export function createGenRankEditionStore(options: GenRankStoreOptions = {}) {
             response_text?: string;
             citations?: Array<{ domain: string; url: string }>;
           }>;
-        };
+        } & Parameters<typeof summarizeQuestionMentions>[0];
+        if (presetSlugs.has(q.slug)) {
+          const mentions = summarizeQuestionMentions(resultsJson);
+          if (mentions) q.mentions4w = mentions;
+        }
+        if (!audited.includes(q)) continue;
         const audit = auditQuestionResults(resultsJson.responses ?? []);
         q.audit = audit;
         globalTotalResp += audit.totalResponses;

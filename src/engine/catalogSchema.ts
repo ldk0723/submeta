@@ -164,6 +164,13 @@ export function validateCatalogLedger(raw: unknown): CatalogValidationResult {
         }
       }
     }
+    if (
+      !Array.isArray(p.picks) ||
+      p.picks.length === 0 ||
+      p.picks.some((pick) => typeof pick?.question !== 'string' || !(pick.take > 0))
+    ) {
+      errors.push(`preset picks must name a question and a count: ${id}`);
+    }
   }
 
   const cardIds = new Set<string>();
