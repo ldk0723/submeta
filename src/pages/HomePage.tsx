@@ -2,6 +2,7 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import { AiPotatoScale } from '../components/AiPotatoScale';
 import { CrossDataDiscoveries } from '../components/CrossDataDiscoveries';
 import { DataStatusBanner, type FetchStatus } from '../components/DataStatusBanner';
+import { DiscountConditions } from '../components/DiscountConditions';
 import { EvidenceDisclosure } from '../components/EvidenceDisclosure';
 import { PotatoPeelBoard } from '../components/PotatoPeelBoard';
 import { ReceiptSidebar } from '../components/ReceiptSidebar';
@@ -176,18 +177,24 @@ export function HomePage({
   actionMessage,
   onNavigate,
 }: HomePageProps) {
-  // 감자가 보이는 동안은 하단 요약 막대를 숨겨 금액이 두 번 나오지 않게 한다.
-  const [heroVisible, setHeroVisible] = useState(true);
+  // 감자나 감자밭이 보이는 동안은 하단 요약 막대를 숨겨 금액이 두 번 나오지 않게 한다.
+  const [hasOwnTotal, setHasOwnTotal] = useState(true);
   useEffect(() => {
-    const hero = document.querySelector('.peel-hero');
-    if (!hero || typeof IntersectionObserver === 'undefined') {
-      setHeroVisible(false);
+    if (typeof IntersectionObserver === 'undefined') {
+      setHasOwnTotal(false);
       return;
     }
-    const observer = new IntersectionObserver(([entry]) =>
-      setHeroVisible(entry.isIntersecting),
-    );
-    observer.observe(hero);
+    const onScreen = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) onScreen.add(entry.target);
+        else onScreen.delete(entry.target);
+      }
+      setHasOwnTotal(onScreen.size > 0);
+    });
+    document
+      .querySelectorAll('.peel-hero, .potato-field')
+      .forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, []);
 
@@ -276,7 +283,7 @@ export function HomePage({
       >
         <a
           href="#potato-board"
-          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#3A2415] bg-[#3A2415] px-3.5 text-[13px] font-bold text-[#FFFDF7]"
+          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#E6D6B8] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#3A2415]"
         >
           감자 깎기
         </a>
@@ -284,7 +291,7 @@ export function HomePage({
           href="#diagnostic-workspace"
           className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#E6D6B8] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#3A2415]"
         >
-          구독·조건
+          감자밭
         </a>
         <a
           href="#receipt-panel"
@@ -300,18 +307,19 @@ export function HomePage({
         </a>
       </nav>
 
-      {/* Core Flow First: 구독 선택 → 조건 설정 → 절약 결과·영수증 */}
+      {/* 감자밭에서 구독 고르기 → 할인 조건 → 결제 경로와 영수증 */}
       <div
         id="diagnostic-workspace"
         className="scroll-mt-32 grid grid-cols-1 gap-6 lg:scroll-mt-20 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-start lg:gap-7"
       >
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 lg:col-span-2">
           <SubscriptionPicker
             selectedBrandIds={selectedBrandIds}
             onToggleBrand={onToggleBrand}
-            constraints={constraints}
-            onUpdateConstraints={onUpdateConstraints}
             flexMap={flexMap}
+            totalKrw={diagnosis.originalPaidTotalKrw}
+            weekStart={snapshot.weekStart}
+            methodologyVersion={snapshot.methodologyVersion}
             activePresetId={activePresetId}
             onApplyPreset={onApplyPreset}
             onReset={onReset}
@@ -320,6 +328,13 @@ export function HomePage({
             brands={catalog.brands}
             presets={catalog.presets}
             onNavigate={onNavigate}
+          />
+        </div>
+
+        <div className="min-w-0 space-y-6">
+          <DiscountConditions
+            constraints={constraints}
+            onUpdateConstraints={onUpdateConstraints}
           />
 
           <RouteAndSwapPanel
@@ -555,7 +570,7 @@ export function HomePage({
       <div
         role="region"
         aria-label="모바일 알감자 절약 요약"
-        className={`mobile-sticky-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#E6D6B8] bg-[#FFFDF7] px-4 pt-2.5 shadow-[0_-6px_20px_-10px_rgba(31,26,22,0.18)] lg:hidden ${heroVisible ? 'invisible' : ''}`}
+        className={`mobile-sticky-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#E6D6B8] bg-[#FFFDF7] px-4 pt-2.5 shadow-[0_-6px_20px_-10px_rgba(31,26,22,0.18)] lg:hidden ${hasOwnTotal ? 'invisible' : ''}`}
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
           <div className="min-w-0 flex-1 tabular-nums">

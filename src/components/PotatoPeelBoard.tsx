@@ -333,7 +333,11 @@ export function PotatoPeelBoard({
                 다 깎으면 월 <span className="tabular-nums">{won(peel.goalKrw)}원</span>.{' '}
               </>
             )}
-            {includesAds ? '광고형 요금이 포함된 공식 최저가예요.' : '광고 없는 공식 요금 기준이에요.'}
+            {!hasSubscriptions
+              ? '감자밭에서 쓰는 구독을 뽑으면 여기서 깎을 수 있어요.'
+              : includesAds
+                ? '광고형 요금이 포함된 공식 최저가예요.'
+                : '광고 없는 공식 요금 기준이에요.'}
           </p>
           <p className="mt-0.5 text-base text-[#80603F]">
             측정 주: {weekStart} (GenRank v{methodologyVersion}){' '}

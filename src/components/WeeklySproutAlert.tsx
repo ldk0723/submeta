@@ -6,6 +6,7 @@ import {
 } from '../engine/aiTax';
 import { generateWeeklyCheckIcs } from '../engine/ics';
 import { buildBrandPath } from '../router';
+import { getSproutTrend, Sprout } from './Sprout';
 
 export interface WeeklySproutAlertProps {
   movers: WeeklyMover[];
@@ -146,6 +147,12 @@ export function WeeklySproutAlert({
                     : 'border-[#E6D6B8] bg-[#FCF5E3]/45'
                 }`}
               >
+                <span className="shrink-0 rounded-lg bg-[#6B4322] px-1" aria-hidden="true">
+                  <Sprout
+                    trend={getSproutTrend(mover.rank, mover.previousRank)}
+                    className="h-11 w-10"
+                  />
+                </span>
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <a
@@ -185,7 +192,7 @@ export function WeeklySproutAlert({
                   onClick={() => onAddOrFocusBrand(mover.brandId)}
                   className="tap-target peel-press shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E6D6B8] bg-[#FFFDF7] px-3 text-[13px] font-bold text-[#3A2415] hover:border-[#80603F]"
                 >
-                  {inBasket ? '포함됨' : '도마 추가'}
+                  {inBasket ? '다시 심기' : '뽑기'}
                 </button>
               </li>
             );

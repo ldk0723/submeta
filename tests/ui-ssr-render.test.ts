@@ -21,6 +21,7 @@ import {
   DataStatusBanner,
   type FetchStatus,
 } from '../src/components/DataStatusBanner';
+import { DiscountConditions } from '../src/components/DiscountConditions';
 import { PotatoPeelBoard } from '../src/components/PotatoPeelBoard';
 import { ReceiptSidebar } from '../src/components/ReceiptSidebar';
 import { RedPenHero } from '../src/components/RedPenHero';
@@ -297,12 +298,19 @@ describe('v5.0 SSR-safe core UI components', () => {
         React.createElement(SubscriptionPicker, {
           selectedBrandIds: brandIds,
           onToggleBrand: () => {},
-          constraints: baseConstraints,
-          onUpdateConstraints: () => {},
           flexMap,
+          totalKrw: diagnosis.originalPaidTotalKrw,
+          weekStart: snapshot.weekStart,
+          methodologyVersion: snapshot.methodologyVersion,
           activePresetId: null,
           onApplyPreset: () => {},
           onReset: () => {},
+        }),
+      ),
+      renderToStaticMarkup(
+        React.createElement(DiscountConditions, {
+          constraints: baseConstraints,
+          onUpdateConstraints: () => {},
         }),
       ),
       renderToStaticMarkup(
