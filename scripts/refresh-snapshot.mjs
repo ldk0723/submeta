@@ -23,6 +23,17 @@ const UNOFFICIAL_DOMAINS = [
   'buts.co.kr',
   'gamsgo.com',
 ];
+// 답변을 감사할 질문: 측정 중인 질문 중 가격·구독을 묻는 것을 먼저, GenRank 점수 순으로 분야별 2개.
+// server/genrank.ts의 pickAuditQuestions와 같은 규칙이며 tests/audit-questions.test.ts가 대조한다.
+const PRICE_QUESTION_REGEX = /가성비|구독|요금|유료|무료|멤버십/;
+function pickAuditQuestions(questions) {
+  const active = questions
+    .filter((q) => q.status === 'active')
+    .sort((a, b) => b.score - a.score);
+  const aboutPrice = active.filter((q) => PRICE_QUESTION_REGEX.test(q.text));
+  const rest = active.filter((q) => !PRICE_QUESTION_REGEX.test(q.text));
+  return [...aboutPrice, ...rest].slice(0, 2);
+}
 const HUB_NAME_REGEX = /유독|T우주|티우주|KT\s?구독/i;
 
 function isUnofficial(domain) {
@@ -172,9 +183,8 @@ async function main() {
     }));
     totalQuestions += questionsJson.total ?? normalizedQuestions.length;
 
-    // Fetch /results for top 2 questions per category (10 calls total) and aggregate ONLY
-    const top2 = normalizedQuestions.slice(0, 2);
-    for (const q of top2) {
+    // Fetch /results for 2 questions per category (10 calls total) and aggregate ONLY
+    for (const q of pickAuditQuestions(normalizedQuestions)) {
       console.log(`${++callNum}/36 Auditing results for ${q.slug}...`);
       const resultsJson = await apiGet(
         `/questions/${encodeURIComponent(q.slug)}/results?language=ko`,

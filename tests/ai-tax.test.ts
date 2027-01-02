@@ -162,8 +162,8 @@ describe('GenRank live AI tax engine', () => {
     );
 
     expect(discoveries.nonMembershipAudit.totalResponses).toBe(48);
-    expect(discoveries.nonMembershipAudit.officialMentions).toBe(3);
-    expect(discoveries.nonMembershipAudit.officialRatePct).toBe(6.3);
+    expect(discoveries.nonMembershipAudit.officialMentions).toBe(7);
+    expect(discoveries.nonMembershipAudit.officialRatePct).toBe(14.6);
     expect(discoveries.nonMembershipAudit.sampleQuestionSlugs.length).toBeGreaterThan(0);
 
     expect(discoveries.globalAudit.hubInMembershipTop25).toBe(0);

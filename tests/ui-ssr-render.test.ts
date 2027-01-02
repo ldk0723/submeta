@@ -223,7 +223,7 @@ describe('v5.0 SSR-safe core UI components', () => {
     expect(html).toContain('-81.8%');
     expect(html).toContain('4.1배');
     expect(html).toContain('pickle.plus');
-    expect(html).toContain('6.3%');
+    expect(html).toContain('14.6%');
     expect(html).toContain('알뜰폰·광고형 허용 기준');
     expect(html).toContain('https://www.genrank.com/ko-kr/c/');
     expect(html).toContain('https://www.genrank.com/ko-kr/e/');
@@ -555,10 +555,10 @@ describe('v5.0 SSR-safe core UI components', () => {
     const factsHtml = renderToStaticMarkup(
       React.createElement(AiMissedFacts, { snapshot }),
     );
-    expect(factsHtml).toContain('AI 답변 60개 중 45개는');
+    expect(factsHtml).toContain('AI 답변 60개 중 41개는');
     expect(factsHtml).toContain('48개 중');
-    expect(factsHtml.match(/fill="#F3CF6B"/g)).toHaveLength(15);
-    expect(factsHtml.match(/fill="#8A5A33"/g)).toHaveLength(45);
+    expect(factsHtml.match(/fill="#F3CF6B"/g)).toHaveLength(19);
+    expect(factsHtml.match(/fill="#8A5A33"/g)).toHaveLength(41);
     expect(factsHtml.match(/genrank\.com\/ko-kr\/q\//g)).toHaveLength(10);
     expect(factsHtml).not.toMatch(EMOJI_PATTERN);
     for (const word of BANNED_WORDS) {

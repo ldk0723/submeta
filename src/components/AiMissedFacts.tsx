@@ -94,6 +94,7 @@ export function AiMissedFacts({ snapshot, children }: AiMissedFactsProps) {
           )}
           <p className="mt-4 text-sm leading-relaxed text-[#80603F] break-keep">
             GenRank가 공개한 답변 원문에 상품 이름이 나오는지를 감자 깎기가 직접 셌어요.
+            질문은 가격이나 구독을 묻는 것부터 GenRank 점수 순으로 분야마다 2개씩 골랐어요.
             <br />
             측정 주: {snapshot.weekStart} (GenRank v{snapshot.methodologyVersion}){' '}
             <a
