@@ -65,12 +65,12 @@ export function BrandDetailPage({
   const brand = catalog.brands.find((b) => b.id === brandId);
   if (!brand) {
     return (
-      <div className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-6">
-        <p className="text-sm font-bold text-[#191715]">브랜드 정보를 찾을 수 없습니다.</p>
+      <div className="rounded-2xl bg-[#FFFDF7] p-6">
+        <p className="text-base font-bold text-[#3A2415]">브랜드 정보를 찾을 수 없습니다.</p>
         <a
           href="/brands"
           onClick={(e) => handleNavClick(e, '/brands', onNavigate)}
-          className="mt-3 inline-flex text-xs font-bold text-[#146B4A] underline"
+          className="mt-3 inline-flex text-[13px] font-bold text-[#3A2415] underline"
         >
           브랜드 목록으로 →
         </a>
@@ -171,12 +171,12 @@ export function BrandDetailPage({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 sm:p-7">
-        <nav aria-label="현재 위치" className="text-xs text-[#59534B]">
+      <section className="rounded-2xl bg-[#FFFDF7] p-5 sm:p-7">
+        <nav aria-label="현재 위치" className="text-[13px] text-[#6B4B2E]">
           <a
             href="/"
             onClick={(e) => handleNavClick(e, '/', onNavigate)}
-            className="font-semibold hover:text-[#191715] hover:underline"
+            className="font-semibold hover:text-[#3A2415] hover:underline"
           >
             홈
           </a>
@@ -184,12 +184,12 @@ export function BrandDetailPage({
           <a
             href="/brands"
             onClick={(e) => handleNavClick(e, '/brands', onNavigate)}
-            className="font-semibold hover:text-[#191715] hover:underline"
+            className="font-semibold hover:text-[#3A2415] hover:underline"
           >
             브랜드
           </a>
           <span className="mx-1.5">/</span>
-          <span className="font-bold text-[#191715]">{brand.name}</span>
+          <span className="font-bold text-[#3A2415]">{brand.name}</span>
         </nav>
 
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
@@ -204,19 +204,19 @@ export function BrandDetailPage({
                     onNavigate,
                   )
                 }
-                className="shrink-0 whitespace-nowrap rounded border border-[#DCD5C9] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#59534B] hover:border-[#191715] hover:text-[#191715]"
+                className="shrink-0 whitespace-nowrap rounded border border-[#E6D6B8] bg-[#FFFDF7] px-2.5 py-0.5 text-[13px] font-bold text-[#6B4B2E] hover:border-[#80603F] hover:text-[#3A2415]"
               >
                 {CATEGORY_META[brand.uiCategory].label}
               </a>
-              <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#59534B] tabular-nums">
+              <span className="shrink-0 whitespace-nowrap text-[13px] font-semibold text-[#6B4B2E] tabular-nums">
                 측정 주: {snapshot.weekStart} (GenRank v{snapshot.methodologyVersion})
               </span>
             </div>
 
-            <h1 className="font-serif-kr mt-2 text-2xl font-bold tracking-tight text-[#191715] sm:text-3xl">
+            <h1 className="font-serif-kr mt-2 text-2xl font-bold tracking-tight text-[#3A2415] sm:text-3xl">
               {brand.name}
             </h1>
-            <p className="mt-1 text-sm text-[#59534B]">
+            <p className="mt-1 text-base text-[#6B4B2E]">
               {brand.tierLabel} · 요금 확인일 {catalog.catalogCheckedAt}
             </p>
           </div>
@@ -225,7 +225,7 @@ export function BrandDetailPage({
             <button
               type="button"
               onClick={() => onAddBrandAndGoHome(brand.id)}
-              className="tap-target cursor-pointer whitespace-nowrap rounded-xl bg-[#C43A24] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#A9311D]"
+              className="tap-target cursor-pointer whitespace-nowrap rounded-xl bg-[#3A2415] px-4 py-2.5 text-[13px] font-bold text-[#FCF5E3] transition-colors hover:bg-[#573620]"
             >
               홈 계산기에 담고 조합하기
             </button>
@@ -233,19 +233,19 @@ export function BrandDetailPage({
               href={genrankEntityUrl(brand.genrankSlug)}
               target="_blank"
               rel="noreferrer"
-              className="tap-target inline-flex items-center whitespace-nowrap rounded-xl border border-[#191715] bg-white px-4 py-2.5 text-xs font-bold text-[#191715] hover:bg-[#EFECE7]"
+              className="tap-target inline-flex items-center whitespace-nowrap rounded-xl border border-[#3A2415] bg-[#FFFDF7] px-4 py-2.5 text-[13px] font-bold text-[#3A2415] hover:bg-[#F1E2C3]"
             >
               GenRank 원문 ↗
             </a>
           </div>
         </div>
 
-        <div className="mt-4 flex min-w-0 max-w-full flex-nowrap items-center gap-x-3 overflow-x-auto no-scrollbar whitespace-nowrap border-t border-[#DCD5C9] pt-3 text-xs">
+        <div className="mt-4 flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#E6D6B8] pt-3 text-[13px]">
           <a
             href={brand.officialUrl}
             target="_blank"
             rel="noreferrer"
-            className="shrink-0 whitespace-nowrap font-bold text-[#146B4A] hover:underline"
+            className="shrink-0 whitespace-nowrap font-bold text-[#3A2415] hover:underline"
           >
             공식 사이트 ↗
           </a>
@@ -254,7 +254,7 @@ export function BrandDetailPage({
               href={brand.cancelUrl}
               target="_blank"
               rel="noreferrer"
-              className="shrink-0 whitespace-nowrap font-bold text-[#59534B] hover:text-[#191715] hover:underline"
+              className="shrink-0 whitespace-nowrap font-bold text-[#6B4B2E] hover:text-[#3A2415] hover:underline"
             >
               해지 안내 ↗
             </a>
@@ -268,7 +268,7 @@ export function BrandDetailPage({
                 onNavigate,
               )
             }
-            className="font-bold text-[#191715] hover:text-[#A9311D] hover:underline"
+            className="font-bold text-[#3A2415] hover:text-[#80603F] hover:underline"
           >
             {category?.nameKo ?? '소속 분야'} 순위 보기 →
           </a>
@@ -277,50 +277,50 @@ export function BrandDetailPage({
 
       {/* Metrics Strip */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] p-4 tabular-nums">
-          <p className="text-xs font-semibold text-[#59534B]">AI 추천 순위</p>
-          <p className="font-display mt-1 text-2xl font-bold text-[#191715]">
+        <div className="rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] p-4 tabular-nums">
+          <p className="text-[13px] font-semibold text-[#6B4B2E]">AI 추천 순위</p>
+          <p className="font-display mt-1 text-2xl font-bold text-[#3A2415]">
             {ranking ? `#${ranking.rank}` : '순위 외'}
           </p>
           {rankDelta !== 0 && (
             <p
-              className={`mt-0.5 text-xs font-bold ${
-                rankDelta > 0 ? 'text-[#146B4A]' : 'text-[#A9311D]'
+              className={`mt-0.5 text-[13px] font-bold ${
+                rankDelta > 0 ? 'text-[#3A2415]' : 'text-[#A9311D]'
               }`}
             >
               지난주 대비 {rankDelta > 0 ? `↑${rankDelta}` : `↓${Math.abs(rankDelta)}`}
             </p>
           )}
         </div>
-        <div className="rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] p-4 tabular-nums">
-          <p className="text-xs font-semibold text-[#59534B]">모델 합의</p>
-          <p className="font-display mt-1 text-2xl font-bold text-[#191715]">
+        <div className="rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] p-4 tabular-nums">
+          <p className="text-[13px] font-semibold text-[#6B4B2E]">모델 합의</p>
+          <p className="font-display mt-1 text-2xl font-bold text-[#3A2415]">
             {flexibilityScore
               ? `${flexibilityScore.supportedModels}/${flexibilityScore.totalModels}`
               : '—'}
           </p>
-          <p className="mt-0.5 text-xs text-[#59534B]">지지 모델 수</p>
+          <p className="mt-0.5 text-[13px] text-[#6B4B2E]">지지 모델 수</p>
         </div>
-        <div className="rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] p-4 tabular-nums">
-          <p className="text-xs font-semibold text-[#59534B]">구독 유연성</p>
-          <p className="font-display mt-1 text-2xl font-bold text-[#191715]">
+        <div className="rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] p-4 tabular-nums">
+          <p className="text-[13px] font-semibold text-[#6B4B2E]">구독 유연성</p>
+          <p className="font-display mt-1 text-2xl font-bold text-[#3A2415]">
             {flexibilityScore
               ? `${flexibilityScore.grade} · ${flexibilityScore.totalScore}`
               : '—'}
           </p>
-          <p className="mt-0.5 text-xs text-[#59534B]">100점 만점</p>
+          <p className="mt-0.5 text-[13px] text-[#6B4B2E]">100점 만점</p>
         </div>
-        <div className="rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] p-4 tabular-nums">
-          <p className="text-xs font-semibold text-[#59534B]">웹 직구독 정가</p>
-          <p className="font-display mt-1 text-2xl font-bold text-[#191715]">
+        <div className="rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] p-4 tabular-nums">
+          <p className="text-[13px] font-semibold text-[#6B4B2E]">웹 직구독 정가</p>
+          <p className="font-display mt-1 text-2xl font-bold text-[#3A2415]">
             월 {directPriceKrw.toLocaleString('ko-KR')}원
           </p>
           {iosExtraKrw > 0 ? (
-            <p className="mt-0.5 text-xs font-bold text-[#7A4100]">
+            <p className="mt-0.5 text-[13px] font-bold text-[#6B4B2E]">
               앱스토어 +{iosExtraKrw.toLocaleString('ko-KR')}원
             </p>
           ) : (
-            <p className="mt-0.5 text-xs text-[#59534B]">
+            <p className="mt-0.5 text-[13px] text-[#6B4B2E]">
               1$≈{Math.round(fxRate).toLocaleString('ko-KR')}원 기준
             </p>
           )}
@@ -328,17 +328,17 @@ export function BrandDetailPage({
       </section>
 
       {/* 4-Carrier Comparison */}
-      <section className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 sm:p-6">
+      <section className="rounded-2xl bg-[#FFFDF7] p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="font-serif-kr text-xl font-bold text-[#191715]">
+            <h2 className="font-serif-kr text-xl font-bold text-[#3A2415]">
               통신사별 공식 최저가 비교
             </h2>
-            <p className="mt-1 text-xs text-[#59534B]">
+            <p className="mt-1 text-[13px] text-[#6B4B2E]">
               알뜰폰·SKT·KT·LG U+ 기준 무약정 최저가와 약정·연간·VIP 포함 최저가입니다.
             </p>
           </div>
-          <span className="text-xs font-semibold text-[#59534B] tabular-nums">
+          <span className="text-[13px] font-semibold text-[#6B4B2E] tabular-nums">
             확인일 {catalog.catalogCheckedAt}
           </span>
         </div>
@@ -352,20 +352,20 @@ export function BrandDetailPage({
             return (
               <div
                 key={item.carrier}
-                className="flex flex-col justify-between rounded-xl border border-[#DCD5C9] bg-white p-4"
+                className="flex flex-col justify-between rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] p-4"
               >
                 <div>
-                  <p className="text-xs font-extrabold text-[#191715]">
+                  <p className="text-[13px] font-bold text-[#3A2415]">
                     {item.label}
                   </p>
-                  <p className="font-display mt-2 text-2xl font-bold text-[#146B4A] tabular-nums">
+                  <p className="font-display mt-2 text-2xl font-bold text-[#3A2415] tabular-nums">
                     월 {item.baseOpt.optimalTotalKrw.toLocaleString('ko-KR')}원
                   </p>
-                  <p className="mt-1 text-xs text-[#59534B] break-keep">
+                  <p className="mt-1 text-[13px] text-[#6B4B2E] break-keep">
                     무약정: {bestBase ? `${bestBase.offer.hubName} · ${bestBase.offer.name}` : '직구독'}
                   </p>
                   {hasLowerFlex && bestFlex && (
-                    <p className="mt-2 rounded-lg border border-[#A5D1BE] bg-[#E6F3ED] px-2.5 py-1.5 text-[11px] font-bold text-[#0E4D35] tabular-nums break-keep">
+                    <p className="mt-2 rounded-lg border border-[#CDB48F] bg-[#F1E2C3] px-2.5 py-1.5 text-[13px] font-bold text-[#3A2415] tabular-nums break-keep">
                       약정·연간·VIP 시 월{' '}
                       {item.flexOpt.optimalTotalKrw.toLocaleString('ko-KR')}원 (
                       {bestFlex.offer.hubName})
@@ -377,7 +377,7 @@ export function BrandDetailPage({
                     href={bestBase.offer.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-3 text-xs font-bold text-[#A9311D] underline underline-offset-2"
+                    className="mt-3 text-[13px] font-bold text-[#6B4B2E] underline underline-offset-2"
                   >
                     공식 안내 확인 ↗
                   </a>
@@ -389,11 +389,11 @@ export function BrandDetailPage({
       </section>
 
       {/* All Official Offers */}
-      <section className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 sm:p-6">
-        <h2 className="font-serif-kr text-xl font-bold text-[#191715]">
+      <section className="rounded-2xl bg-[#FFFDF7] p-5 sm:p-6">
+        <h2 className="font-serif-kr text-xl font-bold text-[#3A2415]">
           적용 가능한 공식 경로 ({matchingOffers.length}건)
         </h2>
-        <div className="mt-4 divide-y divide-[#DCD5C9] rounded-xl border border-[#DCD5C9] bg-white">
+        <div className="mt-4 divide-y divide-[#E6D6B8] rounded-xl border border-[#E6D6B8] bg-[#FFFDF7]">
           {matchingOffers.map(({ offer, effectivePriceKrw }) => (
             <div
               key={offer.id}
@@ -401,39 +401,39 @@ export function BrandDetailPage({
             >
               <div className="min-w-0">
                 <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap">
-                  <span className="shrink-0 whitespace-nowrap rounded bg-[#191715] px-2 py-0.5 text-[11px] font-bold text-[#F7F3EC]">
+                  <span className="shrink-0 whitespace-nowrap rounded bg-[#3A2415] px-2 py-0.5 text-[13px] font-bold text-[#FCF5E3]">
                     {offer.hubName}
                   </span>
                   {offer.carriers && (
-                    <span className="shrink-0 whitespace-nowrap rounded border border-[#DCD5C9] bg-[#EFECE7] px-2 py-0.5 text-[11px] font-semibold text-[#191715]">
+                    <span className="shrink-0 whitespace-nowrap rounded border border-[#E6D6B8] bg-[#F1E2C3] px-2 py-0.5 text-[13px] font-semibold text-[#3A2415]">
                       {offer.carriers.map((c) => CARRIER_LABELS[c]).join('·')}
                     </span>
                   )}
                   {offer.hasAds && (
-                    <span className="shrink-0 whitespace-nowrap rounded bg-[#EFECE7] px-2 py-0.5 text-[11px] font-semibold text-[#59534B]">
+                    <span className="shrink-0 whitespace-nowrap rounded bg-[#F1E2C3] px-2 py-0.5 text-[13px] font-semibold text-[#6B4B2E]">
                       광고 포함
                     </span>
                   )}
                   {offer.requiresContract && (
-                    <span className="shrink-0 whitespace-nowrap rounded bg-[#FDF2E0] px-2 py-0.5 text-[11px] font-bold text-[#7A4100]">
+                    <span className="shrink-0 whitespace-nowrap rounded bg-[#F1E2C3] px-2 py-0.5 text-[13px] font-bold text-[#6B4B2E]">
                       12개월 약정
                     </span>
                   )}
                   {offer.requiresAnnual && (
-                    <span className="shrink-0 whitespace-nowrap rounded bg-[#FAEAE7] px-2 py-0.5 text-[11px] font-bold text-[#8C2818]">
+                    <span className="shrink-0 whitespace-nowrap rounded bg-[#FBE6DC] px-2 py-0.5 text-[13px] font-bold text-[#A9311D]">
                       연간 환산
                     </span>
                   )}
                   {offer.requiresStudent && (
-                    <span className="shrink-0 whitespace-nowrap rounded bg-[#EAF1F4] px-2 py-0.5 text-[11px] font-bold text-[#14536E]">
+                    <span className="shrink-0 whitespace-nowrap rounded bg-[#F1E2C3] px-2 py-0.5 text-[13px] font-bold text-[#6B4B2E]">
                       대학생
                     </span>
                   )}
                 </div>
-                <p className="mt-1.5 text-sm font-extrabold text-[#191715] break-keep">
+                <p className="mt-1.5 text-base font-bold text-[#3A2415] break-keep">
                   {offer.name}
                 </p>
-                <p className="mt-0.5 text-xs text-[#59534B] break-keep">
+                <p className="mt-0.5 text-[13px] text-[#6B4B2E] break-keep">
                   포함:{' '}
                   {offer.covers.map((cid, idx) => {
                     const cb = catalog.brands.find((b) => b.id === cid);
@@ -446,7 +446,7 @@ export function BrandDetailPage({
                             onClick={(e) =>
                               handleNavClick(e, buildBrandPath(cb.id), onNavigate)
                             }
-                            className="font-semibold text-[#191715] underline decoration-[#DCD5C9] underline-offset-2 hover:text-[#A9311D]"
+                            className="font-semibold text-[#3A2415] underline decoration-[#E6D6B8] underline-offset-2 hover:text-[#80603F]"
                           >
                             {cb.name}
                           </a>
@@ -460,16 +460,16 @@ export function BrandDetailPage({
                 </p>
               </div>
               <div className="shrink-0 text-left sm:text-right tabular-nums">
-                <p className="font-display text-lg font-bold text-[#146B4A]">
+                <p className="font-display text-lg font-bold text-[#3A2415]">
                   월 {effectivePriceKrw.toLocaleString('ko-KR')}원
                 </p>
-                <div className="mt-1 flex items-center gap-2 text-xs text-[#59534B] sm:justify-end">
+                <div className="mt-1 flex items-center gap-2 text-[13px] text-[#6B4B2E] sm:justify-end">
                   <span>{offer.checkedAt}</span>
                   <a
                     href={offer.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-bold text-[#A9311D] hover:underline"
+                    className="font-bold text-[#6B4B2E] hover:underline"
                   >
                     안내 ↗
                   </a>
@@ -482,12 +482,12 @@ export function BrandDetailPage({
 
       {/* Model Mentions & Flexibility Axes */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5">
-          <h2 className="font-serif-kr text-lg font-bold text-[#191715]">
+        <div className="rounded-2xl bg-[#FFFDF7] p-5">
+          <h2 className="font-serif-kr text-lg font-bold text-[#3A2415]">
             AI 모델별 언급 비율
           </h2>
           {matrixRow ? (
-            <ul className="mt-3 space-y-2.5 text-xs tabular-nums">
+            <ul className="mt-3 space-y-2.5 text-[13px] tabular-nums">
               {matrixRow.cells.map((cell) => {
                 const pct =
                   cell.trials > 0
@@ -496,16 +496,16 @@ export function BrandDetailPage({
                 return (
                   <li key={cell.model_id} className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#191715]">
+                      <span className="font-bold text-[#3A2415]">
                         {formatModelSurfaceLabel(cell.model_id)}
                       </span>
-                      <span className="text-[#59534B]">
+                      <span className="text-[#6B4B2E]">
                         {cell.mentions}/{cell.trials} ({pct}%)
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFECE7]">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#F1E2C3]">
                       <div
-                        className="h-full rounded-full bg-[#146B4A]"
+                        className="h-full rounded-full bg-[#3A2415]"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -514,18 +514,18 @@ export function BrandDetailPage({
               })}
             </ul>
           ) : (
-            <p className="mt-3 text-xs text-[#59534B]">
+            <p className="mt-3 text-[13px] text-[#6B4B2E]">
               이번 주 매트릭스에 집계된 모델별 언급 행이 없습니다.
             </p>
           )}
         </div>
 
-        <div className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5">
-          <h2 className="font-serif-kr text-lg font-bold text-[#191715]">
+        <div className="rounded-2xl bg-[#FFFDF7] p-5">
+          <h2 className="font-serif-kr text-lg font-bold text-[#3A2415]">
             유연성 점수 세부 ({flexibilityScore?.grade ?? '—'})
           </h2>
           {flexibilityScore ? (
-            <dl className="mt-3 space-y-2 text-xs tabular-nums">
+            <dl className="mt-3 space-y-2 text-[13px] tabular-nums">
               {[
                 ['경유 개방성', flexibilityScore.routeOpenness, 25],
                 ['티어·해지 유연성', flexibilityScore.tierAndFlexibility, 20],
@@ -535,17 +535,17 @@ export function BrandDetailPage({
               ].map(([label, score, max]) => (
                 <div
                   key={String(label)}
-                  className="flex items-center justify-between rounded-lg border border-[#DCD5C9] bg-white px-3 py-2"
+                  className="flex items-center justify-between rounded-lg border border-[#E6D6B8] bg-[#FFFDF7] px-3 py-2"
                 >
-                  <dt className="font-semibold text-[#191715]">{label}</dt>
-                  <dd className="font-bold text-[#146B4A]">
+                  <dt className="font-semibold text-[#3A2415]">{label}</dt>
+                  <dd className="font-bold text-[#3A2415]">
                     {score} / {max}
                   </dd>
                 </div>
               ))}
             </dl>
           ) : (
-            <p className="mt-3 text-xs text-[#59534B]">점수 정보 없음</p>
+            <p className="mt-3 text-[13px] text-[#6B4B2E]">점수 정보 없음</p>
           )}
         </div>
       </section>
@@ -554,32 +554,32 @@ export function BrandDetailPage({
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="space-y-4">
           {mvnoGuide && (
-            <div className="rounded-2xl border border-[#A5D1BE] bg-[#E6F3ED] p-5 text-xs">
+            <div className="rounded-2xl border border-[#CDB48F] bg-[#F1E2C3] p-5 text-[13px]">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-extrabold text-[#0E4D35]">
+                <h2 className="text-sm font-bold text-[#3A2415]">
                   {mvnoGuide.title}
                 </h2>
                 <a
                   href={mvnoGuide.sourceUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="shrink-0 font-bold text-[#0E4D35] underline"
+                  className="shrink-0 font-bold text-[#3A2415] underline"
                 >
                   안내 ↗
                 </a>
               </div>
-              <p className="mt-2 leading-relaxed text-[#191715] break-keep">
+              <p className="mt-2 leading-relaxed text-[#3A2415] break-keep">
                 {mvnoGuide.summary}
               </p>
             </div>
           )}
 
-          <div className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5">
-            <h2 className="font-serif-kr text-lg font-bold text-[#191715]">
+          <div className="rounded-2xl bg-[#FFFDF7] p-5">
+            <h2 className="font-serif-kr text-lg font-bold text-[#3A2415]">
               함께 언급된 대안 서비스
             </h2>
             {coMentions.length === 0 ? (
-              <p className="mt-2 text-xs text-[#59534B]">
+              <p className="mt-2 text-[13px] text-[#6B4B2E]">
                 연결된 동반언급 항목이 없습니다.
               </p>
             ) : (
@@ -592,23 +592,23 @@ export function BrandDetailPage({
                         onClick={(e) =>
                           handleNavClick(e, buildBrandPath(item.brandId!), onNavigate)
                         }
-                        className="tap-target inline-flex items-center gap-1 rounded-full border border-[#DCD5C9] bg-white px-3.5 py-2 text-xs font-bold text-[#191715] tabular-nums hover:border-[#A9311D] hover:text-[#A9311D]"
+                        className="tap-target inline-flex items-center gap-1 rounded-full border border-[#E6D6B8] bg-[#FFFDF7] px-3.5 py-2 text-[13px] font-bold text-[#3A2415] tabular-nums hover:border-[#80603F] hover:text-[#80603F]"
                       >
                         <span>{item.name}</span>
-                        <span className="text-[#59534B]">({item.answers}건)</span>
+                        <span className="text-[#6B4B2E]">({item.answers}건)</span>
                       </a>
                     ) : item.slug ? (
                       <a
                         href={genrankEntityUrl(item.slug)}
                         target="_blank"
                         rel="noreferrer"
-                        className="tap-target inline-flex items-center gap-1 rounded-full border border-[#DCD5C9] bg-white px-3.5 py-2 text-xs font-semibold text-[#191715] tabular-nums hover:border-[#146B4A]"
+                        className="tap-target inline-flex items-center gap-1 rounded-full border border-[#E6D6B8] bg-[#FFFDF7] px-3.5 py-2 text-[13px] font-semibold text-[#3A2415] tabular-nums hover:border-[#80603F]"
                       >
                         <span>{item.name}</span>
-                        <span className="text-[#59534B]">({item.answers}건) ↗</span>
+                        <span className="text-[#6B4B2E]">({item.answers}건) ↗</span>
                       </a>
                     ) : (
-                      <span className="inline-flex min-h-[44px] items-center rounded-full border border-[#DCD5C9] bg-white px-3.5 py-2 text-xs text-[#59534B]">
+                      <span className="inline-flex min-h-[44px] items-center rounded-full border border-[#E6D6B8] bg-[#FFFDF7] px-3.5 py-2 text-[13px] text-[#6B4B2E]">
                         {item.name} ({item.answers}건)
                       </span>
                     )}
@@ -619,22 +619,22 @@ export function BrandDetailPage({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5">
-          <h2 className="font-serif-kr text-lg font-bold text-[#191715]">
+        <div className="rounded-2xl bg-[#FFFDF7] p-5">
+          <h2 className="font-serif-kr text-lg font-bold text-[#3A2415]">
             관련 측정 질문
           </h2>
-          <ul className="mt-3 divide-y divide-[#DCD5C9] rounded-xl border border-[#DCD5C9] bg-white">
+          <ul className="mt-3 divide-y divide-[#E6D6B8] rounded-xl border border-[#E6D6B8] bg-[#FFFDF7]">
             {categoryQuestions.map((q) => (
               <li
                 key={q.slug}
-                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-[13px]"
               >
                 <a
                   href={buildQuestionPath(q.slug)}
                   onClick={(e) =>
                     handleNavClick(e, buildQuestionPath(q.slug), onNavigate)
                   }
-                  className="min-w-0 flex-1 font-bold text-[#191715] break-keep hover:text-[#A9311D] hover:underline"
+                  className="min-w-0 flex-1 font-bold text-[#3A2415] break-keep hover:text-[#80603F] hover:underline"
                 >
                   {q.text}
                 </a>
@@ -642,7 +642,7 @@ export function BrandDetailPage({
                   href={genrankQuestionUrl(q.slug)}
                   target="_blank"
                   rel="noreferrer"
-                  className="shrink-0 font-bold text-[#146B4A] hover:underline"
+                  className="shrink-0 font-bold text-[#3A2415] hover:underline"
                 >
                   GenRank ↗
                 </a>

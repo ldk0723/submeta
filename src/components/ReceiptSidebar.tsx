@@ -207,10 +207,10 @@ export function ReceiptSidebar({
       <div id="receipt-panel" className="scroll-mt-32 space-y-4 lg:scroll-mt-20">
         <div className="space-y-0.5 px-0.5">
           <div className="flex flex-nowrap items-center justify-between gap-2">
-            <p className="shrink-0 whitespace-nowrap text-xs font-bold text-[#7A4B2A]">
+            <p className="shrink-0 whitespace-nowrap text-[13px] font-bold text-[#80603F]">
               영수증
             </p>
-            <span className="font-mono-label shrink-0 whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-2.5 py-0.5 text-[10px] font-bold text-[#5E5348] tabular-nums sm:px-3 sm:py-1">
+            <span className="font-mono-label shrink-0 whitespace-nowrap rounded-full border border-[#E6D6B8] bg-[#FFFDF7] px-2.5 py-0.5 text-[13px] font-bold text-[#6B4B2E] tabular-nums sm:px-3 sm:py-1">
               NO.{weekStart.replace(/-/g, '')}
             </span>
           </div>
@@ -236,7 +236,7 @@ export function ReceiptSidebar({
                   : 'receipt-surface overflow-hidden rounded-sm'
               }
             >
-              <div className="flex flex-nowrap items-center justify-between gap-2 bg-[#4A2C17] px-4 py-3 text-[#FFFDF7] sm:px-5">
+              <div className="flex flex-nowrap items-center justify-between gap-2 bg-[#3A2415] px-4 py-3 text-[#FFFDF7] sm:px-5">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <svg viewBox="0 0 28 28" className="h-7 w-7 shrink-0" aria-hidden="true">
                     <path
@@ -249,23 +249,23 @@ export function ReceiptSidebar({
                       d="M6 16c-1.3-4.2 1.2-8.7 5.6-9.3 1.4-.2 2.7.1 3.7.7-2.2 1.6-3.7 3.8-4.1 7-.3 2.3.1 4.4.9 6.1-3-.5-5.2-1.9-6.1-4.5Z"
                       fill="#8E542B"
                     />
-                    <path d="M13.5 6.8c0-2.4 1.5-3.9 3.6-4.1-.1 2-1.4 3.5-3.6 4.1Z" fill="#34D399" />
+                    <path d="M13.5 6.8c0-2.4 1.5-3.9 3.6-4.1-.1 2-1.4 3.5-3.6 4.1Z" fill="#8FA64A" />
                   </svg>
                   <div className="min-w-0">
-                    <h3 className="text-base font-extrabold tracking-tight text-[#FFFDF7]">
+                    <h3 className="font-serif-kr text-lg text-[#FFFDF7]">
                       감자 깎기 알감자 영수증
                     </h3>
                   </div>
                 </div>
-                <span className="shrink-0 whitespace-nowrap rounded bg-[#F5C748] px-2 py-0.5 text-[10px] font-extrabold text-[#1E150F]">
+                <span className="shrink-0 whitespace-nowrap rounded bg-[#F1E2C3] px-2 py-0.5 text-[13px] font-bold text-[#3A2415]">
                   {CARRIER_LABELS[constraints.carrier]}
                 </span>
               </div>
 
               <div className={layout === 'sidebar' ? 'p-4 sm:p-5' : 'p-5 sm:p-6'}>
 
-              <div className="mt-1.5 space-y-0.5 text-[10px] text-[var(--ink-secondary)] tabular-nums sm:text-[11px]">
-                <div className="flex min-w-0 flex-nowrap items-center justify-between gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap sm:gap-2">
+              <div className="mt-1.5 space-y-0.5 text-[13px] text-[var(--ink-secondary)] tabular-nums sm:text-[13px]">
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 whitespace-nowrap">
                   <span className="shrink-0">
                     측정 주: {weekStart} (GenRank v{methodologyVersion})
                   </span>
@@ -273,7 +273,7 @@ export function ReceiptSidebar({
                     href="https://www.genrank.com/ko-kr/c/software-ai-assistants"
                     target="_blank"
                     rel="noreferrer"
-                    className="shrink-0 font-bold text-[#146B4A] underline underline-offset-2 hover:text-[#0E4D35]"
+                    className="shrink-0 font-bold text-[#3A2415] underline underline-offset-2 hover:text-[#80603F]"
                   >
                     출처: GenRank.com ↗
                   </a>
@@ -289,10 +289,10 @@ export function ReceiptSidebar({
 
               {diagnosis && !isEmpty && (
                 <div className="mb-3 flex flex-nowrap items-center justify-between gap-2">
-                  <span className="redpen-stamp shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold">
+                  <span className="redpen-stamp shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-bold">
                     {diagnosis.persona.title}
                   </span>
-                  <span className="shrink-0 whitespace-nowrap text-xs font-bold text-[#B8381E]">
+                  <span className="shrink-0 whitespace-nowrap text-[13px] font-semibold text-[#80603F]">
                     {diagnosis.persona.stampLabel}
                   </span>
                 </div>
@@ -301,7 +301,7 @@ export function ReceiptSidebar({
               <div className="space-y-1.5 text-[13px] tabular-nums">
                 {diagnosis && savingsView ? (
                   <>
-                    <div className="flex flex-nowrap items-center justify-between gap-2 text-[#5E5348]">
+                    <div className="flex flex-nowrap items-center justify-between gap-2 text-[#6B4B2E]">
                       <span className="min-w-0 truncate font-medium">
                         {savingsView.hasSwapBaseline
                           ? '최초 지출 기준 (고정)'
@@ -314,7 +314,7 @@ export function ReceiptSidebar({
                       </span>
                     </div>
                     {savingsView.hasSwapBaseline ? (
-                      <div className="flex flex-nowrap items-center justify-between gap-2 text-[13px] text-[#5E5348]">
+                      <div className="flex flex-nowrap items-center justify-between gap-2 text-[13px] text-[#6B4B2E]">
                         <span className="min-w-0 truncate">
                           대안 교체 후 정가 (
                           {savingsView.swapsApplied
@@ -327,7 +327,7 @@ export function ReceiptSidebar({
                         </span>
                       </div>
                     ) : (
-                      <div className="flex flex-nowrap items-center justify-between gap-2 text-[13px] text-[#5E5348]">
+                      <div className="flex flex-nowrap items-center justify-between gap-2 text-[13px] text-[#6B4B2E]">
                         <span className="min-w-0 truncate">웹 직구독 정가 기준</span>
                         <span className="shrink-0 whitespace-nowrap">
                           월 {result.directTotalKrw.toLocaleString('ko-KR')}원
@@ -337,13 +337,13 @@ export function ReceiptSidebar({
                   </>
                 ) : (
                   <>
-                    <div className="flex flex-nowrap items-center justify-between gap-2 text-[#5E5348]">
+                    <div className="flex flex-nowrap items-center justify-between gap-2 text-[#6B4B2E]">
                       <span className="min-w-0 truncate">AI 1위 그대로 (정가)</span>
                       <span className="shrink-0 whitespace-nowrap">
                         월 {result.aiRank1TotalKrw.toLocaleString('ko-KR')}원
                       </span>
                     </div>
-                    <div className="flex flex-nowrap items-center justify-between gap-2 text-[#5E5348]">
+                    <div className="flex flex-nowrap items-center justify-between gap-2 text-[#6B4B2E]">
                       <span className="min-w-0 truncate">내 선택 직구독 합계</span>
                       <span className="shrink-0 whitespace-nowrap">
                         월 {result.directTotalKrw.toLocaleString('ko-KR')}원
@@ -351,7 +351,7 @@ export function ReceiptSidebar({
                     </div>
                   </>
                 )}
-                <div className="flex flex-nowrap items-baseline justify-between gap-2 pt-1 font-extrabold text-[#1A5E36]">
+                <div className="flex flex-nowrap items-baseline justify-between gap-2 pt-1 font-bold text-[#3A2415]">
                   <span className="min-w-0 whitespace-nowrap text-sm">감자 깎기 알감자 최적</span>
                   <span
                     className={
@@ -366,41 +366,41 @@ export function ReceiptSidebar({
               </div>
 
               {diagnosis && !isEmpty && (
-                <div className="mt-3 space-y-1.5 rounded-xl border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 py-2.5 text-[13px] tabular-nums">
+                <div className="mt-3 space-y-1.5 rounded-xl bg-[#FCF5E3] px-3.5 py-2.5 text-[13px] tabular-nums">
                   <div className="flex flex-nowrap items-center justify-between gap-2">
-                    <span className="min-w-0 truncate text-[#5E5348]">· 결합 누락 껍질</span>
-                    <span className="shrink-0 whitespace-nowrap font-bold text-[#B8381E]">
+                    <span className="min-w-0 truncate text-[#6B4B2E]">· 결합 누락 껍질</span>
+                    <span className="shrink-0 whitespace-nowrap font-bold text-[#3A2415]">
                       {diagnosis.bundleMissTaxKrw > 0
                         ? `-${diagnosis.bundleMissTaxKrw.toLocaleString('ko-KR')}원`
                         : '0원'}
                     </span>
                   </div>
                   <div className="flex flex-nowrap items-center justify-between gap-2">
-                    <span className="min-w-0 truncate text-[#5E5348]">· AI 1위 인기 껍질 (교체 시)</span>
-                    <span className="shrink-0 whitespace-nowrap font-bold text-[#B8381E]">
+                    <span className="min-w-0 truncate text-[#6B4B2E]">· AI 1위 인기 껍질 (교체 시)</span>
+                    <span className="shrink-0 whitespace-nowrap font-bold text-[#3A2415]">
                       {diagnosis.aiPopularityTaxKrw > 0
                         ? `-${diagnosis.aiPopularityTaxKrw.toLocaleString('ko-KR')}원`
                         : '0원'}
                     </span>
                   </div>
                   <div className="flex flex-nowrap items-center justify-between gap-2">
-                    <span className="min-w-0 truncate text-[#5E5348]">· 앱스토어 통행 껍질</span>
-                    <span className="shrink-0 whitespace-nowrap font-bold text-[#B8381E]">
+                    <span className="min-w-0 truncate text-[#6B4B2E]">· 앱스토어 통행 껍질</span>
+                    <span className="shrink-0 whitespace-nowrap font-bold text-[#3A2415]">
                       {diagnosis.confirmedAppStoreTaxKrw > 0
                         ? `-${diagnosis.confirmedAppStoreTaxKrw.toLocaleString('ko-KR')}원`
                         : '0원'}
                     </span>
                   </div>
                   {savingsView?.hasSwapBaseline && savingsView.swapExtraSavingsKrw > 0 && (
-                    <div className="flex flex-nowrap items-center justify-between gap-2 border-t border-[#E5DAC6] pt-1.5">
-                      <span className="min-w-0 truncate font-semibold text-[#1A5E36]">· 대안 교체 절감</span>
-                      <span className="shrink-0 whitespace-nowrap font-extrabold text-[#1A5E36]">
+                    <div className="flex flex-nowrap items-center justify-between gap-2 border-t border-[#E6D6B8] pt-1.5">
+                      <span className="min-w-0 truncate font-semibold text-[#3A2415]">· 대안 교체 절감</span>
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[#C9F24B] px-2.5 py-0.5 text-[#3A2415] font-bold">
                         -{savingsView.swapExtraSavingsKrw.toLocaleString('ko-KR')}원
                       </span>
                     </div>
                   )}
                   {diagnosis.potentialAppStoreTaxKrw > 0 && (
-                    <p className="border-t border-[#EFE7D3] pt-1.5 text-[13px] text-[#B8381E]">
+                    <p className="border-t border-[#F1E2C3] pt-1.5 text-[13px] text-[#6B4B2E]">
                       iOS 앱 결제 중이면 추가 -
                       {diagnosis.potentialAppStoreTaxKrw.toLocaleString('ko-KR')}원 절감 가능
                     </p>
@@ -409,7 +409,7 @@ export function ReceiptSidebar({
               )}
 
               {diagnosis && diagnosis.lineItems.length > 0 && (
-                <ul className="mt-2.5 divide-y divide-[#E5DAC6] text-[13px] tabular-nums">
+                <ul className="mt-2.5 divide-y divide-[#E6D6B8] text-[13px] tabular-nums">
                   {diagnosis.lineItems.map((line) => (
                     <li
                       key={line.brandId}
@@ -421,7 +421,7 @@ export function ReceiptSidebar({
                           onClick={(e) =>
                             handleNavClick(e, buildBrandPath(line.brandId), onNavigate)
                           }
-                          className="font-bold text-[#1E150F] hover:text-[#7A4B2A] hover:underline"
+                          className="font-bold text-[#3A2415] hover:text-[#80603F] hover:underline"
                         >
                           {line.brandName}
                         </a>
@@ -430,18 +430,18 @@ export function ReceiptSidebar({
                           target="_blank"
                           rel="noreferrer"
                           aria-label={`${line.brandName} GenRank 원문`}
-                          className="ml-1.5 text-xs font-bold text-[#1A5E36] hover:underline"
+                          className="ml-1.5 text-[13px] font-bold text-[#3A2415] hover:underline"
                         >
                           {line.genrankRank ? `GenRank #${line.genrankRank} ↗` : 'GenRank ↗'}
                         </a>
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">
                         {line.deltaKrw > 0 && (
-                          <span className="redpen-strike text-xs">
+                          <span className="redpen-strike text-[13px]">
                             {line.paidKrw.toLocaleString('ko-KR')}
                           </span>
                         )}
-                        <span className="font-bold text-[#1A5E36]">
+                        <span className="font-bold text-[#3A2415]">
                           {line.optimalAllocatedKrw.toLocaleString('ko-KR')}원
                         </span>
                       </div>
@@ -455,7 +455,7 @@ export function ReceiptSidebar({
                   stampPulsing ? 'stamp-press' : ''
                 }`}
               >
-                <div className="text-sm font-extrabold">
+                <div className="text-sm font-bold">
                   {headlineCut > 0
                     ? `월 ${animatedSavings.toLocaleString('ko-KR')}원 절약`
                     : isEmpty
@@ -475,7 +475,7 @@ export function ReceiptSidebar({
                     <button
                       type="button"
                       onClick={onFillAiRank1}
-                      className="tap-target w-full cursor-pointer rounded-xl bg-[#1A5E36] px-3 py-2.5 text-[13px] font-bold text-[#FFFDF7] transition-colors hover:bg-[#144B2B]"
+                      className="tap-target w-full cursor-pointer rounded-xl bg-[#3A2415] px-3 py-2.5 text-[13px] font-bold text-[#FFFDF7] transition-colors hover:bg-[#573620]"
                     >
                       AI 1위 조합 채우기
                     </button>
@@ -484,7 +484,7 @@ export function ReceiptSidebar({
                     <button
                       type="button"
                       onClick={onApplyPreset}
-                      className="tap-target w-full cursor-pointer rounded-xl border border-[#D8CCB6] bg-white px-3 py-2.5 text-[13px] font-bold text-[#1E150F] transition-colors hover:border-[#4A2C17]"
+                      className="tap-target w-full cursor-pointer rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] px-3 py-2.5 text-[13px] font-bold text-[#3A2415] transition-colors hover:border-[#80603F]"
                     >
                       대표 프리셋 적용
                     </button>
@@ -493,7 +493,7 @@ export function ReceiptSidebar({
               )}
 
               {result.expiringSoonOffers.length > 0 && (
-                <div className="mt-3.5 rounded-lg border border-[#E5B887] bg-[var(--warn-amber-soft)] px-3 py-2 text-[11px] text-[var(--warn-amber)]">
+                <div className="mt-3.5 rounded-lg border border-[#E5B887] bg-[var(--warn-amber-soft)] px-3 py-2 text-[13px] text-[var(--warn-amber)]">
                   <div className="font-bold">만료 임박 프로모션</div>
                   {result.expiringSoonOffers.map((e) => (
                     <div key={e.offerId} className="mt-0.5 tabular-nums">
@@ -509,14 +509,14 @@ export function ReceiptSidebar({
                 <button
                   type="button"
                   onClick={onSaveCombo}
-                  className="tap-target cursor-pointer whitespace-nowrap rounded-xl bg-[#1E150F] px-3 py-2.5 text-[13px] font-bold text-[#F6F1E3] transition-opacity hover:opacity-90"
+                  className="tap-target cursor-pointer whitespace-nowrap rounded-xl bg-[#3A2415] px-3 py-2.5 text-[13px] font-bold text-[#FCF5E3] transition-opacity hover:opacity-90"
                 >
                   조합 저장
                 </button>
                 <button
                   type="button"
                   onClick={onCopyLink}
-                  className="tap-target cursor-pointer whitespace-nowrap rounded-xl border border-[#1E150F] bg-white px-3 py-2.5 text-[13px] font-bold text-[#1E150F] transition-colors hover:bg-[#EFE7D3]"
+                  className="tap-target cursor-pointer whitespace-nowrap rounded-xl border border-[#3A2415] bg-[#FFFDF7] px-3 py-2.5 text-[13px] font-bold text-[#3A2415] transition-colors hover:bg-[#F1E2C3]"
                 >
                   링크 복사
                 </button>
@@ -526,21 +526,21 @@ export function ReceiptSidebar({
                   type="button"
                   onClick={handleDownloadPng}
                   disabled={exporting}
-                  className="tap-target cursor-pointer whitespace-nowrap rounded-xl border border-[#C9BEAC] bg-white px-2 py-2 text-[13px] font-bold text-[#1E150F] transition-colors hover:border-[#1E150F] disabled:opacity-60"
+                  className="tap-target cursor-pointer whitespace-nowrap rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] px-2 py-2 text-[13px] font-bold text-[#3A2415] transition-colors hover:border-[#3A2415] disabled:opacity-60"
                 >
                   {exporting ? '생성 중...' : 'PNG 저장'}
                 </button>
                 <button
                   type="button"
                   onClick={handleDownloadSvg}
-                  className="tap-target cursor-pointer whitespace-nowrap rounded-xl border border-[#C9BEAC] bg-white px-2 py-2 text-[13px] font-bold text-[#1E150F] transition-colors hover:border-[#1E150F]"
+                  className="tap-target cursor-pointer whitespace-nowrap rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] px-2 py-2 text-[13px] font-bold text-[#3A2415] transition-colors hover:border-[#3A2415]"
                 >
                   SVG 저장
                 </button>
                 <button
                   type="button"
                   onClick={handleDownloadIcs}
-                  className="tap-target cursor-pointer whitespace-nowrap rounded-xl border border-[#C9BEAC] bg-white px-2 py-2 text-[13px] font-bold text-[#1E150F] transition-colors hover:border-[#1E150F]"
+                  className="tap-target cursor-pointer whitespace-nowrap rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] px-2 py-2 text-[13px] font-bold text-[#3A2415] transition-colors hover:border-[#3A2415]"
                 >
                   .ics 알림 저장
                 </button>
@@ -548,7 +548,7 @@ export function ReceiptSidebar({
                   href={reportUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="tap-target inline-flex items-center justify-center whitespace-nowrap rounded-xl border border-[#E2C2B9] bg-[#FCECE8] px-2 py-2 text-[13px] font-bold text-[#B8381E] transition-colors hover:border-[#B8381E]"
+                  className="tap-target inline-flex items-center justify-center whitespace-nowrap rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] px-2 py-2 text-[13px] font-bold text-[#3A2415] transition-colors hover:border-[#80603F]"
                 >
                   가격 10초 제보 ↗
                 </a>
@@ -558,7 +558,7 @@ export function ReceiptSidebar({
                 <button
                   type="button"
                   onClick={onOpenProof}
-                  className="tap-target mt-2.5 w-full cursor-pointer rounded-xl border border-[#D4CAB8] bg-white px-3 py-2 text-[13px] font-bold text-[#1E150F] transition-colors hover:border-[#B8381E] hover:text-[#B8381E]"
+                  className="tap-target mt-2.5 w-full cursor-pointer rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] px-3 py-2 text-[13px] font-bold text-[#3A2415] transition-colors hover:border-[#A9311D] hover:text-[#80603F]"
                 >
                   AI 검증 근거 보기 (GenRank 원문·인용)
                 </button>
@@ -567,13 +567,13 @@ export function ReceiptSidebar({
               {actionMessage && (
                 <p
                   role="status"
-                  className="mt-2.5 text-center text-[13px] font-bold text-[#1A5E36]"
+                  className="mt-2.5 text-center text-[13px] font-bold text-[#3A2415]"
                 >
                   {actionMessage}
                 </p>
               )}
 
-              <p className="mt-3.5 border-t border-[#D7CEC0] pt-2.5 text-xs leading-relaxed text-[#5E5348] break-keep">
+              <p className="mt-3.5 border-t border-[#D7CEC0] pt-2.5 text-[13px] leading-relaxed text-[#6B4B2E] break-keep">
                 {GENRANK_DISCLAIMER}
               </p>
               </div>
@@ -590,7 +590,7 @@ export function ReceiptSidebar({
           >
             {result.steps.length > 0 ? (
               <div>
-                <h3 className="text-sm font-extrabold text-[#1E150F]">
+                <h3 className="text-sm font-bold text-[#3A2415]">
                   갈아타기 순서
                 </h3>
                 <ul className="mt-3 space-y-2.5">
@@ -600,13 +600,13 @@ export function ReceiptSidebar({
                     return (
                       <li
                         key={key}
-                        className="flex items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 text-[13px] leading-snug 2xl:px-4 2xl:py-3 2xl:text-sm"
+                        className="flex items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[#FFFDF7] px-3.5 py-2.5 text-[13px] leading-snug 2xl:px-4 2xl:py-3 2xl:text-sm"
                       >
                         <input
                           type="checkbox"
                           checked={done}
                           onChange={() => onToggleStep(key)}
-                          className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#146B4A]"
+                          className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#3A2415]"
                           aria-label={step.label}
                         />
                         <span
@@ -637,7 +637,7 @@ export function ReceiptSidebar({
                 </ul>
               </div>
             ) : (
-              <div className="space-y-3 rounded-xl border border-[#DCD5C9] bg-[#EFECE7] p-4 text-sm text-[#59534B]">
+              <div className="space-y-3 rounded-xl border border-[#E6D6B8] bg-[#F1E2C3] p-4 text-sm text-[#6B4B2E]">
                 <p className="break-keep">
                   01 구독 고르기에서 서비스를 선택하면 해지·가입 순서 체크리스트가 자동으로 생성됩니다.
                 </p>
@@ -647,7 +647,7 @@ export function ReceiptSidebar({
                       <button
                         type="button"
                         onClick={onFillAiRank1}
-                        className="tap-target cursor-pointer rounded-lg bg-[#C43A24] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#A9311D]"
+                        className="tap-target cursor-pointer rounded-lg bg-[#3A2415] px-4 py-2 text-[13px] font-bold text-[#FCF5E3] transition-colors hover:bg-[#573620]"
                       >
                         AI 1위 조합 채우기
                       </button>
@@ -656,7 +656,7 @@ export function ReceiptSidebar({
                       <button
                         type="button"
                         onClick={onApplyPreset}
-                        className="tap-target cursor-pointer rounded-lg border border-[#DCD5C9] bg-white px-4 py-2 text-xs font-bold text-[#191715] transition-colors hover:border-[#191715]"
+                        className="tap-target cursor-pointer rounded-lg border border-[#E6D6B8] bg-[#FFFDF7] px-4 py-2 text-[13px] font-bold text-[#3A2415] transition-colors hover:border-[#80603F]"
                       >
                         대표 프리셋 적용
                       </button>
@@ -667,9 +667,9 @@ export function ReceiptSidebar({
             )}
 
             {hasTips && (
-              <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-5 text-xs">
-                <h3 className="font-mono-label text-[10px] font-bold text-[var(--ink-secondary)]">
-                  SECONDARY TIPS · 추가 절감
+              <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-5 text-[13px]">
+                <h3 className="font-mono-label text-[13px] font-bold text-[var(--ink-secondary)]">
+                  추가로 아끼는 방법
                 </h3>
 
                 {result.iosWarnings.map((w) => {
@@ -678,7 +678,7 @@ export function ReceiptSidebar({
                   return (
                     <div
                       key={w.brandId}
-                      className="rounded-lg border border-[#E5B0A8] bg-[var(--stamp-red-soft)] px-3.5 py-2.5 text-[#8C2818] break-keep"
+                      className="rounded-lg border border-[#E9BFAE] bg-[var(--stamp-red-soft)] px-3.5 py-2.5 text-[#A9311D] break-keep"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span>
@@ -697,12 +697,12 @@ export function ReceiptSidebar({
                           더 비쌉니다.
                         </span>
                         {onToggleIosBrand && (
-                          <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-[#8C2818]">
+                          <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-[13px] font-bold text-[#A9311D]">
                             <input
                               type="checkbox"
                               checked={isChecked}
                               onChange={() => onToggleIosBrand(w.brandId)}
-                              className="h-4 w-4 shrink-0 cursor-pointer accent-[#C43A24]"
+                              className="h-4 w-4 shrink-0 cursor-pointer accent-[#3A2415]"
                             />
                             앱 결제 중
                           </label>
@@ -715,7 +715,7 @@ export function ReceiptSidebar({
                 {result.mvnoTips.map((t) => (
                   <div
                     key={t.brandId}
-                    className="rounded-lg border border-[#A5D1BE] bg-[var(--save-emerald-soft)] px-3.5 py-2.5 text-[#0E4D35] break-keep"
+                    className="rounded-lg border border-[#CDB48F] bg-[var(--save-emerald-soft)] px-3.5 py-2.5 text-[#3A2415] break-keep"
                   >
                     <strong>{t.title}</strong>
                     <p className="mt-0.5 leading-relaxed">{t.summary}</p>
@@ -723,8 +723,8 @@ export function ReceiptSidebar({
                 ))}
 
                 {result.advisoryCards.length > 0 && (
-                  <div className="rounded-lg border border-[var(--border-subtle)] bg-white px-3.5 py-3">
-                    <div className="font-extrabold text-[var(--ink-primary)]">
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[#FFFDF7] px-3.5 py-3">
+                    <div className="font-bold text-[var(--ink-primary)]">
                       현역 AI·구독 특화 카드
                     </div>
                     <ul className="mt-1.5 space-y-1.5 text-[var(--ink-secondary)] break-keep">

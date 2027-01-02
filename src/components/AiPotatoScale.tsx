@@ -77,20 +77,20 @@ export function AiPotatoScale({
     <section
       id="sec-ai-scale"
       aria-labelledby="ai-scale-heading"
-      className="scroll-mt-20 space-y-4 text-[#1E150F]"
+      className="scroll-mt-20 space-y-4 text-[#3A2415]"
     >
       {/* Top News-Worthy GenRank Audit Headline */}
-      <div className="rounded-xl border border-[#E2C2B9] bg-[#FCECE8] p-4 text-[#4A2016]">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-          <span className="text-[#B8381E]">6모델 응답 감사</span>
-          <span className="tabular-nums text-[#5E5348]">
+      <div className="rounded-xl border border-[#E9BFAE] bg-[#FBE6DC] p-4 text-[#4A2016]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-bold">
+          <span className="text-[#80603F]">6모델 응답 감사</span>
+          <span className="tabular-nums text-[#6B4B2E]">
             측정 주: {weekStart} (GenRank v{methodologyVersion})
           </span>
         </div>
 
         <h2
           id="ai-scale-heading"
-          className="font-serif-kr mt-1.5 text-lg font-bold leading-snug text-[#1E150F] break-keep sm:text-xl"
+          className="font-serif-kr mt-1.5 text-lg font-bold leading-snug text-[#3A2415] break-keep sm:text-xl"
         >
           한국 AI 6모델 응답 {totalResp}건 중 {missedOfficialPct}%({missedOfficialCount}건)가
           공식 결합을 누락했고, {missedInAppPct}%({missedInAppCount}건)가 인앱 통행세를
@@ -98,14 +98,14 @@ export function AiPotatoScale({
         </h2>
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
-          <p className="font-semibold text-[#5E5348] tabular-nums break-keep">
+          <p className="font-semibold text-[#6B4B2E] tabular-nums break-keep">
             멤버십 상위 25위 내 통신사 공식 허브{' '}
-            <strong className="text-[#1F1A16]">
+            <strong className="text-[#3A2415]">
               {globalAudit.hubInMembershipTop25}건
             </strong>{' '}
             · 비공식 계정공유(
             {globalAudit.unofficialDomains.join(', ') || '없음'}) 인용{' '}
-            <strong className="text-[#B83B22]">
+            <strong className="text-[#A9311D]">
               {globalAudit.unofficialCitationCount}건
             </strong>
           </p>
@@ -113,7 +113,7 @@ export function AiPotatoScale({
             <a
               href="/questions"
               onClick={(e) => handleNavClick(e, '/questions', onNavigate)}
-              className="text-[#1F1A16] underline underline-offset-2 hover:text-[#7A4B2A]"
+              className="text-[#3A2415] underline underline-offset-2 hover:text-[#80603F]"
             >
               질문 감사 전체 →
             </a>
@@ -122,7 +122,7 @@ export function AiPotatoScale({
                 href={genrankQuestionUrl(sampleQuestionSlug)}
                 target="_blank"
                 rel="noreferrer"
-                className="text-[#235D3A] underline underline-offset-2 hover:text-[#184129]"
+                className="text-[#3A2415] underline underline-offset-2 hover:text-[#80603F]"
               >
                 GenRank 표본 질문 ↗
               </a>
@@ -131,7 +131,7 @@ export function AiPotatoScale({
               href={genrankCategoryUrl('services-subscription')}
               target="_blank"
               rel="noreferrer"
-              className="text-[#235D3A] underline underline-offset-2 hover:text-[#184129]"
+              className="text-[#3A2415] underline underline-offset-2 hover:text-[#80603F]"
             >
               GenRank 멤버십 원문 ↗
             </a>
@@ -142,21 +142,21 @@ export function AiPotatoScale({
       {/* Model-by-Model Potato Weight Comparison */}
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h3 className="text-base font-extrabold text-[#1F1A16]">
+          <h3 className="text-base font-bold text-[#3A2415]">
             AI 모델별 추천 감자 무게 비교
           </h3>
-          <p className="text-xs text-[#5E5348]">
+          <p className="text-[13px] text-[#6B4B2E]">
             각 모델의 GenRank 1위 추천을 그대로 결제했을 때(통감자) vs 공식 결합·대안 적용 후(알감자)
           </p>
         </div>
       </div>
 
       {sortedProfiles.length === 0 ? (
-        <div className="rounded-xl border border-[#D8CCB6] bg-[#F6F1E3] p-4 text-xs font-semibold text-[#5E5348]">
+        <div className="rounded-xl border border-[#E6D6B8] bg-[#FCF5E3] p-4 text-[13px] font-semibold text-[#6B4B2E]">
           표시할 AI 모델 비교 데이터가 없습니다. 측정 주 데이터를 다시 불러와 주세요.
         </div>
       ) : (
-        <ul className="divide-y divide-[#E5DAC6]">
+        <ul className="divide-y divide-[#E6D6B8]">
           {sortedProfiles.map((profile) => {
             const isSelected = activeModelId === profile.id;
             const optimalPct = Math.max(
@@ -176,7 +176,7 @@ export function AiPotatoScale({
               <li
                 key={profile.id}
                 className={`flex flex-col gap-2.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
-                  isSelected ? 'rounded-xl bg-[#F3E5D5]/70 px-3 -mx-3' : ''
+                  isSelected ? 'rounded-xl bg-[#F1E2C3]/70 px-3 -mx-3' : ''
                 }`}
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -186,7 +186,7 @@ export function AiPotatoScale({
                     className="mt-0.5 h-10 w-12 shrink-0"
                     aria-hidden="true"
                   >
-                    <ellipse cx="24" cy="34" rx="15" ry="3.5" fill="#D8CCB6" opacity="0.65" />
+                    <ellipse cx="24" cy="34" rx="15" ry="3.5" fill="#E6D6B8" opacity="0.65" />
                     <path
                       d={
                         profile.annualAiTaxWithSwapKrw >= 280000
@@ -203,19 +203,19 @@ export function AiPotatoScale({
                           ? 'M7 22c-2-9 5-16 17-17 4 0 8 1 11 3-6 5-11 11-13 20-1 2-1 4 0 6-7-1-13-4-15-12Z'
                           : 'M10 22c-2-7 4-13 14-14 2 0 4 0 6 1-5 5-8 11-9 20-5-1-9-3-11-7Z'
                       }
-                      fill={profile.annualAiTaxWithSwapKrw >= 280000 ? '#6E3C1B' : '#9A633A'}
+                      fill={profile.annualAiTaxWithSwapKrw >= 280000 ? '#6E3C1B' : '#80603F'}
                     />
                   </svg>
                   <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-extrabold text-[#1F1A16]">
+                    <span className="text-sm font-bold text-[#3A2415]">
                       {profile.label}
                     </span>
-                    <span className="rounded bg-[#F3E5D5] px-1.5 py-0.5 text-[11px] font-bold text-[#7A4B2A] tabular-nums">
+                    <span className="rounded bg-[#F1E2C3] px-1.5 py-0.5 text-[13px] font-bold text-[#6B4B2E] tabular-nums">
                       연 {profile.annualAiTaxWithSwapKrw.toLocaleString('ko-KR')}원 껍질
                     </span>
                     {profile.iosTotalKrw > profile.directTotalKrw && (
-                      <span className="text-[11px] font-semibold text-[#B83B22] tabular-nums">
+                      <span className="text-[13px] font-semibold text-[#A9311D] tabular-nums">
                         iOS {profile.iosTotalKrw.toLocaleString('ko-KR')}원
                       </span>
                     )}
@@ -223,23 +223,23 @@ export function AiPotatoScale({
 
                   {/* Stacked weight bar: peeled 알감자 vs peel waste */}
                   <div
-                    className="flex h-2.5 w-full max-w-md overflow-hidden rounded-full bg-[#EFE7D3]"
+                    className="flex h-2.5 w-full max-w-md overflow-hidden rounded-full bg-[#F1E2C3]"
                     aria-hidden="true"
                   >
                     <div
-                      className="h-full bg-[#235D3A]"
+                      className="h-full bg-[#3A2415]"
                       style={{ width: `${optimalPct}%` }}
                     />
                     <div
-                      className="h-full bg-[#7A4B2A]"
+                      className="h-full bg-[#C9F24B]"
                       style={{ width: `${peelPct}%` }}
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#5E5348] tabular-nums">
-                    <span className="font-semibold text-[#1E150F]">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#6B4B2E] tabular-nums">
+                    <span className="font-semibold text-[#3A2415]">
                       {profile.directTotalKrw.toLocaleString('ko-KR')}원 →{' '}
-                      <strong className="text-[#1A5E36]">
+                      <strong className="text-[#3A2415]">
                         {profile.afterSwapTotalKrw.toLocaleString('ko-KR')}원
                       </strong>
                     </span>
@@ -252,7 +252,7 @@ export function AiPotatoScale({
                           onClick={(e) =>
                             handleNavClick(e, buildBrandPath(pick.brandId), onNavigate)
                           }
-                          className="font-semibold text-[#1E150F] hover:text-[#7A4B2A] hover:underline"
+                          className="font-semibold text-[#3A2415] hover:text-[#80603F] hover:underline"
                         >
                           {pick.brandName}
                         </a>
@@ -260,7 +260,7 @@ export function AiPotatoScale({
                           href={genrankEntityUrl(pick.genrankSlug)}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-xs font-bold text-[#1A5E36] hover:underline"
+                          className="text-[13px] font-bold text-[#3A2415] hover:underline"
                         >
                           GenRank ↗
                         </a>
@@ -275,8 +275,8 @@ export function AiPotatoScale({
                   onClick={() => onSelectModelPotato(profile)}
                   className={`tap-target peel-press shrink-0 cursor-pointer whitespace-nowrap rounded-xl border px-3.5 py-2 text-[13px] font-bold ${
                     isSelected
-                      ? 'border-[#1A5E36] bg-[#1A5E36] text-[#FFFDF7]'
-                      : 'border-[#7A4B2A] bg-[#FFFDF7] text-[#4A2C17] hover:bg-[#F3E5D5]'
+                      ? 'border-[#3A2415] bg-[#3A2415] text-[#FFFDF7]'
+                      : 'border-[#80603F] bg-[#FFFDF7] text-[#3A2415] hover:bg-[#F1E2C3]'
                   }`}
                 >
                   {isSelected ? '도마에 올라감' : '도마에 올려 깎기'}

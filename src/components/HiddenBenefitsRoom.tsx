@@ -79,25 +79,22 @@ export function HiddenBenefitsRoom({
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="font-mono-label text-[10px] font-bold text-[#146B4A]">
-            TOOL 02 / HIDDEN BENEFITS
-          </p>
-          <h2 className="font-serif-kr mt-1 text-xl font-bold tracking-tight text-[#191715] sm:text-2xl">
+          <h2 className="font-serif-kr mt-1 text-xl font-bold tracking-tight text-[#3A2415] sm:text-2xl">
             내 조건으로 바로 아낄 수 있는 구독
           </h2>
-          <p className="mt-1 text-xs text-[#59534B] break-keep sm:text-sm">
+          <p className="mt-1 text-[13px] text-[#6B4B2E] break-keep sm:text-base">
             이미 보유한 통신사·멤버십·대학생 조건으로 할인되는 미선택 구독을 절약액 순으로 정리했습니다.
           </p>
         </div>
-        <span className="rounded-full border border-[#A5D1BE] bg-[#E6F3ED] px-3 py-1 text-xs font-bold text-[#146B4A] tabular-nums">
+        <span className="rounded-full border border-[#CDB48F] bg-[#F1E2C3] px-3 py-1 text-[13px] font-bold text-[#3A2415] tabular-nums">
           {result.opportunities.length}개 혜택 발견
         </span>
       </div>
 
       {/* Interactive Eligibility Controls */}
-      <div className="mt-6 space-y-4 rounded-xl border border-[#DCD5C9] bg-[#EFECE7] p-4 sm:p-5">
+      <div className="mt-6 space-y-4 rounded-xl border border-[#E6D6B8] bg-[#F1E2C3] p-4 sm:p-5">
         <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar sm:gap-2">
-          <span className="mr-1 shrink-0 whitespace-nowrap text-xs font-bold text-[#191715]">
+          <span className="mr-1 shrink-0 whitespace-nowrap text-[13px] font-bold text-[#3A2415]">
             통신사
           </span>
           {CARRIERS.map((c) => (
@@ -106,10 +103,10 @@ export function HiddenBenefitsRoom({
               type="button"
               aria-pressed={constraints.carrier === c.key}
               onClick={() => onUpdateConstraints({ carrier: c.key })}
-              className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+              className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-bold transition ${
                 constraints.carrier === c.key
-                  ? 'border-[#191715] bg-[#191715] text-[#F7F3EC]'
-                  : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715] hover:text-[#191715]'
+                  ? 'border-[#3A2415] bg-[#3A2415] text-[#FCF5E3]'
+                  : 'border-[#E6D6B8] bg-[#FFFDF7] text-[#6B4B2E] hover:border-[#80603F] hover:text-[#3A2415]'
               }`}
             >
               {c.label}
@@ -120,10 +117,10 @@ export function HiddenBenefitsRoom({
               type="button"
               aria-pressed={Boolean(constraints.uplusVip)}
               onClick={() => onUpdateConstraints({ uplusVip: !constraints.uplusVip })}
-              className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+              className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-bold transition ${
                 constraints.uplusVip
-                  ? 'border-[#C43A24] bg-[#FAEAE7] text-[#8C2818]'
-                  : 'border-[#DCD5C9] bg-white text-[#59534B]'
+                  ? 'border-[#3A2415] bg-[#F1E2C3] text-[#3A2415]'
+                  : 'border-[#E6D6B8] bg-[#FFFDF7] text-[#6B4B2E]'
               }`}
             >
               {constraints.uplusVip ? '선택 · U+ VIP콕' : 'U+ VIP콕'}
@@ -132,17 +129,17 @@ export function HiddenBenefitsRoom({
         </div>
 
         <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar sm:gap-2">
-          <span className="mr-1 shrink-0 whitespace-nowrap text-xs font-bold text-[#191715]">
+          <span className="mr-1 shrink-0 whitespace-nowrap text-[13px] font-bold text-[#3A2415]">
             보유 혜택
           </span>
           <button
             type="button"
             aria-pressed={constraints.ownedMemberships.includes('naver-membership')}
             onClick={() => toggleMembership('naver-membership')}
-            className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-bold transition ${
               constraints.ownedMemberships.includes('naver-membership')
-                ? 'border-[#146B4A] bg-[#E6F3ED] text-[#0E4D35]'
-                : 'border-[#DCD5C9] bg-white text-[#59534B]'
+                ? 'border-[#3A2415] bg-[#F1E2C3] text-[#3A2415]'
+                : 'border-[#E6D6B8] bg-[#FFFDF7] text-[#6B4B2E]'
             }`}
           >
             {constraints.ownedMemberships.includes('naver-membership') ? '선택 · ' : ''}
@@ -152,10 +149,10 @@ export function HiddenBenefitsRoom({
             type="button"
             aria-pressed={constraints.ownedMemberships.includes('coupang-wow')}
             onClick={() => toggleMembership('coupang-wow')}
-            className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-bold transition ${
               constraints.ownedMemberships.includes('coupang-wow')
-                ? 'border-[#146B4A] bg-[#E6F3ED] text-[#0E4D35]'
-                : 'border-[#DCD5C9] bg-white text-[#59534B]'
+                ? 'border-[#3A2415] bg-[#F1E2C3] text-[#3A2415]'
+                : 'border-[#E6D6B8] bg-[#FFFDF7] text-[#6B4B2E]'
             }`}
           >
             {constraints.ownedMemberships.includes('coupang-wow') ? '선택 · ' : ''}
@@ -165,10 +162,10 @@ export function HiddenBenefitsRoom({
             type="button"
             aria-pressed={constraints.isStudent}
             onClick={() => onUpdateConstraints({ isStudent: !constraints.isStudent })}
-            className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-bold transition ${
               constraints.isStudent
-                ? 'border-[#C43A24] bg-[#FAEAE7] text-[#8C2818]'
-                : 'border-[#DCD5C9] bg-white text-[#59534B]'
+                ? 'border-[#3A2415] bg-[#F1E2C3] text-[#3A2415]'
+                : 'border-[#E6D6B8] bg-[#FFFDF7] text-[#6B4B2E]'
             }`}
           >
             {constraints.isStudent ? '선택 · ' : ''}
@@ -177,7 +174,7 @@ export function HiddenBenefitsRoom({
         </div>
 
         <div>
-          <p className="mb-2 text-xs font-bold text-[#191715]">
+          <p className="mb-2 text-[13px] font-bold text-[#3A2415]">
             보유 카드 선택 (추가 절감 참고용)
           </p>
           <div className="flex min-w-0 max-w-full flex-nowrap gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap sm:gap-2">
@@ -189,10 +186,10 @@ export function HiddenBenefitsRoom({
                   type="button"
                   aria-pressed={owned}
                   onClick={() => onToggleOwnedCard(card.id)}
-                  className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 text-[13px] font-semibold transition ${
                     owned
-                      ? 'border-[#C43A24] bg-[#FAEAE7] text-[#8C2818]'
-                      : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715] hover:text-[#191715]'
+                      ? 'border-[#3A2415] bg-[#F1E2C3] text-[#3A2415]'
+                      : 'border-[#E6D6B8] bg-[#FFFDF7] text-[#6B4B2E] hover:border-[#80603F] hover:text-[#3A2415]'
                   }`}
                 >
                   {owned ? '선택 · ' : ''}
@@ -206,11 +203,11 @@ export function HiddenBenefitsRoom({
 
       {/* Section 1: Concrete KRW-sorted opportunities */}
       <div className="mt-6">
-        <h3 className="text-sm font-extrabold text-[#191715]">
+        <h3 className="text-sm font-bold text-[#3A2415]">
           지금 바로 아낄 수 있는 숨은 구독
         </h3>
         {result.opportunities.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-[#DCD5C9] bg-[#EFECE7] p-4 text-xs text-[#59534B]">
+          <p className="mt-3 rounded-xl border border-[#E6D6B8] bg-[#F1E2C3] p-4 text-[13px] text-[#6B4B2E]">
             현재 조건에서 아직 담지 않은 추가 할인 구독이 없습니다. 보유 멤버십이나 통신사 조건을 바꿔 확인해 보세요.
           </p>
         ) : (
@@ -220,34 +217,34 @@ export function HiddenBenefitsRoom({
               return (
                 <div
                   key={`${item.brandId}-${item.offer.id}`}
-                  className="flex flex-col justify-between rounded-xl border border-[#DCD5C9] bg-white p-4 transition hover:border-[#146B4A]"
+                  className="flex flex-col justify-between rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] p-4 transition hover:border-[#80603F]"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-[#E6F3ED] px-2.5 py-0.5 text-[11px] font-bold text-[#0E4D35]">
+                      <span className="rounded-full bg-[#F1E2C3] px-2.5 py-0.5 text-[13px] font-bold text-[#3A2415]">
                         {item.reasonTag}
                       </span>
-                      <span className="text-xs font-bold text-[#A9311D] tabular-nums">
+                      <span className="rounded-full bg-[#C9F24B] px-2.5 py-0.5 text-[#3A2415] text-[13px] font-bold tabular-nums">
                         -{item.monthlySavingsKrw.toLocaleString('ko-KR')}원/월
                       </span>
                     </div>
-                    <h4 className="mt-2 text-base font-extrabold text-[#191715]">
+                    <h4 className="mt-2 text-base font-bold text-[#3A2415]">
                       <a
                         href={brandHref}
                         onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
-                        className="hover:text-[#A9311D] hover:underline hover:underline-offset-4"
+                        className="hover:text-[#80603F] hover:underline hover:underline-offset-4"
                       >
                         {item.brandName}
                       </a>
                     </h4>
-                    <p className="mt-0.5 text-xs text-[#59534B] break-keep">
+                    <p className="mt-0.5 text-[13px] text-[#6B4B2E] break-keep">
                       {item.offer.hubName} · {item.offer.name}
                     </p>
                     <div className="mt-2 flex items-baseline gap-2 tabular-nums">
-                      <span className="text-xs text-[#59534B] line-through">
+                      <span className="text-[13px] text-[#6B4B2E] line-through">
                         {item.directPriceKrw.toLocaleString('ko-KR')}원
                       </span>
-                      <span className="font-display text-xl font-bold text-[#146B4A]">
+                      <span className="font-display text-xl font-bold text-[#3A2415]">
                         월 {item.effectivePriceKrw.toLocaleString('ko-KR')}원
                       </span>
                     </div>
@@ -257,14 +254,14 @@ export function HiddenBenefitsRoom({
                       href={item.offer.sourceUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs font-semibold text-[#59534B] underline underline-offset-2 hover:text-[#A9311D]"
+                      className="text-[13px] font-semibold text-[#6B4B2E] underline underline-offset-2 hover:text-[#80603F]"
                     >
                       공식 안내 ↗
                     </a>
                     <button
                       type="button"
                       onClick={() => onAddBrand(item.brandId)}
-                      className="tap-target cursor-pointer rounded-xl bg-[#146B4A] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0E4D35]"
+                      className="tap-target cursor-pointer rounded-xl bg-[#3A2415] px-4 py-2 text-[13px] font-bold text-[#FCF5E3] transition hover:bg-[#573620]"
                     >
                       내 구독에 담기
                     </button>
@@ -277,24 +274,24 @@ export function HiddenBenefitsRoom({
       </div>
 
       {/* Section 2: Separate non-numeric reference guides */}
-      <div className="mt-8 border-t border-[#DCD5C9] pt-6">
-        <h3 className="text-sm font-extrabold text-[#191715]">
+      <div className="mt-8 border-t border-[#E6D6B8] pt-6">
+        <h3 className="text-sm font-bold text-[#3A2415]">
           참고 · 추가 절감 가이드 (최적화 총액 별도)
         </h3>
         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
           {result.cardGuides.map((card) => (
             <div
               key={card.id}
-              className="rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] p-4 text-xs"
+              className="rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] p-4 text-[13px]"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-extrabold text-[#191715]">{card.name}</span>
-                <span className="font-bold text-[#A9311D] tabular-nums">
+                <span className="font-bold text-[#3A2415]">{card.name}</span>
+                <span className="font-bold text-[#3A2415] tabular-nums">
                   월 최대 {card.monthlyCapKrw.toLocaleString('ko-KR')}원
                 </span>
               </div>
-              <p className="mt-1.5 text-[#59534B] break-keep">{card.benefitSummary}</p>
-              <p className="mt-1 text-[11px] text-[#59534B]">{card.note}</p>
+              <p className="mt-1.5 text-[#6B4B2E] break-keep">{card.benefitSummary}</p>
+              <p className="mt-1 text-[13px] text-[#6B4B2E]">{card.note}</p>
             </div>
           ))}
           {result.mvnoGuides.map((guide) => {
@@ -302,13 +299,13 @@ export function HiddenBenefitsRoom({
             return (
               <div
                 key={guide.brandId}
-                className="rounded-xl border border-[#A5D1BE] bg-[#E6F3ED] p-4 text-xs"
+                className="rounded-xl border border-[#CDB48F] bg-[#F1E2C3] p-4 text-[13px]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <a
                     href={brandHref}
                     onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
-                    className="font-extrabold text-[#191715] hover:text-[#146B4A] hover:underline hover:underline-offset-2"
+                    className="font-bold text-[#3A2415] hover:text-[#80603F] hover:underline hover:underline-offset-2"
                   >
                     {guide.title}
                   </a>
@@ -316,12 +313,12 @@ export function HiddenBenefitsRoom({
                     href={guide.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="shrink-0 font-bold text-[#0E4D35] underline"
+                    className="shrink-0 font-bold text-[#3A2415] underline"
                   >
                     안내 ↗
                   </a>
                 </div>
-                <p className="mt-1.5 text-[#59534B] break-keep">{guide.summary}</p>
+                <p className="mt-1.5 text-[#6B4B2E] break-keep">{guide.summary}</p>
               </div>
             );
           })}

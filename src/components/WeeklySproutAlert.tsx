@@ -83,17 +83,17 @@ export function WeeklySproutAlert({
     <section
       id="sec-weekly-sprout"
       aria-labelledby="weekly-sprout-heading"
-      className="scroll-mt-20 space-y-3 text-[#1E150F]"
+      className="scroll-mt-20 space-y-3 text-[#3A2415]"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E5DAC6] pb-3">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E6D6B8] pb-3">
         <div>
           <h2
             id="weekly-sprout-heading"
-            className="font-serif-kr text-lg font-bold tracking-tight text-[#1E150F] sm:text-xl"
+            className="font-serif-kr text-lg font-bold tracking-tight text-[#3A2415] sm:text-xl"
           >
             이번 주 싹 난 감자 경보 (주간 순위 변동)
           </h2>
-          <p className="text-[13px] text-[#5E5348] tabular-nums">
+          <p className="text-[13px] text-[#6B4B2E] tabular-nums">
             측정 주: {weekStart} (GenRank v{methodologyVersion}) · 매주 월요일 새 회차로 싹이 바뀝니다
           </p>
         </div>
@@ -101,7 +101,7 @@ export function WeeklySproutAlert({
         <button
           type="button"
           onClick={handleDownloadWeeklyIcs}
-          className="tap-target peel-press shrink-0 cursor-pointer whitespace-nowrap rounded-xl border border-[#1A5E36] bg-[#E3F1E8] px-3.5 py-2 text-[13px] font-extrabold text-[#1A5E36] hover:bg-[#D2E8DA]"
+          className="tap-target peel-press shrink-0 cursor-pointer whitespace-nowrap rounded-xl border border-[#3A2415] bg-[#F1E2C3] px-3.5 py-2 text-[13px] font-bold text-[#3A2415] hover:bg-[#D2E8DA]"
         >
           {icsSaved ? '저장됨 (.ics)' : '매주 월요일 감자 시세 알림(.ics)'}
         </button>
@@ -110,15 +110,15 @@ export function WeeklySproutAlert({
       {rankChangeNotice && (
         <p
           role="status"
-          className="rounded-lg border border-[#A5D1BE] bg-[#E3F1E8] px-3 py-2 text-[13px] font-bold text-[#1A5E36]"
+          className="rounded-lg border border-[#CDB48F] bg-[#F1E2C3] px-3 py-2 text-[13px] font-bold text-[#3A2415]"
         >
           {rankChangeNotice}
         </p>
       )}
 
       {weeklyImpact.expiringOffers.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E2C2B9] bg-[#FCECE8] px-3 py-2 text-[13px] text-[#B8381E]">
-          <strong className="font-extrabold">만료 임박 혜택:</strong>
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E9BFAE] bg-[#FBE6DC] px-3 py-2 text-[13px] text-[#A9311D]">
+          <strong className="font-bold">만료 임박 혜택:</strong>
           {weeklyImpact.expiringOffers.map((offer) => (
             <span key={offer.offerId} className="font-semibold tabular-nums">
               D-{offer.daysLeft} {offer.name}
@@ -128,7 +128,7 @@ export function WeeklySproutAlert({
       )}
 
       {shownMovers.length === 0 ? (
-        <div className="rounded-xl border border-[#D8CCB6] bg-[#F6F1E3] p-4 text-[13px] font-semibold text-[#5E5348]">
+        <div className="rounded-xl border border-[#E6D6B8] bg-[#FCF5E3] p-4 text-[13px] font-semibold text-[#6B4B2E]">
           이번 측정 주({weekStart})에는 주요 순위 변동이 없습니다.
         </div>
       ) : (
@@ -142,8 +142,8 @@ export function WeeklySproutAlert({
                 key={mover.brandId}
                 className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-[13px] ${
                   inBasket
-                    ? 'border-[#1A5E36] bg-[#E3F1E8]/45'
-                    : 'border-[#D8CCB6] bg-[#F6F1E3]/45'
+                    ? 'border-[#3A2415] bg-[#F1E2C3]/45'
+                    : 'border-[#E6D6B8] bg-[#FCF5E3]/45'
                 }`}
               >
                 <div className="min-w-0 flex-1 space-y-0.5">
@@ -151,21 +151,21 @@ export function WeeklySproutAlert({
                     <a
                       href={brandHref}
                       onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
-                      className="font-extrabold text-[#1E150F] hover:text-[#7A4B2A] hover:underline"
+                      className="font-bold text-[#3A2415] hover:text-[#80603F] hover:underline"
                     >
                       {mover.brandName}
                     </a>
                     <span
-                      className={`rounded px-1.5 py-0.5 text-xs font-extrabold tabular-nums ${
+                      className={`rounded px-1.5 py-0.5 text-[13px] font-bold tabular-nums ${
                         improved
-                          ? 'bg-[#E3F1E8] text-[#1A5E36]'
-                          : 'bg-[#FCECE8] text-[#B8381E]'
+                          ? 'bg-[#F1E2C3] text-[#3A2415]'
+                          : 'bg-[#FBE6DC] text-[#A9311D]'
                       }`}
                     >
                       #{mover.previousRank}→#{mover.rank} {improved ? `↑${mover.delta}` : `↓${Math.abs(mover.delta)}`}
                     </span>
                     {inBasket && (
-                      <span className="rounded bg-[#1A5E36] px-1.5 py-0.5 text-[11px] font-bold text-[#FFFDF7]">
+                      <span className="rounded bg-[#3A2415] px-1.5 py-0.5 text-[13px] font-bold text-[#FFFDF7]">
                         내 감자
                       </span>
                     )}
@@ -174,7 +174,7 @@ export function WeeklySproutAlert({
                     href={genrankEntityUrl(mover.genrankSlug)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-block text-xs font-bold text-[#1A5E36] underline underline-offset-2 hover:text-[#144B2B]"
+                    className="inline-block text-[13px] font-bold text-[#3A2415] underline underline-offset-2 hover:text-[#80603F]"
                   >
                     GenRank #{mover.rank} ↗
                   </a>
@@ -183,7 +183,7 @@ export function WeeklySproutAlert({
                 <button
                   type="button"
                   onClick={() => onAddOrFocusBrand(mover.brandId)}
-                  className="tap-target peel-press shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#D8CCB6] bg-[#FFFDF7] px-3 text-[13px] font-bold text-[#1E150F] hover:border-[#4A2C17]"
+                  className="tap-target peel-press shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E6D6B8] bg-[#FFFDF7] px-3 text-[13px] font-bold text-[#3A2415] hover:border-[#80603F]"
                 >
                   {inBasket ? '포함됨' : '도마 추가'}
                 </button>

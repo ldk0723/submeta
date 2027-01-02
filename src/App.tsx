@@ -793,7 +793,7 @@ export default function App({ initialState }: AppProps) {
   const isRefreshing = fetchStatus === 'loading' || fetchStatus === 'slow';
 
   return (
-    <div className="min-h-screen bg-[#F6F1E3] text-[#1F1A16]">
+    <div className="min-h-screen bg-[#FCF5E3] text-[#3A2415]">
       <SiteHeader
         currentPath={pathname}
         weekStart={snapshot.weekStart}
@@ -808,7 +808,7 @@ export default function App({ initialState }: AppProps) {
         {rankChangeNotice && (
           <div
             role="status"
-            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#A5D1BE] bg-[#E3F1E8] px-4 py-2.5 text-xs font-bold text-[#235D3A]"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#CDB48F] bg-[#F1E2C3] px-4 py-2.5 text-[13px] font-bold text-[#3A2415]"
           >
             <span>{rankChangeNotice}</span>
             <button
@@ -982,7 +982,7 @@ export default function App({ initialState }: AppProps) {
         {actionMessage && route.kind !== 'home' && (
           <div
             role="status"
-            className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#191715] px-5 py-2.5 text-xs font-bold text-[#F7F3EC] shadow-xl"
+            className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#3A2415] px-5 py-2.5 text-[13px] font-bold text-[#FCF5E3] shadow-xl"
           >
             {actionMessage}
           </div>

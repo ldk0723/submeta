@@ -2,22 +2,22 @@
 
 :root {
   /* 감자 깎기 (GAMJA PEEL) Cutting-Board & Potato-Skin Palette */
-  --surface-canvas: #f6f1e3;
-  --surface-board: #efe7d3;
+  --surface-canvas: #fcf5e3;
+  --surface-board: #f1e2c3;
   --surface-card: #fffdf7;
-  --peel-russet: #7a4b2a;
-  --peel-dark: #4a2c17;
-  --peel-soft: #f3e5d5;
-  --sprout-green: #235d3a;
-  --sprout-bright: #34d399;
-  --sprout-soft: #e3f1e8;
-  --alert-rust: #b83b22;
-  --alert-soft: #fcece8;
-  --ink-primary: #1f1a16;
-  --ink-secondary: #5e5348;
-  --ink-muted: #5e5348;
-  --border-subtle: #d8ccb6;
-  --border-strong: #1f1a16;
+  --peel-russet: #6b4322;
+  --peel-dark: #3a2415;
+  --peel-soft: #f1e2c3;
+  --sprout-green: #3a2415;
+  --sprout-bright: #c9f24b;
+  --sprout-soft: #f1e2c3;
+  --alert-rust: #a9311d;
+  --alert-soft: #fbe6dc;
+  --ink-primary: #3a2415;
+  --ink-secondary: #6b4b2e;
+  --ink-muted: #80603f;
+  --border-subtle: #e6d6b8;
+  --border-strong: #3a2415;
 
   /* Shared Motion Tokens (emil-design-eng) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -33,10 +33,10 @@
   --ease-gogung: var(--ease-out);
 
   /* Roasted Potato-Skin Dark Accents */
-  --studio-bg: #231c17;
-  --studio-surface: #312821;
-  --studio-ink: #f6f1e3;
-  --studio-muted: #c2b6a6;
+  --studio-bg: #3a2415;
+  --studio-surface: #4e3321;
+  --studio-ink: #fcf5e3;
+  --studio-muted: #e2cda6;
 
   --bg-canvas: var(--surface-canvas);
   --bg-card: var(--surface-card);
@@ -48,15 +48,15 @@
   --brand-primary-soft: var(--peel-soft);
 
   --stamp-red: var(--alert-rust);
-  --stamp-red-bright: #e06a4d;
+  --stamp-red-bright: #a9311d;
   --stamp-red-soft: var(--alert-soft);
 
   --save-emerald: var(--sprout-green);
   --save-emerald-bright: var(--sprout-bright);
   --save-emerald-soft: var(--sprout-soft);
 
-  --warn-amber: #8a4b00;
-  --warn-amber-soft: #fdf2dc;
+  --warn-amber: #6b4b2e;
+  --warn-amber-soft: #f1e2c3;
 }
 
 * {
@@ -78,26 +78,14 @@ body {
   word-break: keep-all;
 }
 
-/* Subtle warm cutting-board & cotton-paper grain */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-  background-color: var(--surface-canvas);
-  background-image:
-    radial-gradient(circle at 12% 8%, rgba(122, 75, 42, 0.045) 0%, transparent 40%),
-    radial-gradient(circle at 88% 92%, rgba(35, 93, 58, 0.04) 0%, transparent 38%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
-  background-size: 100% 100%, 100% 100%, 180px 180px;
-}
-
 /* Typography helpers */
-.font-serif-kr {
-  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
-    "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-  letter-spacing: -0.025em;
+/* 제목과 큰 금액은 Jua. 굵기가 하나뿐이라 400으로 고정한다. */
+.font-jua,
+.font-serif-kr,
+.font-display {
+  font-family: Jua, "Pretendard Variable", Pretendard, sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 .font-en-sub {
@@ -108,16 +96,11 @@ body::before {
 }
 
 .font-display {
-  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
-    sans-serif;
-  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
 .font-mono-label {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .tabular-nums {
@@ -132,63 +115,6 @@ body::before {
 /* Solid editorial panels */
 .gogung-panel {
   background-color: var(--surface-card);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 2px 12px -8px rgba(31, 26, 22, 0.14);
-}
-
-/* Warm Butcher-Block Wooden Cutting Board */
-.cutting-board-surface {
-  position: relative;
-  background-color: #dfbf90;
-  background-image:
-    repeating-linear-gradient(
-      0deg,
-      rgba(110, 60, 27, 0.055) 0px,
-      rgba(110, 60, 27, 0.055) 2px,
-      transparent 2px,
-      transparent 16px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 248, 230, 0.14) 0px,
-      rgba(255, 248, 230, 0.14) 1px,
-      transparent 1px,
-      transparent 48px
-    ),
-    linear-gradient(155deg, #e7cba1 0%, #d9b583 52%, #cda470 100%);
-  border: 1.5px solid #9a6c3f;
-  box-shadow:
-    0 4px 0 #8a5b30,
-    0 14px 28px -18px rgba(45, 24, 10, 0.36),
-    inset 0 1px 0 rgba(255, 248, 232, 0.55);
-}
-
-/* Crisp farm-market butcher paper card placed on top of wood board */
-.butcher-ticket {
-  background-color: #fffdf7;
-  border: 1px solid #d5c3a8;
-  box-shadow: 0 8px 20px -14px rgba(45, 24, 10, 0.28);
-}
-
-/* Warm butter-gold highlighter swipe under headline keyword */
-.potato-highlight {
-  position: relative;
-  display: inline-block;
-  z-index: 0;
-  padding: 0 0.1em;
-}
-
-.potato-highlight::before {
-  content: "";
-  position: absolute;
-  left: -0.06em;
-  right: -0.06em;
-  bottom: 0.04em;
-  height: 0.38em;
-  background-color: #f6c945;
-  border-radius: 3px;
-  z-index: -1;
-  transform: rotate(-0.8deg);
 }
 
 .gogung-arrow {
@@ -343,7 +269,7 @@ body::before {
   bottom: 0;
   left: 0;
   z-index: 60;
-  background-color: rgba(31, 26, 22, 0.45);
+  background-color: rgba(58, 36, 21, 0.45);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -378,7 +304,7 @@ body::before {
   width: min(440px, 88vw);
   background-color: var(--surface-card);
   border-top: 1px solid var(--border-subtle);
-  box-shadow: -12px 0 32px rgba(31, 26, 22, 0.18);
+  box-shadow: -12px 0 32px rgba(58, 36, 21, 0.18);
   transform: translateX(100%);
   transition: transform 320ms var(--ease-drawer);
 }
@@ -398,8 +324,8 @@ body::before {
   pointer-events: none;
   background: linear-gradient(
     to top,
-    rgba(246, 241, 227, 0.94) 0%,
-    rgba(246, 241, 227, 0) 100%
+    rgba(252, 245, 227, 0.94) 0%,
+    rgba(252, 245, 227, 0) 100%
   );
   opacity: 1;
   transition: opacity 220ms var(--ease-out);
@@ -433,47 +359,6 @@ body::before {
 .animate-segment-grow {
   transform-origin: left center;
   animation: segmentGrow 280ms var(--ease-out) backwards;
-}
-
-.peel-curl-fly {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: peelCurlFly 520ms var(--ease-out) forwards;
-}
-
-.peeler-sweep {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: peelerSweep 280ms var(--ease-out);
-}
-
-.peel-pile-pop {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: peelPilePop 240ms var(--ease-out) backwards;
-}
-
-@keyframes peelerSweep {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  45% {
-    transform: translate3d(-44px, 34px, 0) rotate(-14deg);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-}
-
-@keyframes peelPilePop {
-  0% {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.9);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 .scroll-reveal-section {
@@ -557,21 +442,6 @@ body::before {
   }
 }
 
-@keyframes peelCurlFly {
-  0% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-  }
-  40% {
-    opacity: 1;
-    transform: translate3d(28px, -14px, 0) rotate(18deg) scale(0.98);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(58px, 42px, 0) rotate(48deg) scale(0.86);
-  }
-}
-
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -587,8 +457,8 @@ body::before {
   background-color: var(--surface-card);
   border: 1px solid #d5c5ab;
   box-shadow:
-    0 18px 36px -18px rgba(31, 26, 22, 0.2),
-    0 4px 12px -4px rgba(31, 26, 22, 0.08);
+    0 18px 36px -18px rgba(58, 36, 21, 0.2),
+    0 4px 12px -4px rgba(58, 36, 21, 0.08);
 }
 
 .receipt-surface::before,
@@ -632,9 +502,8 @@ body::before {
 }
 
 .stamp-badge {
-  border: 1.5px solid #1a5e36;
-  color: #1a5e36;
-  background: #e3f1e8;
+  color: #3a2415;
+  background: #c9f24b;
   box-shadow: none;
   transform: none;
 }
@@ -661,7 +530,7 @@ summary::-webkit-details-marker {
   right: -3px;
   top: 52%;
   height: 2px;
-  background-color: var(--alert-rust);
+  background-color: var(--ink-muted);
   transform: rotate(-4deg);
   border-radius: 1px;
   pointer-events: none;
@@ -671,7 +540,6 @@ summary::-webkit-details-marker {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  border: 1px solid #c6a77d;
   color: var(--peel-dark);
   background-color: var(--peel-soft);
   box-shadow: none;
@@ -679,11 +547,6 @@ summary::-webkit-details-marker {
 }
 
 /* 감자 깎기 첫 화면 */
-.font-jua {
-  font-family: Jua, "Pretendard Variable", Pretendard, sans-serif;
-  font-weight: 400;
-}
-
 .peel-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -864,11 +727,6 @@ summary::-webkit-details-marker {
 }
 
 @media (max-width: 767px) {
-  .potato-hero-title {
-    font-size: 1.375rem;
-    line-height: 1.28;
-  }
-
   .gogung-panel {
     padding: 1rem;
   }
@@ -913,16 +771,6 @@ summary::-webkit-details-marker {
     animation-name: peelReducedFade !important;
     animation-duration: 180ms !important;
     animation-timing-function: ease !important;
-  }
-
-  .peel-curl-fly {
-    display: none !important;
-  }
-
-  .peeler-sweep,
-  .peel-pile-pop {
-    animation: none !important;
-    transform: none !important;
   }
 
   .studio-card-hover,

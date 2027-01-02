@@ -82,43 +82,40 @@ export function ToolPage({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 sm:p-7">
-        <nav aria-label="현재 위치" className="text-xs text-[#59534B]">
+      <section className="rounded-2xl bg-[#FFFDF7] p-5 sm:p-7">
+        <nav aria-label="현재 위치" className="text-[13px] text-[#6B4B2E]">
           <a
             href="/"
             onClick={(e) => handleNavClick(e, '/', onNavigate)}
-            className="font-semibold hover:text-[#191715] hover:underline"
+            className="font-semibold hover:text-[#3A2415] hover:underline"
           >
             홈
           </a>
           <span className="mx-1.5">/</span>
-          <span className="font-bold text-[#191715]">{meta.label}</span>
+          <span className="font-bold text-[#3A2415]">{meta.label}</span>
         </nav>
 
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="font-mono-label text-[10px] font-bold text-[#A9311D]">
-              GAMJA PEEL TOOLKIT
-            </p>
-            <h1 className="font-serif-kr mt-1 text-2xl font-bold tracking-tight text-[#191715] sm:text-3xl">
+            <h1 className="font-serif-kr mt-1 text-2xl font-bold tracking-tight text-[#3A2415] sm:text-3xl">
               {meta.title}
             </h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-[#59534B] break-keep">
+            <p className="mt-1.5 max-w-2xl text-base text-[#6B4B2E] break-keep">
               {meta.description}
             </p>
           </div>
-          <div className="flex flex-col items-start gap-1 text-xs sm:items-end tabular-nums">
-            <span className="font-semibold text-[#191715]">
+          <div className="flex flex-col items-start gap-1 text-[13px] sm:items-end tabular-nums">
+            <span className="font-semibold text-[#3A2415]">
               측정 주: {snapshot.weekStart} (GenRank v{snapshot.methodologyVersion})
             </span>
-            <span className="text-[#59534B]">
+            <span className="text-[#6B4B2E]">
               요금 확인일: {catalog.catalogCheckedAt}
             </span>
             <a
               href={genrankCategoryUrl('software-ai-assistants')}
               target="_blank"
               rel="noreferrer"
-              className="font-bold text-[#146B4A] underline underline-offset-2"
+              className="font-bold text-[#3A2415] underline underline-offset-2"
             >
               GenRank 원본 순위 보기 ↗
             </a>
@@ -127,7 +124,7 @@ export function ToolPage({
 
         <nav
           aria-label="도구 전환"
-          className="mt-4 flex min-w-0 max-w-full flex-nowrap gap-2 overflow-x-auto no-scrollbar border-t border-[#DCD5C9] pt-4"
+          className="mt-4 flex min-w-0 max-w-full flex-nowrap gap-2 overflow-x-auto no-scrollbar border-t border-[#E6D6B8] pt-4"
         >
           {TOOL_ORDER.map((key) => {
             const active = key === tool;
@@ -138,10 +135,10 @@ export function ToolPage({
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 onClick={(e) => handleNavClick(e, href, onNavigate)}
-                className={`tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition-colors ${
+                className={`tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-[13px] font-bold transition-colors ${
                   active
-                    ? 'border-[#191715] bg-[#191715] text-[#F7F3EC]'
-                    : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715] hover:text-[#191715]'
+                    ? 'border-[#3A2415] bg-[#3A2415] text-[#FCF5E3]'
+                    : 'border-[#E6D6B8] bg-[#FFFDF7] text-[#6B4B2E] hover:border-[#80603F] hover:text-[#3A2415]'
                 }`}
               >
                 {TOOL_META[key].label}
@@ -185,22 +182,22 @@ export function ToolPage({
         />
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] px-5 py-3.5 text-xs">
-        <span className="text-[#59534B] break-keep">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] px-5 py-3.5 text-[13px]">
+        <span className="text-[#6B4B2E] break-keep">
           선택한 조합을 영수증으로 저장하거나 공유 링크로 보내려면 홈 계산기를 이용하세요.
         </span>
         <div className="flex flex-nowrap items-center gap-3 whitespace-nowrap">
           <a
             href="/"
             onClick={(e) => handleNavClick(e, '/', onNavigate)}
-            className="shrink-0 whitespace-nowrap font-bold text-[#191715] underline underline-offset-4 hover:text-[#A9311D]"
+            className="shrink-0 whitespace-nowrap font-bold text-[#3A2415] underline underline-offset-4 hover:text-[#80603F]"
           >
             홈 계산기로 이동 →
           </a>
           <a
             href="/categories"
             onClick={(e) => handleNavClick(e, '/categories', onNavigate)}
-            className="shrink-0 whitespace-nowrap font-bold text-[#146B4A] underline underline-offset-4"
+            className="shrink-0 whitespace-nowrap font-bold text-[#3A2415] underline underline-offset-4"
           >
             분야별 순위 →
           </a>

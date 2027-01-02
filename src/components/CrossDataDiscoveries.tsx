@@ -52,18 +52,18 @@ export function CrossDataDiscoveries({
   return (
     <section
       aria-labelledby="cross-discoveries-heading"
-      className="space-y-5 text-[#1E150F]"
+      className="space-y-5 text-[#3A2415]"
     >
-      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#E5DAC6] pb-3.5">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#E6D6B8] pb-3.5">
         <div>
           <h2
             id="cross-discoveries-heading"
-            className="font-serif-kr text-xl font-bold tracking-tight text-[#1E150F] sm:text-2xl"
+            className="font-serif-kr text-xl font-bold tracking-tight text-[#3A2415] sm:text-2xl"
           >
             GenRank × 한국 요금 원장 3대 발견
           </h2>
         </div>
-        <p className="text-[13px] font-semibold text-[#5E5348] tabular-nums">
+        <p className="text-[13px] font-semibold text-[#6B4B2E] tabular-nums">
           알뜰폰·광고형 허용 기준 · 측정 주: {weekStart} (GenRank v
           {methodologyVersion})
         </p>
@@ -72,35 +72,35 @@ export function CrossDataDiscoveries({
       {/* Asymmetric 60 / 40 Editorial Split (NO uniform 3-column KPI grid) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.45fr_1fr] lg:items-start">
         {/* Left 60%: Co-mention Bundle Cliffs */}
-        <div className="rounded-xl border border-[#D8CCB6] bg-[#F6F1E3]/45 p-4 sm:p-5">
-          <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-[#D8CCB6] pb-3">
-            <h3 className="min-w-0 text-sm font-extrabold text-[#1E150F]">
+        <div className="rounded-xl border border-[#E6D6B8] bg-[#FCF5E3]/45 p-4 sm:p-5">
+          <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-[#E6D6B8] pb-3">
+            <h3 className="min-w-0 text-sm font-bold text-[#3A2415]">
               1. 동반추천 세트 결합 절벽 (반값 이상)
             </h3>
             <a
               href={genrankCategoryUrl('software-entertainment-videostreaming')}
               target="_blank"
               rel="noreferrer"
-              className="shrink-0 whitespace-nowrap text-[13px] font-bold text-[#1A5E36] hover:underline"
+              className="shrink-0 whitespace-nowrap text-[13px] font-bold text-[#3A2415] hover:underline"
             >
               GenRank 원문 ↗
             </a>
           </div>
 
-          <ul className="divide-y divide-[#D8CCB6]">
+          <ul className="divide-y divide-[#E6D6B8]">
             {coMentionBundleCliffs.map((cliff) => (
               <li
                 key={`${cliff.brandAId}-${cliff.brandBId}`}
                 className="flex flex-col gap-2 py-3.5 text-[13px] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
               >
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap font-extrabold text-[#1E150F]">
+                  <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap font-bold text-[#3A2415]">
                     <a
                       href={buildBrandPath(cliff.brandAId)}
                       onClick={(e) =>
                         handleNavClick(e, buildBrandPath(cliff.brandAId), onNavigate)
                       }
-                      className="shrink-0 hover:text-[#7A4B2A] hover:underline"
+                      className="shrink-0 hover:text-[#80603F] hover:underline"
                     >
                       {cliff.brandAName}
                     </a>
@@ -110,22 +110,22 @@ export function CrossDataDiscoveries({
                       onClick={(e) =>
                         handleNavClick(e, buildBrandPath(cliff.brandBId), onNavigate)
                       }
-                      className="shrink-0 hover:text-[#7A4B2A] hover:underline"
+                      className="shrink-0 hover:text-[#80603F] hover:underline"
                     >
                       {cliff.brandBName}
                     </a>
-                    <span className="shrink-0 whitespace-nowrap rounded border border-[#A5D1BE] bg-[#E3F1E8] px-1.5 py-0.5 text-xs font-extrabold text-[#1A5E36] tabular-nums">
+                    <span className="shrink-0 whitespace-nowrap rounded-full bg-[#C9F24B] px-2.5 py-0.5 text-[#3A2415] text-[13px] font-bold tabular-nums">
                       -{cliff.savingsPct}%
                     </span>
                   </div>
-                  <p className="min-w-0 text-[#5E5348] tabular-nums">
+                  <p className="min-w-0 text-[#6B4B2E] tabular-nums">
                     동반언급 {cliff.coMentions}회 ·{' '}
                     <span className="whitespace-nowrap">
                       <span className="redpen-strike">
                         {cliff.directPairKrw.toLocaleString('ko-KR')}원
                       </span>{' '}
                       →{' '}
-                      <strong className="text-[#235D3A]">
+                      <strong className="text-[#3A2415]">
                         {cliff.optimalPairKrw.toLocaleString('ko-KR')}원
                       </strong>
                     </span>{' '}
@@ -136,7 +136,7 @@ export function CrossDataDiscoveries({
                       href={genrankEntityUrl(cliff.brandASlug)}
                       target="_blank"
                       rel="noreferrer"
-                      className="whitespace-nowrap font-bold text-[#235D3A] underline underline-offset-2 hover:text-[#184129]"
+                      className="whitespace-nowrap font-bold text-[#3A2415] underline underline-offset-2 hover:text-[#80603F]"
                     >
                       GenRank ↗
                     </a>
@@ -147,7 +147,7 @@ export function CrossDataDiscoveries({
                   <button
                     type="button"
                     onClick={() => onApplyPair([cliff.brandAId, cliff.brandBId])}
-                    className="tap-target w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#191715] bg-[#F7F3EC] px-3 py-1.5 text-xs font-bold text-[#191715] transition-colors hover:bg-[#191715] hover:text-[#F7F3EC] sm:w-auto"
+                    className="tap-target w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#3A2415] bg-[#FFFDF7] px-3 py-1.5 text-[13px] font-bold text-[#3A2415] transition-colors hover:bg-[#3A2415] hover:text-[#FCF5E3] sm:w-auto"
                   >
                     이 세트 적용
                   </button>
@@ -158,26 +158,26 @@ export function CrossDataDiscoveries({
         </div>
 
         {/* Right 40%: Rank vs Effective Price Inversions */}
-        <div className="rounded-xl border border-[#DCD5C9] bg-white p-4 sm:p-5">
-          <div className="border-b border-[#DCD5C9] pb-3">
-            <h3 className="text-sm font-extrabold text-[#191715]">
+        <div className="rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] p-4 sm:p-5">
+          <div className="border-b border-[#E6D6B8] pb-3">
+            <h3 className="text-sm font-bold text-[#3A2415]">
               2. 순위 vs 한국 실체감가 역전
             </h3>
           </div>
 
-          <ul className="mt-3 space-y-3.5 text-xs">
+          <ul className="mt-3 space-y-3.5 text-[13px]">
             {rankPriceInversions.map((inv) => {
               const barPct = Math.max(18, Math.round((inv.ratio / maxRatio) * 100));
               return (
                 <li key={inv.id} className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 truncate font-bold text-[#191715]">
+                    <span className="min-w-0 truncate font-bold text-[#3A2415]">
                       <a
                         href={buildBrandPath(inv.brandAId)}
                         onClick={(e) =>
                           handleNavClick(e, buildBrandPath(inv.brandAId), onNavigate)
                         }
-                        className="hover:text-[#A9311D] hover:underline"
+                        className="hover:text-[#80603F] hover:underline"
                       >
                         {inv.brandAName}
                       </a>
@@ -194,27 +194,27 @@ export function CrossDataDiscoveries({
                                 onNavigate,
                               )
                             }
-                            className="hover:text-[#A9311D] hover:underline"
+                            className="hover:text-[#80603F] hover:underline"
                           >
                             {inv.brandBName}
                           </a>
                         </>
                       )}
                     </span>
-                    <span className="shrink-0 font-extrabold text-[#A9311D] tabular-nums">
+                    <span className="shrink-0 font-bold text-[#3A2415] tabular-nums">
                       {inv.ratio}배
                     </span>
                   </div>
                   <div
-                    className="h-2 w-full overflow-hidden rounded-full bg-[#EFECE7]"
+                    className="h-2 w-full overflow-hidden rounded-full bg-[#F1E2C3]"
                     aria-hidden="true"
                   >
                     <div
-                      className="h-full rounded-full bg-[#C43A24]"
+                      className="h-full rounded-full bg-[#6B4322]"
                       style={{ width: `${barPct}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#59534B] tabular-nums">
+                  <div className="flex items-center justify-between gap-2 text-[13px] text-[#6B4B2E] tabular-nums">
                     <span>
                       {inv.brandALabel}{' '}
                       {inv.priceAKrw.toLocaleString('ko-KR')}원 vs{' '}
@@ -225,7 +225,7 @@ export function CrossDataDiscoveries({
                       href={genrankEntityUrl(inv.brandASlug)}
                       target="_blank"
                       rel="noreferrer"
-                      className="shrink-0 font-bold text-[#235D3A] underline underline-offset-2 hover:underline"
+                      className="shrink-0 font-bold text-[#3A2415] underline underline-offset-2 hover:underline"
                     >
                       GenRank 원문 ↗
                     </a>
@@ -238,23 +238,23 @@ export function CrossDataDiscoveries({
       </div>
 
       {/* Bottom Full-Width Band: Citation Blind Spot */}
-      <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#DCD5C9] bg-white px-5 py-4 text-xs sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] px-5 py-4 text-[13px] sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1 space-y-1 break-keep">
-          <h3 className="text-sm font-extrabold text-[#191715]">
+          <h3 className="text-sm font-bold text-[#3A2415]">
             3. 검색하면 놓치는 공식 결합 경로 · 주의 인용 출처
           </h3>
-          <p className="text-[#59534B] tabular-nums">
+          <p className="text-[#6B4B2E] tabular-nums">
             멤버십 상위 25위 내 통신사 공식 허브{' '}
-            <strong className="text-[#191715]">
+            <strong className="text-[#3A2415]">
               {citationBlindSpot.hubInMembershipTop25}건
             </strong>{' '}
             · 비공식 계정공유(
             {citationBlindSpot.unofficialDomains.join(', ') || '없음'}) 인용{' '}
-            <strong className="text-[#A9311D]">
+            <strong className="text-[#6B4B2E]">
               {citationBlindSpot.unofficialCitationCount}건
             </strong>{' '}
             · 비멤버십 문항 공식 경유{' '}
-            <strong className="text-[#191715]">
+            <strong className="text-[#3A2415]">
               {citationBlindSpot.nonMembershipOfficialMentions}/
               {citationBlindSpot.nonMembershipTotalResponses}건 (
               {citationBlindSpot.nonMembershipOfficialRatePct}%)
@@ -272,7 +272,7 @@ export function CrossDataDiscoveries({
                 onNavigate,
               )
             }
-            className="shrink-0 whitespace-nowrap font-bold text-[#191715] underline underline-offset-2 hover:text-[#A9311D]"
+            className="shrink-0 whitespace-nowrap font-bold text-[#3A2415] underline underline-offset-2 hover:text-[#80603F]"
           >
             멤버십 순위 →
           </a>
@@ -286,7 +286,7 @@ export function CrossDataDiscoveries({
                   onNavigate,
                 )
               }
-              className="shrink-0 whitespace-nowrap font-bold text-[#191715] underline underline-offset-2 hover:text-[#A9311D]"
+              className="shrink-0 whitespace-nowrap font-bold text-[#3A2415] underline underline-offset-2 hover:text-[#80603F]"
             >
               표본 문항 →
             </a>
@@ -299,7 +299,7 @@ export function CrossDataDiscoveries({
             }
             target="_blank"
             rel="noreferrer"
-            className="shrink-0 whitespace-nowrap font-bold text-[#146B4A] hover:underline"
+            className="shrink-0 whitespace-nowrap font-bold text-[#3A2415] hover:underline"
           >
             GenRank 원문 ↗
           </a>

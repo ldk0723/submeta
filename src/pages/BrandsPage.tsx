@@ -47,12 +47,12 @@ function handleNavClick(
 
 function gradeBadgeClass(grade: string): string {
   if (grade === 'S' || grade === 'A') {
-    return 'border-[#A5D1BE] bg-[#E6F3ED] text-[#0E4D35]';
+    return 'border-[#CDB48F] bg-[#F1E2C3] text-[#3A2415]';
   }
   if (grade === 'B') {
-    return 'border-[#D4CAB8] bg-[#EFECE7] text-[#59534B]';
+    return 'border-[#E6D6B8] bg-[#F1E2C3] text-[#6B4B2E]';
   }
-  return 'border-[#E5B0A8] bg-[#FAEAE7] text-[#8C2818]';
+  return 'border-[#CDB48F] bg-[#FFFDF7] text-[#80603F]';
 }
 
 export function BrandsPage({
@@ -89,51 +89,48 @@ export function BrandsPage({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 sm:p-7">
-        <nav aria-label="현재 위치" className="text-xs text-[#59534B]">
+      <section className="rounded-2xl bg-[#FFFDF7] p-5 sm:p-7">
+        <nav aria-label="현재 위치" className="text-[13px] text-[#6B4B2E]">
           <a
             href="/"
             onClick={(e) => handleNavClick(e, '/', onNavigate)}
-            className="font-semibold hover:text-[#191715] hover:underline"
+            className="font-semibold hover:text-[#3A2415] hover:underline"
           >
             홈
           </a>
           <span className="mx-1.5">/</span>
-          <span className="font-bold text-[#191715]">브랜드</span>
+          <span className="font-bold text-[#3A2415]">브랜드</span>
         </nav>
 
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="font-mono-label text-[10px] font-bold text-[#A9311D]">
-              BRAND DIRECTORY
-            </p>
-            <h1 className="font-serif-kr mt-1 text-2xl font-bold tracking-tight text-[#191715] sm:text-3xl">
+            <h1 className="font-serif-kr mt-1 text-2xl font-bold tracking-tight text-[#3A2415] sm:text-3xl">
               구독 브랜드 요금·순위 도감
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-[#59534B] break-keep">
+            <p className="mt-2 max-w-2xl text-base text-[#6B4B2E] break-keep">
               등록된 {catalog.brands.length}개 구독 브랜드의 정가, 통신사별 공식
               결합 최저가, 유연성 등급과 모델 언급 현황을 확인합니다.
             </p>
           </div>
-          <div className="flex flex-col items-start gap-1 text-xs sm:items-end tabular-nums">
-            <span className="font-semibold text-[#191715]">
+          <div className="flex flex-col items-start gap-1 text-[13px] sm:items-end tabular-nums">
+            <span className="font-semibold text-[#3A2415]">
               측정 주: {snapshot.weekStart} (GenRank v{snapshot.methodologyVersion})
             </span>
-            <span className="text-[#59534B]">
+            <span className="text-[#6B4B2E]">
               요금 확인일: {catalog.catalogCheckedAt}
             </span>
             <a
               href={genrankCategoryUrl('software-ai-assistants')}
               target="_blank"
               rel="noreferrer"
-              className="font-bold text-[#146B4A] underline underline-offset-2"
+              className="font-bold text-[#3A2415] underline underline-offset-2"
             >
               GenRank 원본 순위 보기 ↗
             </a>
           </div>
         </div>
 
-        <div className="mt-5 flex flex-col gap-3 border-t border-[#DCD5C9] pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-5 flex flex-col gap-3 border-t border-[#E6D6B8] pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div
             className="flex min-w-0 max-w-full flex-nowrap gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap"
             role="group"
@@ -147,10 +144,10 @@ export function BrandsPage({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setFilter(f.key)}
-                  className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                  className={`tap-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-bold transition-colors ${
                     active
-                      ? 'border-[#191715] bg-[#191715] text-[#F7F3EC]'
-                      : 'border-[#DCD5C9] bg-white text-[#59534B] hover:border-[#191715] hover:text-[#191715]'
+                      ? 'border-[#3A2415] bg-[#3A2415] text-[#FCF5E3]'
+                      : 'border-[#E6D6B8] bg-[#FFFDF7] text-[#6B4B2E] hover:border-[#80603F] hover:text-[#3A2415]'
                   }`}
                 >
                   {f.label}
@@ -165,14 +162,14 @@ export function BrandsPage({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="브랜드 또는 요금제 검색"
-              className="tap-target w-full rounded-xl border border-[#DCD5C9] bg-white px-3.5 py-2 text-xs text-[#191715] placeholder:text-[#59534B]"
+              className="tap-target w-full rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] px-3.5 py-2 text-[13px] text-[#3A2415] placeholder:text-[#6B4B2E]"
             />
           </label>
         </div>
       </section>
 
       {visibleBrands.length === 0 ? (
-        <section className="rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-6 text-sm text-[#59534B]">
+        <section className="rounded-2xl bg-[#FFFDF7] p-6 text-sm text-[#6B4B2E]">
           조건에 맞는 브랜드가 없습니다. 필터나 검색어를 초기화해 주세요.
         </section>
       ) : (
@@ -194,16 +191,16 @@ export function BrandsPage({
             return (
               <article
                 key={brand.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5"
+                className="flex flex-col justify-between rounded-2xl bg-[#FFFDF7] p-5"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="rounded border border-[#DCD5C9] bg-white px-2 py-0.5 text-[11px] font-bold text-[#59534B]">
+                    <span className="rounded border border-[#E6D6B8] bg-[#FFFDF7] px-2 py-0.5 text-[13px] font-bold text-[#6B4B2E]">
                       {CATEGORY_META[brand.uiCategory].label}
                     </span>
                     {flex && (
                       <span
-                        className={`rounded-md border px-2 py-0.5 text-xs font-extrabold tabular-nums ${gradeBadgeClass(
+                        className={`rounded-md border px-2 py-0.5 text-[13px] font-bold tabular-nums ${gradeBadgeClass(
                           flex.grade,
                         )}`}
                       >
@@ -212,19 +209,19 @@ export function BrandsPage({
                     )}
                   </div>
 
-                  <h2 className="mt-2.5 text-lg font-extrabold text-[#191715]">
+                  <h2 className="font-serif-kr mt-2.5 text-lg font-bold text-[#3A2415]">
                     <a
                       href={brandHref}
                       onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
-                      className="hover:text-[#A9311D] hover:underline hover:underline-offset-4"
+                      className="hover:text-[#80603F] hover:underline hover:underline-offset-4"
                     >
                       {brand.name}
                     </a>
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#59534B]">{brand.tierLabel}</p>
+                  <p className="mt-0.5 text-[13px] text-[#6B4B2E]">{brand.tierLabel}</p>
 
                   {flex && (
-                    <div className="mt-3 flex flex-nowrap items-center gap-x-2 whitespace-nowrap text-xs text-[#59534B] tabular-nums">
+                    <div className="mt-3 flex flex-nowrap items-center gap-x-2 whitespace-nowrap text-[13px] text-[#6B4B2E] tabular-nums">
                       <span>순위 {flex.rank ? `#${flex.rank}` : '순위 외'}</span>
                       <span>·</span>
                       <span>
@@ -233,39 +230,39 @@ export function BrandsPage({
                     </div>
                   )}
 
-                  <div className="mt-3 rounded-xl border border-[#DCD5C9] bg-white p-3 tabular-nums">
+                  <div className="mt-3 rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] p-3 tabular-nums">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-xs text-[#59534B]">직구독 정가</span>
-                      <span className="text-xs font-semibold text-[#191715]">
+                      <span className="text-[13px] text-[#6B4B2E]">직구독 정가</span>
+                      <span className="text-[13px] font-semibold text-[#3A2415]">
                         월 {(flex?.directPriceKrw ?? brand.directPriceKrw).toLocaleString('ko-KR')}원
                       </span>
                     </div>
                     {flex && (
                       <div className="mt-1 flex items-baseline justify-between gap-2">
-                        <span className="text-xs font-bold text-[#0E4D35]">공식 최적가</span>
-                        <span className="font-display text-lg font-bold text-[#146B4A]">
+                        <span className="text-[13px] font-bold text-[#3A2415]">공식 최적가</span>
+                        <span className="font-display text-lg font-bold text-[#3A2415]">
                           월 {flex.bestPriceKrw.toLocaleString('ko-KR')}원
                         </span>
                       </div>
                     )}
                     {savings > 0 && (
-                      <p className="mt-1 text-right text-[11px] font-bold text-[#A9311D]">
+                      <p className="mt-1 text-right text-[13px] font-bold text-[#6B4B2E]">
                         정가 대비 -{savings.toLocaleString('ko-KR')}원/월
                       </p>
                     )}
                     {iosExtra > 0 && (
-                      <p className="mt-1 text-[11px] font-semibold text-[#7A4100]">
+                      <p className="mt-1 text-[13px] font-semibold text-[#6B4B2E]">
                         앱스토어 결제 시 +{iosExtra.toLocaleString('ko-KR')}원
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#DCD5C9] pt-3 text-xs">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6D6B8] pt-3 text-[13px]">
                   <a
                     href={brandHref}
                     onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
-                    className="font-bold text-[#191715] hover:text-[#A9311D] hover:underline underline-offset-4"
+                    className="font-bold text-[#3A2415] hover:text-[#80603F] hover:underline underline-offset-4"
                   >
                     통신사별 비교 →
                   </a>
@@ -273,7 +270,7 @@ export function BrandsPage({
                     href={genrankEntityUrl(brand.genrankSlug)}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-bold text-[#146B4A] hover:underline"
+                    className="font-bold text-[#3A2415] hover:underline"
                   >
                     GenRank ↗
                   </a>

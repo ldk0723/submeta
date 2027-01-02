@@ -276,25 +276,25 @@ export function HomePage({
       >
         <a
           href="#potato-board"
-          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#4A2C17] bg-[#4A2C17] px-3.5 text-[13px] font-bold text-[#FFFDF7]"
+          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#3A2415] bg-[#3A2415] px-3.5 text-[13px] font-bold text-[#FFFDF7]"
         >
           감자 깎기
         </a>
         <a
           href="#diagnostic-workspace"
-          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#1E150F]"
+          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#E6D6B8] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#3A2415]"
         >
           구독·조건
         </a>
         <a
           href="#receipt-panel"
-          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#1E150F]"
+          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#E6D6B8] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#3A2415]"
         >
           절약 영수증
         </a>
         <a
           href="#evidence-section"
-          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#1E150F]"
+          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#E6D6B8] bg-[#FFFDF7] px-3.5 text-[13px] font-bold text-[#3A2415]"
         >
           상세 근거
         </a>
@@ -369,7 +369,7 @@ export function HomePage({
         aria-label="상세 근거 및 추가 분석"
         className="scroll-mt-20 space-y-3"
       >
-        <h2 className="font-serif-kr px-0.5 text-lg font-extrabold tracking-tight text-[#1E150F] sm:text-xl">
+        <h2 className="font-serif-kr px-0.5 text-lg font-bold tracking-tight text-[#3A2415] sm:text-xl">
           자세한 근거와 추가 분석
         </h2>
 
@@ -456,27 +456,27 @@ export function HomePage({
           title="분야·브랜드·질문 색인"
           summaryLine={`분야 ${categoryList.length} · 브랜드 ${catalog.brands.length} · 질문 ${snapshot.totalQuestions}`}
         >
-          <div className="space-y-4 text-[#1E150F]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DAC6] pb-3">
+          <div className="space-y-4 text-[#3A2415]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6D6B8] pb-3">
               <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap text-[13px] font-bold">
                 <a
                   href="/categories"
                   onClick={(e) => handleNavClick(e, '/categories', onNavigate)}
-                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap text-[#1A5E36] hover:underline"
+                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap text-[#3A2415] hover:underline"
                 >
                   분야 {categoryList.length}개 →
                 </a>
                 <a
                   href="/brands"
                   onClick={(e) => handleNavClick(e, '/brands', onNavigate)}
-                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap text-[#1A5E36] hover:underline"
+                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap text-[#3A2415] hover:underline"
                 >
                   브랜드 {catalog.brands.length}종 →
                 </a>
                 <a
                   href="/questions"
                   onClick={(e) => handleNavClick(e, '/questions', onNavigate)}
-                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap text-[#1A5E36] hover:underline"
+                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap text-[#3A2415] hover:underline"
                 >
                   질문·근거 {snapshot.totalQuestions}개 →
                 </a>
@@ -491,7 +491,7 @@ export function HomePage({
                     key={cat.key}
                     href={href}
                     onClick={(e) => handleNavClick(e, href, onNavigate)}
-                    className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#D8CCB6] bg-[#F6F1E3] px-3.5 text-[13px] font-bold text-[#1E150F] hover:border-[#7A4B2A]"
+                    className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#E6D6B8] bg-[#FCF5E3] px-3.5 text-[13px] font-bold text-[#3A2415] hover:border-[#80603F]"
                   >
                     {cat.nameKo}
                   </a>
@@ -504,7 +504,7 @@ export function HomePage({
                     key={brand.id}
                     href={href}
                     onClick={(e) => handleNavClick(e, href, onNavigate)}
-                    className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 text-[13px] font-semibold text-[#1E150F] hover:border-[#7A4B2A]"
+                    className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#E6D6B8] bg-[#FFFDF7] px-3.5 text-[13px] font-semibold text-[#3A2415] hover:border-[#80603F]"
                   >
                     {brand.name}
                   </a>
@@ -519,7 +519,7 @@ export function HomePage({
                     key={q.slug}
                     href={buildQuestionPath(q.slug)}
                     onClick={(e) => handleNavClick(e, buildQuestionPath(q.slug), onNavigate)}
-                    className="tap-target inline-flex items-center rounded-lg border border-[#D8CCB6] bg-[#F6F1E3]/60 px-3 py-2 font-semibold text-[#5E5348] hover:border-[#7A4B2A] hover:text-[#1E150F]"
+                    className="tap-target inline-flex items-center rounded-lg border border-[#E6D6B8] bg-[#FCF5E3]/60 px-3 py-2 font-semibold text-[#6B4B2E] hover:border-[#80603F] hover:text-[#3A2415]"
                   >
                     Q. {q.text}
                   </a>
@@ -527,21 +527,21 @@ export function HomePage({
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2 border-t border-[#E5DAC6] pt-3">
+            <div className="flex flex-wrap gap-2 border-t border-[#E6D6B8] pt-3">
               {TOOL_LINKS.map((tool) => (
                 <a
                   key={tool.href}
                   href={tool.href}
                   onClick={(e) => handleNavClick(e, tool.href, onNavigate)}
-                  className="tap-target peel-press inline-flex min-w-[180px] flex-1 items-center justify-between gap-2 rounded-xl border border-[#D8CCB6] bg-[#FFFDF7] px-4 py-3 text-[13px] hover:border-[#7A4B2A]"
+                  className="tap-target peel-press inline-flex min-w-[180px] flex-1 items-center justify-between gap-2 rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] px-4 py-3 text-[13px] hover:border-[#80603F]"
                 >
                   <span>
-                    <strong className="block font-bold text-[#1E150F]">
+                    <strong className="block font-bold text-[#3A2415]">
                       {tool.title}
                     </strong>
-                    <span className="text-[13px] text-[#5E5348]">{tool.desc}</span>
+                    <span className="text-[13px] text-[#6B4B2E]">{tool.desc}</span>
                   </span>
-                  <span aria-hidden="true" className="font-bold text-[#7A4B2A]">
+                  <span aria-hidden="true" className="font-bold text-[#80603F]">
                     →
                   </span>
                 </a>
@@ -555,21 +555,21 @@ export function HomePage({
       <div
         role="region"
         aria-label="모바일 알감자 절약 요약"
-        className={`mobile-sticky-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#D8CCB6] bg-[#FFFDF7] px-4 pt-2.5 shadow-[0_-6px_20px_-10px_rgba(31,26,22,0.18)] lg:hidden ${heroVisible ? 'invisible' : ''}`}
+        className={`mobile-sticky-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#E6D6B8] bg-[#FFFDF7] px-4 pt-2.5 shadow-[0_-6px_20px_-10px_rgba(31,26,22,0.18)] lg:hidden ${heroVisible ? 'invisible' : ''}`}
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
           <div className="min-w-0 flex-1 tabular-nums">
-            <p className="truncate whitespace-nowrap text-xs font-bold text-[#5E5348]">
+            <p className="truncate whitespace-nowrap text-[13px] font-bold text-[#6B4B2E]">
               {savingsView.hasSwapBaseline
                 ? `최초 ${savingsView.anchorOriginalKrw.toLocaleString('ko-KR')}원 기준`
                 : diagnosis.persona.title}
             </p>
             <div className="flex flex-nowrap items-baseline gap-x-2 whitespace-nowrap">
-              <span className="font-display shrink-0 whitespace-nowrap text-lg font-bold text-[#1A5E36]">
+              <span className="font-display shrink-0 whitespace-nowrap text-lg font-bold text-[#3A2415]">
                 월 {savingsView.currentOptimalKrw.toLocaleString('ko-KR')}원
               </span>
               {savingsView.totalSavingsVsAnchorKrw > 0 && (
-                <span className="shrink-0 whitespace-nowrap text-[13px] font-extrabold text-[#1A5E36]">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#C9F24B] px-2.5 py-0.5 text-[#3A2415] text-[13px] font-bold">
                   -{savingsView.totalSavingsVsAnchorKrw.toLocaleString('ko-KR')}원
                 </span>
               )}
@@ -577,7 +577,7 @@ export function HomePage({
           </div>
           <a
             href="#receipt-panel"
-            className="tap-target peel-press inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#1A5E36] px-4 text-[13px] font-bold text-[#FFFDF7] hover:bg-[#144B2B]"
+            className="tap-target peel-press inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#3A2415] px-4 text-[13px] font-bold text-[#FFFDF7] hover:bg-[#573620]"
           >
             영수증 보기 ↑
           </a>

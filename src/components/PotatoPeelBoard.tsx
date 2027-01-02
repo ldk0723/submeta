@@ -327,7 +327,7 @@ export function PotatoPeelBoard({
             </button>
           )}
 
-          <p className="mt-3 text-sm text-[#80603F] break-keep">
+          <p className="mt-3 text-base text-[#80603F] break-keep">
             {!isDone && (
               <>
                 다 깎으면 월 <span className="tabular-nums">{won(peel.goalKrw)}원</span>.{' '}
@@ -335,15 +335,15 @@ export function PotatoPeelBoard({
             )}
             {includesAds ? '광고형 요금이 포함된 공식 최저가예요.' : '광고 없는 공식 요금 기준이에요.'}
           </p>
-          <p className="mt-0.5 text-sm text-[#80603F]">
-            측정 주: {weekStart} (GenRank v{methodologyVersion}) ·{' '}
+          <p className="mt-0.5 text-base text-[#80603F]">
+            측정 주: {weekStart} (GenRank v{methodologyVersion}){' '}
             <a
               href={genrankCategoryUrl('software-ai-assistants')}
               target="_blank"
               rel="noreferrer"
-              className="underline underline-offset-2"
+              className="whitespace-nowrap underline underline-offset-2"
             >
-              GenRank.com
+              출처 GenRank.com
             </a>
           </p>
         </div>
@@ -394,7 +394,7 @@ export function PotatoPeelBoard({
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
               placeholder="예: Apple.com/bill ChatGPT 33,000원 / 넷플릭스 13,500원 / Spotify 11,900원"
-              className="min-w-0 flex-1 resize-none rounded-xl border border-[#CDB48F] bg-white px-4 py-3 text-base placeholder:text-[#80603F]"
+              className="min-w-0 flex-1 resize-none rounded-xl border border-[#CDB48F] bg-[#FFFDF7] px-4 py-3 text-base placeholder:text-[#80603F]"
             />
             <button
               type="submit"
@@ -419,7 +419,7 @@ export function PotatoPeelBoard({
           </div>
 
           {lastParseResult && !isEmptyParse && (
-            <p role="status" className="text-sm font-medium break-keep">
+            <p role="status" className="text-base font-medium break-keep">
               인식 완료: {lastParseResult.items.length}개 구독
               {lastParseResult.detectedIosBrandIds.length > 0
                 ? ` · iOS 인앱 결제 ${lastParseResult.detectedIosBrandIds.length}건 자동 감지`
@@ -433,7 +433,7 @@ export function PotatoPeelBoard({
           {isEmptyParse && lastParseResult && (
             <div
               role="status"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FCECE8] px-4 py-3 text-sm text-[#8C2818]"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FBE6DC] px-4 py-3 text-sm text-[#A9311D]"
             >
               <p className="font-medium break-keep">
                 입력한 내용에서 구독 브랜드를 찾지 못했습니다. (미인식:{' '}
@@ -450,7 +450,7 @@ export function PotatoPeelBoard({
           )}
 
           {diagnosis.confirmedAppStoreTaxKrw === 0 && diagnosis.potentialAppStoreTaxKrw > 0 && (
-            <p className="text-sm text-[#6B4B2E] break-keep">
+            <p className="text-base text-[#6B4B2E] break-keep">
               앱스토어로 결제 중이라면 웹 결제로 바꿔 최대 {won(diagnosis.potentialAppStoreTaxKrw)}원을
               더 깎을 수 있어요.
             </p>

@@ -44,11 +44,11 @@ const FILTER_TABS: Array<{ key: 'all' | UiCategory; label: string }> = [
 ];
 
 const GRADE_STYLES: Record<string, string> = {
-  S: 'bg-[var(--save-emerald-soft)] text-[var(--save-emerald)] border-[#A5D1BE]',
-  A: 'bg-[#F3E5D5] text-[#4A2C17] border-[#D0B496]',
-  B: 'bg-[#EFE7D3] text-[#5E5348] border-[#D8CCB6]',
-  C: 'bg-[var(--warn-amber-soft)] text-[var(--warn-amber)] border-[#E5C18A]',
-  D: 'bg-[var(--stamp-red-soft)] text-[var(--stamp-red)] border-[#E2C2B9]',
+  S: 'bg-[var(--save-emerald-soft)] text-[var(--save-emerald)] border-[#CDB48F]',
+  A: 'bg-[#F1E2C3] text-[#3A2415] border-[#D0B496]',
+  B: 'bg-[#F1E2C3] text-[#6B4B2E] border-[#E6D6B8]',
+  C: 'bg-[var(--warn-amber-soft)] text-[var(--warn-amber)] border-[#CDB48F]',
+  D: 'bg-[var(--stamp-red-soft)] text-[var(--stamp-red)] border-[#E9BFAE]',
 };
 
 const CARRIERS: Carrier[] = ['MVNO', 'SKT', 'KT', 'LGU'];
@@ -135,8 +135,8 @@ export function SubscriptionPicker({
       >
       {/* Tab 1 Scoped Quick Preset Rail (single-line scrollable on mobile) */}
       <div className="mb-4 flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar sm:gap-2">
-        <span className="font-mono-label mr-1 shrink-0 whitespace-nowrap text-[11px] font-bold text-[var(--ink-secondary)]">
-          PRESET
+        <span className="font-mono-label mr-1 shrink-0 whitespace-nowrap text-[13px] font-bold text-[var(--ink-secondary)]">
+          추천 조합
         </span>
         {presets.map((preset) => {
           const active = activePresetId === preset.id;
@@ -147,8 +147,8 @@ export function SubscriptionPicker({
               onClick={() => onApplyPreset(preset)}
               className={`tap-target peel-press shrink-0 cursor-pointer rounded-full border px-3.5 py-2 text-[13px] font-bold whitespace-nowrap ${
                 active
-                  ? 'border-[#4A2C17] bg-[#4A2C17] text-[#FFFDF7]'
-                  : 'border-[var(--border-subtle)] bg-[#FFFDF7] text-[var(--ink-primary)] hover:border-[#7A4B2A]'
+                  ? 'border-[#3A2415] bg-[#3A2415] text-[#FFFDF7]'
+                  : 'border-[var(--border-subtle)] bg-[#FFFDF7] text-[var(--ink-primary)] hover:border-[#80603F]'
               }`}
             >
               {active ? '• ' : ''}
@@ -168,10 +168,10 @@ export function SubscriptionPicker({
       {/* Editorial Section Header */}
       <div className="flex flex-wrap items-end justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
         <div>
-          <p className="text-xs font-bold text-[#7A4B2A]">
+          <p className="text-[13px] font-bold text-[#80603F]">
             01 · 구독 선택
           </p>
-          <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-[var(--ink-primary)]">
+          <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[var(--ink-primary)]">
             도마에 올릴 구독 고르기
           </h2>
           <p className="mt-0.5 text-[13px] text-[var(--ink-secondary)]">
@@ -192,14 +192,14 @@ export function SubscriptionPicker({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="브랜드 검색 (예: 넷플릭스)"
-            className="tap-target w-48 rounded-lg border border-[#D8CCB6] bg-[#FFFDF7] px-3 text-base text-[#1E150F] placeholder:text-[#786D61] focus:border-[#1A5E36] sm:w-56 sm:text-sm"
+            className="tap-target w-48 rounded-lg border border-[#E6D6B8] bg-[#FFFDF7] px-3 text-base text-[#3A2415] placeholder:text-[#80603F] focus:border-[#3A2415] sm:w-56 sm:text-sm"
           />
           {activeFilter !== 'all' && (
             <a
               href={CATEGORY_META[activeFilter].genrankUrl}
               target="_blank"
               rel="noreferrer"
-              className="shrink-0 whitespace-nowrap text-[13px] font-bold text-[#1A5E36] underline underline-offset-2"
+              className="shrink-0 whitespace-nowrap text-[13px] font-bold text-[#3A2415] underline underline-offset-2"
             >
               GenRank 순위 근거 ↗
             </a>
@@ -236,7 +236,7 @@ export function SubscriptionPicker({
         })}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 h-[2px] bg-[#7A4B2A] transition-[transform,width,opacity] duration-200"
+          className="pointer-events-none absolute bottom-0 left-0 h-[2px] bg-[#80603F] transition-[transform,width,opacity] duration-200"
           style={{
             width: tabIndicator.ready ? `${tabIndicator.width}px` : '0px',
             transform: `translateX(${tabIndicator.left}px)`,
@@ -250,7 +250,7 @@ export function SubscriptionPicker({
       {visibleBrands.length === 0 ? (
         <div
           role="status"
-          className="mt-4 flex flex-col items-start justify-between gap-3 rounded-xl border border-[#D8CCB6] bg-[#F6F1E3] p-4 text-xs text-[#5E5348] sm:flex-row sm:items-center"
+          className="mt-4 flex flex-col items-start justify-between gap-3 rounded-xl border border-[#E6D6B8] bg-[#FCF5E3] p-4 text-[13px] text-[#6B4B2E] sm:flex-row sm:items-center"
         >
           <p className="font-semibold break-keep">
             {searchQuery.trim()
@@ -263,7 +263,7 @@ export function SubscriptionPicker({
               setSearchQuery('');
               setFilter('all');
             }}
-            className="tap-target peel-press shrink-0 cursor-pointer rounded-lg border border-[#7A4B2A] bg-[#FFFDF7] px-3.5 py-2 font-bold text-[#4A2C17] hover:bg-[#F3E5D5]"
+            className="tap-target peel-press shrink-0 cursor-pointer rounded-lg border border-[#80603F] bg-[#FFFDF7] px-3.5 py-2 font-bold text-[#3A2415] hover:bg-[#F1E2C3]"
           >
             검색·필터 초기화
           </button>
@@ -284,8 +284,8 @@ export function SubscriptionPicker({
               key={brand.id}
               className={`studio-card-hover flex flex-col justify-between rounded-xl border ${
                 checked
-                  ? 'border-[#1A5E36] bg-[#E3F1E8]/45'
-                  : 'border-[var(--border-subtle)] bg-[#FFFDF7] hover:border-[#7A4B2A]/60'
+                  ? 'border-[#3A2415] bg-[#F1E2C3]/45'
+                  : 'border-[var(--border-subtle)] bg-[#FFFDF7] hover:border-[#80603F]'
               }`}
             >
               <button
@@ -296,28 +296,28 @@ export function SubscriptionPicker({
               >
                 <div className="flex w-full min-w-0 items-center gap-1.5">
                   <span
-                    className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border text-[10px] font-bold transition-colors ${
+                    className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border text-[13px] font-bold transition-colors ${
                       checked
-                        ? 'animate-check-pop border-[#1A5E36] bg-[#1A5E36] text-[#FFFDF7]'
+                        ? 'animate-check-pop border-[#3A2415] bg-[#3A2415] text-[#FFFDF7]'
                         : 'border-[#CBB99B] bg-[#FFFDF7] text-transparent'
                     }`}
                     aria-hidden="true"
                   >
                     ✓
                   </span>
-                  <span className="truncate text-[13px] font-extrabold text-[var(--ink-primary)] sm:text-sm">
+                  <span className="truncate text-[13px] font-bold text-[var(--ink-primary)] sm:text-sm">
                     {brand.name}
                   </span>
                 </div>
-                <span className="w-full truncate pl-5 text-xs text-[var(--ink-secondary)] sm:text-[13px]">
+                <span className="w-full truncate pl-5 text-[13px] text-[var(--ink-secondary)] sm:text-[13px]">
                   {brand.tierLabel}
                 </span>
               </button>
 
-              <div className="flex flex-nowrap items-center justify-between gap-1 border-t border-[var(--border-subtle)]/70 px-2.5 text-xs sm:px-3">
+              <div className="flex flex-nowrap items-center justify-between gap-1 border-t border-[var(--border-subtle)]/70 px-2 text-[13px] sm:px-3">
                 <span className="flex min-w-0 shrink-0 items-center gap-1 whitespace-nowrap">
                   <span
-                    className={`rounded border px-1 py-0.5 text-[10px] font-extrabold leading-none tabular-nums ${
+                    className={`rounded border px-1 py-0.5 text-[13px] font-bold leading-none tabular-nums ${
                       GRADE_STYLES[grade]
                     }`}
                     title="구독 유연성 등급"
@@ -328,18 +328,19 @@ export function SubscriptionPicker({
                     href={genrankEntityUrl(brand.genrankSlug)}
                     target="_blank"
                     rel="noreferrer"
-                    className="whitespace-nowrap font-bold tabular-nums text-[#1A5E36] hover:underline"
+                    className="whitespace-nowrap font-bold tabular-nums text-[#3A2415] hover:underline"
                   >
-                    {flex?.rank ? `GenRank #${flex.rank} ↗` : 'GenRank ↗'}
+                    {flex?.rank ? `GenRank #${flex.rank}` : 'GenRank'}
+                    <span className="hidden sm:inline"> ↗</span>
                   </a>
                 </span>
                 <a
                   href={brandHref}
                   onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
                   aria-label={`${brand.name} 상세 보기`}
-                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap px-1 font-bold text-[var(--ink-secondary)] hover:text-[#4A2C17] hover:underline hover:underline-offset-2"
+                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap px-1 font-bold text-[var(--ink-secondary)] hover:text-[#3A2415] hover:underline hover:underline-offset-2"
                 >
-                  상세 →
+                  상세<span className="hidden sm:inline">&nbsp;→</span>
                 </a>
               </div>
             </div>
@@ -351,18 +352,15 @@ export function SubscriptionPicker({
       {/* Preferences Panel */}
       <div className="mt-5 border-t border-[var(--border-subtle)] pt-5">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-sm font-extrabold text-[var(--ink-primary)]">
+          <h3 className="text-sm font-bold text-[var(--ink-primary)]">
             내 입맛 조건
           </h3>
-          <span className="text-xs font-bold text-[var(--ink-secondary)]">
-            01-B
-          </span>
         </div>
 
         <div className="mt-3 space-y-3 2xl:grid 2xl:grid-cols-[1.15fr_1.45fr_0.9fr] 2xl:items-start 2xl:gap-6 2xl:space-y-0">
           {/* Equal-width 4-segment Carrier Control with Sliding Charcoal Thumb */}
           <div>
-            <span className="mb-1.5 block text-xs font-bold text-[var(--ink-secondary)]">
+            <span className="mb-1.5 block text-[13px] font-bold text-[var(--ink-secondary)]">
               통신사
             </span>
             <div className="relative grid grid-cols-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
@@ -388,9 +386,9 @@ export function SubscriptionPicker({
                         uplusVip: c === 'LGU' ? constraints.uplusVip : false,
                       })
                     }
-                    className={`tap-target relative z-10 cursor-pointer whitespace-nowrap rounded-lg text-xs font-bold transition-colors sm:text-sm ${
+                    className={`tap-target relative z-10 cursor-pointer whitespace-nowrap rounded-lg text-[13px] font-bold transition-colors sm:text-sm ${
                       active
-                        ? 'text-[#F7F3EC]'
+                        ? 'text-[#FCF5E3]'
                         : 'text-[var(--ink-primary)] hover:text-[#000000]'
                     }`}
                   >
@@ -403,63 +401,63 @@ export function SubscriptionPicker({
 
           {/* Conditions Toggle Grid */}
           <div>
-            <span className="mb-1.5 hidden text-xs font-bold text-[var(--ink-secondary)] 2xl:block">
+            <span className="mb-1.5 hidden text-[13px] font-bold text-[var(--ink-secondary)] 2xl:block">
               할인 조건
             </span>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
+          <label className="tap-target inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[13px] font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
             <input
               type="checkbox"
               checked={constraints.allowAds}
               onChange={(e) =>
                 onUpdateConstraints({ allowAds: e.target.checked })
               }
-              className="h-4 w-4 shrink-0 accent-[#191715]"
+              className="h-4 w-4 shrink-0 accent-[#3A2415]"
             />
             광고형 허용
           </label>
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
+          <label className="tap-target inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[13px] font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
             <input
               type="checkbox"
               checked={constraints.allowContract}
               onChange={(e) =>
                 onUpdateConstraints({ allowContract: e.target.checked })
               }
-              className="h-4 w-4 shrink-0 accent-[#191715]"
+              className="h-4 w-4 shrink-0 accent-[#3A2415]"
             />
             12개월 약정
           </label>
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
+          <label className="tap-target inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[13px] font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
             <input
               type="checkbox"
               checked={constraints.allowAnnual}
               onChange={(e) =>
                 onUpdateConstraints({ allowAnnual: e.target.checked })
               }
-              className="h-4 w-4 shrink-0 accent-[#191715]"
+              className="h-4 w-4 shrink-0 accent-[#3A2415]"
             />
             연간 결제
           </label>
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
+          <label className="tap-target inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[13px] font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
             <input
               type="checkbox"
               checked={constraints.isStudent}
               onChange={(e) =>
                 onUpdateConstraints({ isStudent: e.target.checked })
               }
-              className="h-4 w-4 shrink-0 accent-[#191715]"
+              className="h-4 w-4 shrink-0 accent-[#3A2415]"
             />
             대학생 인증
           </label>
           {constraints.carrier === 'LGU' && (
-            <label className="tap-target col-span-2 inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[#A5D1BE] bg-[#E3F1E8] px-3 py-1.5 text-[13px] font-bold text-[#1A5E36]">
+            <label className="tap-target col-span-2 inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[#CDB48F] bg-[#F1E2C3] px-3 py-1.5 text-[13px] font-bold text-[#3A2415]">
               <input
                 type="checkbox"
                 checked={Boolean(constraints.uplusVip)}
                 onChange={(e) =>
                   onUpdateConstraints({ uplusVip: e.target.checked })
                 }
-                className="h-4 w-4 shrink-0 accent-[#1A5E36]"
+                className="h-4 w-4 shrink-0 accent-[#3A2415]"
               />
               U+ VIP콕 (-4,000원)
             </label>
@@ -469,25 +467,25 @@ export function SubscriptionPicker({
 
           {/* Owned Memberships (clean block label + 2-col row) */}
           <div>
-            <span className="mb-1.5 block text-xs font-bold text-[var(--ink-secondary)]">
+            <span className="mb-1.5 block text-[13px] font-bold text-[var(--ink-secondary)]">
               이미 쓰는 멤버십
             </span>
             <div className="grid grid-cols-2 gap-2">
-              <label className="tap-target inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
+              <label className="tap-target inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[13px] font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
                 <input
                   type="checkbox"
                   checked={constraints.ownedMemberships.includes('naver-membership')}
                   onChange={() => toggleOwned('naver-membership')}
-                  className="h-4 w-4 shrink-0 accent-[#191715]"
+                  className="h-4 w-4 shrink-0 accent-[#3A2415]"
                 />
                 네이버 멤버십
               </label>
-              <label className="tap-target inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
+              <label className="tap-target inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[13px] font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
                 <input
                   type="checkbox"
                   checked={constraints.ownedMemberships.includes('coupang-wow')}
                   onChange={() => toggleOwned('coupang-wow')}
-                  className="h-4 w-4 shrink-0 accent-[#191715]"
+                  className="h-4 w-4 shrink-0 accent-[#3A2415]"
                 />
                 쿠팡 와우
               </label>

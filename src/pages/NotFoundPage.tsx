@@ -41,16 +41,16 @@ export function NotFoundPage({
   onNavigate,
 }: NotFoundPageProps) {
   return (
-    <section className="mx-auto max-w-2xl rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-6 sm:p-10">
-      <p className="font-mono-label text-[11px] font-bold text-[#A9311D]">
-        ERROR 404 · PAGE NOT FOUND
+    <section className="mx-auto max-w-2xl rounded-2xl bg-[#FFFDF7] p-6 sm:p-10">
+      <p className="font-mono-label text-[13px] font-bold text-[#6B4B2E]">
+        404
       </p>
-      <h1 className="font-serif-kr mt-2 text-2xl font-bold tracking-tight text-[#191715] sm:text-3xl">
+      <h1 className="font-serif-kr mt-2 text-2xl font-bold tracking-tight text-[#3A2415] sm:text-3xl">
         요청하신 페이지를 찾을 수 없습니다
       </h1>
-      <p className="mt-3 text-sm leading-relaxed text-[#59534B] break-keep">
+      <p className="mt-3 text-base leading-relaxed text-[#6B4B2E] break-keep">
         경로{' '}
-        <code className="rounded border border-[#DCD5C9] bg-white px-1.5 py-0.5 font-mono text-xs text-[#191715]">
+        <code className="rounded border border-[#E6D6B8] bg-[#FFFDF7] px-1.5 py-0.5 font-mono text-[13px] text-[#3A2415]">
           {pathname}
         </code>
         에 해당하는 페이지가 없거나 주소가 변경되었습니다. 아래 주요 경로로 이동해
@@ -63,17 +63,17 @@ export function NotFoundPage({
             key={link.href}
             href={link.href}
             onClick={(e) => handleNavClick(e, link.href, onNavigate)}
-            className="studio-card-hover rounded-xl border border-[#DCD5C9] bg-white p-4 hover:border-[#191715]"
+            className="studio-card-hover rounded-xl border border-[#E6D6B8] bg-[#FFFDF7] p-4 hover:border-[#80603F]"
           >
-            <p className="text-sm font-extrabold text-[#191715]">{link.label}</p>
-            <p className="mt-1 text-xs text-[#59534B]">{link.desc}</p>
+            <p className="text-base font-bold text-[#3A2415]">{link.label}</p>
+            <p className="mt-1 text-[13px] text-[#6B4B2E]">{link.desc}</p>
           </a>
         ))}
       </div>
 
       <hr className="receipt-divider my-6" />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#59534B] tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#6B4B2E] tabular-nums">
         <span>
           측정 주: {snapshot.weekStart} (GenRank v{snapshot.methodologyVersion})
         </span>
@@ -81,7 +81,7 @@ export function NotFoundPage({
           href={genrankCategoryUrl('software-ai-assistants')}
           target="_blank"
           rel="noreferrer"
-          className="font-bold text-[#146B4A] underline underline-offset-2"
+          className="font-bold text-[#3A2415] underline underline-offset-2"
         >
           GenRank 원본 순위 보기 ↗
         </a>
