@@ -178,10 +178,37 @@ export function AiPotatoScale({
               <li
                 key={profile.id}
                 className={`flex flex-col gap-2.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
-                  isSelected ? 'rounded-xl bg-[#F3E5D5]/55 px-3 -mx-3' : ''
+                  isSelected ? 'rounded-xl bg-[#F3E5D5]/70 px-3 -mx-3' : ''
                 }`}
               >
-                <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  {/* Mini potato SVG visually weighted by peel waste */}
+                  <svg
+                    viewBox="0 0 48 40"
+                    className="mt-0.5 h-10 w-12 shrink-0"
+                    aria-hidden="true"
+                  >
+                    <ellipse cx="24" cy="34" rx="15" ry="3.5" fill="#D8CCB6" opacity="0.65" />
+                    <path
+                      d={
+                        profile.annualAiTaxWithSwapKrw >= 280000
+                          ? 'M7 22c-2-9 5-16 17-17 12-1 19 6 18 15-1 9-8 14-18 14-10 0-15-4-17-12Z'
+                          : 'M10 22c-2-7 4-13 14-14 10-1 16 5 15 12-1 8-7 12-15 12-8 0-12-3-14-10Z'
+                      }
+                      fill="#F5C748"
+                      stroke="#9C6B14"
+                      strokeWidth="1.6"
+                    />
+                    <path
+                      d={
+                        profile.annualAiTaxWithSwapKrw >= 280000
+                          ? 'M7 22c-2-9 5-16 17-17 4 0 8 1 11 3-6 5-11 11-13 20-1 2-1 4 0 6-7-1-13-4-15-12Z'
+                          : 'M10 22c-2-7 4-13 14-14 2 0 4 0 6 1-5 5-8 11-9 20-5-1-9-3-11-7Z'
+                      }
+                      fill={profile.annualAiTaxWithSwapKrw >= 280000 ? '#6E3C1B' : '#9A633A'}
+                    />
+                  </svg>
+                  <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-extrabold text-[#1F1A16]">
                       {profile.label}
@@ -242,6 +269,7 @@ export function AiPotatoScale({
                       </span>
                     ))}
                   </div>
+                </div>
                 </div>
 
                 <button

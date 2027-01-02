@@ -221,23 +221,40 @@ export function ReceiptSidebar({
             <div
               className={
                 layout === 'sidebar'
-                  ? 'receipt-surface rounded-sm p-4 sm:p-5'
-                  : 'receipt-surface rounded-sm p-5 sm:p-6'
+                  ? 'receipt-surface overflow-hidden rounded-sm'
+                  : 'receipt-surface overflow-hidden rounded-sm'
               }
             >
-              <div className="flex flex-nowrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-mono-label whitespace-nowrap text-[10px] font-bold text-[#7A4B2A]">
-                    GAMJA PEEL RECEIPT · NO.{weekStart.replace(/-/g, '')}
-                  </p>
-                  <h3 className="mt-0.5 text-lg font-extrabold tracking-tight text-[var(--ink-primary)]">
-                    감자 깎기 알감자 영수증
-                  </h3>
+              <div className="flex flex-nowrap items-center justify-between gap-2 bg-[#4A2C17] px-4 py-3 text-[#FFFDF7] sm:px-5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <svg viewBox="0 0 28 28" className="h-7 w-7 shrink-0" aria-hidden="true">
+                    <path
+                      d="M6 16c-1.3-4.2 1.2-8.7 5.6-9.3 4.6-.6 8.3 3.2 7.5 8-.7 4.2-4.1 6.6-7.9 6.4-2.5-.1-4.3-2.1-5.2-5.1Z"
+                      fill="#F5C748"
+                      stroke="#FFF3C4"
+                      strokeWidth="1.2"
+                    />
+                    <path
+                      d="M6 16c-1.3-4.2 1.2-8.7 5.6-9.3 1.4-.2 2.7.1 3.7.7-2.2 1.6-3.7 3.8-4.1 7-.3 2.3.1 4.4.9 6.1-3-.5-5.2-1.9-6.1-4.5Z"
+                      fill="#8E542B"
+                    />
+                    <path d="M13.5 6.8c0-2.4 1.5-3.9 3.6-4.1-.1 2-1.4 3.5-3.6 4.1Z" fill="#34D399" />
+                  </svg>
+                  <div className="min-w-0">
+                    <p className="font-mono-label whitespace-nowrap text-[9.5px] font-bold text-[#F5C748]">
+                      GAMJA PEEL RECEIPT · NO.{weekStart.replace(/-/g, '')}
+                    </p>
+                    <h3 className="text-base font-extrabold tracking-tight text-[#FFFDF7]">
+                      감자 깎기 알감자 영수증
+                    </h3>
+                  </div>
                 </div>
-                <span className="shrink-0 whitespace-nowrap rounded bg-[var(--ink-primary)] px-2 py-0.5 text-[10px] font-bold text-[#FFFDF7]">
+                <span className="shrink-0 whitespace-nowrap rounded bg-[#F5C748] px-2 py-0.5 text-[10px] font-extrabold text-[#1E150F]">
                   {CARRIER_LABELS[constraints.carrier]}
                 </span>
               </div>
+
+              <div className={layout === 'sidebar' ? 'p-4 sm:p-5' : 'p-5 sm:p-6'}>
 
               <div className="mt-1.5 space-y-0.5 text-[10px] text-[var(--ink-secondary)] tabular-nums sm:text-[11px]">
                 <div className="flex min-w-0 flex-nowrap items-center justify-between gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap sm:gap-2">
@@ -524,6 +541,7 @@ export function ReceiptSidebar({
               <p className="mt-3.5 border-t border-[#D7CEC0] pt-2.5 text-[10px] leading-relaxed text-[var(--ink-secondary)] break-keep">
                 {GENRANK_DISCLAIMER}
               </p>
+              </div>
             </div>
           </div>
 

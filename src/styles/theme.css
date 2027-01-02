@@ -136,20 +136,61 @@ body::before {
   box-shadow: 0 2px 12px -8px rgba(31, 26, 22, 0.14);
 }
 
-/* Cutting board surface with subtle wood-grain lines */
+/* Warm Butcher-Block Wooden Cutting Board */
 .cutting-board-surface {
-  background-color: var(--surface-board);
-  background-image: repeating-linear-gradient(
-    90deg,
-    rgba(122, 75, 42, 0.03) 0px,
-    rgba(122, 75, 42, 0.03) 1px,
-    transparent 1px,
-    transparent 26px
-  );
-  border: 1.5px solid #cbb99b;
+  position: relative;
+  background-color: #dfbf90;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(110, 60, 27, 0.055) 0px,
+      rgba(110, 60, 27, 0.055) 2px,
+      transparent 2px,
+      transparent 16px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 248, 230, 0.14) 0px,
+      rgba(255, 248, 230, 0.14) 1px,
+      transparent 1px,
+      transparent 48px
+    ),
+    linear-gradient(155deg, #e7cba1 0%, #d9b583 52%, #cda470 100%);
+  border: 2px solid #966639;
   box-shadow:
-    inset 0 2px 0 rgba(255, 253, 247, 0.72),
-    0 14px 30px -22px rgba(74, 44, 23, 0.42);
+    0 6px 0 #8a5b30,
+    0 20px 38px -18px rgba(45, 24, 10, 0.44),
+    inset 0 2px 0 rgba(255, 248, 232, 0.6);
+}
+
+/* Crisp farm-market butcher paper card placed on top of wood board */
+.butcher-ticket {
+  background-color: #fffdf7;
+  border: 1.5px solid #bfa27c;
+  box-shadow:
+    0 10px 22px -14px rgba(45, 24, 10, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Warm butter-gold highlighter swipe under headline keyword */
+.potato-highlight {
+  position: relative;
+  display: inline-block;
+  z-index: 0;
+  padding: 0 0.1em;
+}
+
+.potato-highlight::before {
+  content: "";
+  position: absolute;
+  left: -0.06em;
+  right: -0.06em;
+  bottom: 0.04em;
+  height: 0.38em;
+  background-color: #f6c945;
+  border-radius: 3px;
+  z-index: -1;
+  transform: rotate(-0.8deg);
 }
 
 .gogung-arrow {
@@ -400,6 +441,41 @@ body::before {
   transform-box: fill-box;
   transform-origin: center;
   animation: peelCurlFly 520ms var(--ease-out) forwards;
+}
+
+.peeler-sweep {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: peelerSweep 280ms var(--ease-out);
+}
+
+.peel-pile-pop {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: peelPilePop 240ms var(--ease-out) backwards;
+}
+
+@keyframes peelerSweep {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  45% {
+    transform: translate3d(-44px, 34px, 0) rotate(-14deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes peelPilePop {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .scroll-reveal-section {
@@ -678,6 +754,12 @@ body::before {
 
   .peel-curl-fly {
     display: none !important;
+  }
+
+  .peeler-sweep,
+  .peel-pile-pop {
+    animation: none !important;
+    transform: none !important;
   }
 
   .studio-card-hover,
