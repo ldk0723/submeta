@@ -13,7 +13,7 @@ const PAID_AS: Record<string, string> = {
 };
 
 /** 배달앱으로 추천받지만 구독료는 그 앱의 멤버십으로 내는 경우(GenRank 이름 기준). */
-const MEMBERSHIP_OF_APP: Record<string, { brandId: string; name: string }> = {
+export const MEMBERSHIP_OF_APP: Record<string, { brandId: string; name: string }> = {
   쿠팡이츠: { brandId: 'coupang-wow', name: '쿠팡이츠' },
   배달의민족: { brandId: 'baemin-club', name: '배달의민족' },
   요기요: { brandId: 'yogipass-x', name: '요기요' },

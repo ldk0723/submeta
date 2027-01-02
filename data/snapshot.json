@@ -1,7 +1,7 @@
 {
   "weekStart": "2026-12-27",
   "methodologyVersion": "7.3",
-  "generatedAt": "2027-01-02T09:58:01.569Z",
+  "generatedAt": "2027-01-02T11:07:34.100Z",
   "catalogCheckedAt": "2026-12-28",
   "totalQuestions": 36,
   "categories": {
@@ -260,6 +260,34 @@
           "status": "active",
           "score": 83.33,
           "weeks_measured": 10,
+          "routeMentions": {
+            "tving": {
+              "answers": 6,
+              "routes": {
+                "ssg": 1
+              }
+            },
+            "wavve": {
+              "answers": 6,
+              "routes": {
+                "ssg": 1
+              }
+            },
+            "넷플릭스": {
+              "answers": 5,
+              "routes": {}
+            },
+            "디즈니": {
+              "answers": 2,
+              "routes": {}
+            },
+            "쿠팡플레이": {
+              "answers": 5,
+              "routes": {
+                "ssg": 1
+              }
+            }
+          },
           "mentions4w": {
             "fromWeek": "2026-12-06",
             "toWeek": "2026-12-27",
@@ -327,6 +355,32 @@
           "status": "active",
           "score": 75,
           "weeks_measured": 13,
+          "routeMentions": {
+            "넷플릭스": {
+              "answers": 6,
+              "routes": {}
+            },
+            "디즈니": {
+              "answers": 5,
+              "routes": {}
+            },
+            "tving": {
+              "answers": 5,
+              "routes": {}
+            },
+            "wavve": {
+              "answers": 2,
+              "routes": {}
+            },
+            "쿠팡플레이": {
+              "answers": 5,
+              "routes": {}
+            },
+            "spotify-2": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
           "mentions4w": {
             "fromWeek": "2026-12-06",
             "toWeek": "2026-12-27",
@@ -403,6 +457,78 @@
           "status": "active",
           "score": 58.34,
           "weeks_measured": 13,
+          "routeMentions": {
+            "tving": {
+              "answers": 4,
+              "routes": {
+                "bundle": 3,
+                "naver": 2,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1
+              }
+            },
+            "wavve": {
+              "answers": 4,
+              "routes": {
+                "bundle": 3,
+                "naver": 2,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1
+              }
+            },
+            "쿠팡플레이": {
+              "answers": 3,
+              "routes": {
+                "naver": 2,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1,
+                "bundle": 2
+              }
+            },
+            "넷플릭스": {
+              "answers": 3,
+              "routes": {
+                "naver": 2,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1,
+                "bundle": 2
+              }
+            },
+            "네이버-플러스": {
+              "answers": 3,
+              "routes": {
+                "naver": 3,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1,
+                "bundle": 1
+              }
+            },
+            "유튜브-프리미엄": {
+              "answers": 2,
+              "routes": {
+                "naver": 2,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1,
+                "bundle": 1
+              }
+            },
+            "디즈니": {
+              "answers": 2,
+              "routes": {
+                "naver": 1,
+                "udok": 1,
+                "tups": 1,
+                "kt": 1,
+                "bundle": 2
+              }
+            }
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 3,
@@ -441,6 +567,28 @@
           "status": "active",
           "score": 25,
           "weeks_measured": 13,
+          "routeMentions": {
+            "디즈니": {
+              "answers": 6,
+              "routes": {}
+            },
+            "넷플릭스": {
+              "answers": 6,
+              "routes": {}
+            },
+            "tving": {
+              "answers": 1,
+              "routes": {}
+            },
+            "쿠팡플레이": {
+              "answers": 2,
+              "routes": {}
+            },
+            "wavve": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
           "mentions4w": {
             "fromWeek": "2026-12-06",
             "toWeek": "2026-12-27",
@@ -517,6 +665,24 @@
           "status": "active",
           "score": 16.67,
           "weeks_measured": 10,
+          "routeMentions": {
+            "쿠팡플레이": {
+              "answers": 6,
+              "routes": {}
+            },
+            "tving": {
+              "answers": 6,
+              "routes": {}
+            },
+            "wavve": {
+              "answers": 2,
+              "routes": {}
+            },
+            "넷플릭스": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
           "mentions4w": {
             "fromWeek": "2026-12-06",
             "toWeek": "2026-12-27",
@@ -2519,6 +2685,28 @@
           "status": "active",
           "score": 100,
           "weeks_measured": 10,
+          "routeMentions": {
+            "spotify-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "youtube-music-2": {
+              "answers": 5,
+              "routes": {}
+            },
+            "melon": {
+              "answers": 5,
+              "routes": {}
+            },
+            "지니뮤직": {
+              "answers": 3,
+              "routes": {}
+            },
+            "flo": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 0,
@@ -2557,6 +2745,32 @@
           "status": "active",
           "score": 40,
           "weeks_measured": 10,
+          "routeMentions": {
+            "spotify-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "youtube-music-2": {
+              "answers": 5,
+              "routes": {}
+            },
+            "melon": {
+              "answers": 6,
+              "routes": {}
+            },
+            "flo": {
+              "answers": 3,
+              "routes": {}
+            },
+            "애플뮤직": {
+              "answers": 3,
+              "routes": {}
+            },
+            "지니뮤직": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
           "mentions4w": {
             "fromWeek": "2026-12-06",
             "toWeek": "2026-12-27",
@@ -2633,6 +2847,64 @@
           "status": "active",
           "score": 30,
           "weeks_measured": 13,
+          "routeMentions": {
+            "melon": {
+              "answers": 6,
+              "routes": {
+                "student": 3,
+                "naver": 3
+              }
+            },
+            "flo": {
+              "answers": 4,
+              "routes": {
+                "student": 2,
+                "naver": 2
+              }
+            },
+            "애플뮤직": {
+              "answers": 6,
+              "routes": {
+                "student": 3,
+                "naver": 3
+              }
+            },
+            "spotify-2": {
+              "answers": 5,
+              "routes": {
+                "student": 3,
+                "naver": 3
+              }
+            },
+            "youtube-music-2": {
+              "answers": 5,
+              "routes": {
+                "student": 3,
+                "naver": 3
+              }
+            },
+            "유튜브-프리미엄": {
+              "answers": 4,
+              "routes": {
+                "student": 2,
+                "naver": 2
+              }
+            },
+            "네이버-플러스": {
+              "answers": 3,
+              "routes": {
+                "naver": 3,
+                "student": 2
+              }
+            },
+            "지니뮤직": {
+              "answers": 3,
+              "routes": {
+                "naver": 2,
+                "student": 2
+              }
+            }
+          },
           "mentions4w": {
             "fromWeek": "2026-12-06",
             "toWeek": "2026-12-27",
@@ -4788,6 +5060,20 @@
           "status": "active",
           "score": 100,
           "weeks_measured": 10,
+          "routeMentions": {
+            "리디셀렉트": {
+              "answers": 6,
+              "routes": {}
+            },
+            "밀리의-서재": {
+              "answers": 6,
+              "routes": {}
+            },
+            "윌라": {
+              "answers": 3,
+              "routes": {}
+            }
+          },
           "mentions4w": {
             "fromWeek": "2026-12-06",
             "toWeek": "2026-12-27",
@@ -4893,6 +5179,12 @@
           "status": "active",
           "score": 0,
           "weeks_measured": 10,
+          "routeMentions": {
+            "리디셀렉트": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 0,
@@ -6551,6 +6843,24 @@
           "status": "active",
           "score": 100,
           "weeks_measured": 10,
+          "routeMentions": {
+            "chatgpt-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "google-gemini": {
+              "answers": 6,
+              "routes": {}
+            },
+            "claude-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "perplexity-ai": {
+              "answers": 4,
+              "routes": {}
+            }
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 0,
@@ -6571,6 +6881,24 @@
           "status": "active",
           "score": 83.33,
           "weeks_measured": 10,
+          "routeMentions": {
+            "claude-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "chatgpt-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "perplexity-ai": {
+              "answers": 3,
+              "routes": {}
+            },
+            "google-gemini": {
+              "answers": 1,
+              "routes": {}
+            }
+          },
           "audit": {
             "totalResponses": 6,
             "officialRouteMentions": 0,
@@ -6609,6 +6937,20 @@
           "status": "active",
           "score": 37.5,
           "weeks_measured": 15,
+          "routeMentions": {
+            "perplexity-ai": {
+              "answers": 6,
+              "routes": {}
+            },
+            "claude-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "chatgpt-2": {
+              "answers": 6,
+              "routes": {}
+            }
+          },
           "mentions4w": {
             "fromWeek": "2026-12-06",
             "toWeek": "2026-12-27",
@@ -6685,6 +7027,20 @@
           "status": "active",
           "score": 29.17,
           "weeks_measured": 15,
+          "routeMentions": {
+            "chatgpt-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "claude-2": {
+              "answers": 6,
+              "routes": {}
+            },
+            "perplexity-ai": {
+              "answers": 3,
+              "routes": {}
+            }
+          },
           "mentions4w": {
             "fromWeek": "2026-12-06",
             "toWeek": "2026-12-27",
@@ -8384,6 +8740,62 @@
           "status": "active",
           "score": 100,
           "weeks_measured": 10,
+          "routeMentions": {
+            "네이버-플러스": {
+              "answers": 6,
+              "routes": {
+                "naver": 6,
+                "udok": 3,
+                "annual": 4,
+                "ssg": 1,
+                "tups": 1
+              }
+            },
+            "쿠팡-와우": {
+              "answers": 6,
+              "routes": {
+                "naver": 6,
+                "udok": 3,
+                "annual": 4,
+                "ssg": 1,
+                "tups": 1
+              }
+            },
+            "넷플릭스": {
+              "answers": 2,
+              "routes": {
+                "naver": 2,
+                "udok": 1,
+                "tups": 1,
+                "annual": 1
+              }
+            },
+            "tving": {
+              "answers": 1,
+              "routes": {
+                "naver": 1,
+                "ssg": 1,
+                "annual": 1
+              }
+            },
+            "spotify-2": {
+              "answers": 1,
+              "routes": {
+                "naver": 1,
+                "udok": 1,
+                "tups": 1,
+                "annual": 1
+              }
+            },
+            "유튜브-프리미엄": {
+              "answers": 1,
+              "routes": {
+                "naver": 1,
+                "udok": 1,
+                "annual": 1
+              }
+            }
+          },
           "mentions4w": {
             "fromWeek": "2026-12-06",
             "toWeek": "2026-12-27",
@@ -8471,6 +8883,29 @@
           "status": "active",
           "score": 75,
           "weeks_measured": 10,
+          "routeMentions": {
+            "쿠팡이츠": {
+              "answers": 2,
+              "routes": {
+                "naver": 1,
+                "baemin": 2
+              }
+            },
+            "배달의민족": {
+              "answers": 2,
+              "routes": {
+                "naver": 1,
+                "baemin": 2
+              }
+            },
+            "요기요": {
+              "answers": 2,
+              "routes": {
+                "naver": 1,
+                "baemin": 2
+              }
+            }
+          },
           "mentions4w": {
             "fromWeek": "2026-12-06",
             "toWeek": "2026-12-27",

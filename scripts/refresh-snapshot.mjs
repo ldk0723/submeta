@@ -4,6 +4,7 @@ import {
   getPresetQuestionSlugs,
   summarizeQuestionMentions,
 } from '../src/engine/presets.ts';
+import { getCountedSlugs, summarizeRouteMentions } from '../src/engine/routeMentions.ts';
 
 const API_BASE = 'https://www.genrank.com/api/v2';
 const GATE_MS = 2100;
@@ -132,6 +133,7 @@ async function main() {
   let totalQuestions = 0;
   const catalog = JSON.parse(await fs.readFile(path.resolve('data/catalog.json'), 'utf8'));
   const presetSlugs = new Set(getPresetQuestionSlugs(catalog));
+  const brandSlugs = getCountedSlugs(catalog);
   let globalTotalResp = 0;
   let globalOfficial = 0;
   let globalPrice = 0;
@@ -199,6 +201,7 @@ async function main() {
         `/questions/${encodeURIComponent(q.slug)}/results?language=ko`,
         apiKey,
       );
+      q.routeMentions = summarizeRouteMentions(resultsJson.responses || [], brandSlugs);
       if (presetSlugs.has(q.slug)) {
         const mentions = summarizeQuestionMentions(resultsJson);
         if (mentions) q.mentions4w = mentions;

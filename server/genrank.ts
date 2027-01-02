@@ -9,6 +9,7 @@ import {
   getPresetQuestionSlugs,
   summarizeQuestionMentions,
 } from '../src/engine/presets';
+import { getCountedSlugs, summarizeRouteMentions } from '../src/engine/routeMentions';
 import type {
   GenRankCategoryKey,
   SnapshotCategoryData,
@@ -137,6 +138,7 @@ export function createGenRankEditionStore(options: GenRankStoreOptions = {}) {
     const categories = {} as Record<GenRankCategoryKey, SnapshotCategoryData>;
     let totalQuestions = 0;
     const presetSlugs = new Set(getPresetQuestionSlugs(DEFAULT_CATALOG));
+    const brandSlugs = getCountedSlugs(DEFAULT_CATALOG);
     let globalTotalResp = 0;
     let globalOfficial = 0;
     let globalPrice = 0;
@@ -223,9 +225,14 @@ export function createGenRankEditionStore(options: GenRankStoreOptions = {}) {
           responses?: Array<{
             model_id: string;
             response_text?: string;
+            entities?: Array<{ slug: string }>;
             citations?: Array<{ domain: string; url: string }>;
           }>;
         } & Parameters<typeof summarizeQuestionMentions>[0];
+        q.routeMentions = summarizeRouteMentions(
+          resultsJson.responses ?? [],
+          brandSlugs,
+        );
         if (presetSlugs.has(q.slug)) {
           const mentions = summarizeQuestionMentions(resultsJson);
           if (mentions) q.mentions4w = mentions;

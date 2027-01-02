@@ -18,7 +18,7 @@ npm run build
 # 3. SSR 서버 실행 (기본 http://localhost:8080)
 npm start
 
-# 4. 오프라인 원장 감사 + 전체 테스트 (23파일 · 149테스트)
+# 4. 오프라인 원장 감사 + 전체 테스트 (24파일 · 155테스트)
 npm run check-catalog -- --offline-audit && npm test
 
 # 5. GenRank 스냅샷 갱신 (서버 환경변수 GENRANK_API_KEY 필요)
@@ -70,7 +70,7 @@ npm run refresh-snapshot
 | `GET /categories/{key}/graph?language=ko&nodes=20&domains=5` | 5 | 동반언급 스왑·세트 결합 절벽 |
 | `GET /categories/{key}/matrix?language=ko&limit=15` | 5 | 모델 지지 수(`N/6`)·유연성 채점 |
 | `GET /categories/{key}/citations?language=ko&limit=8&urls=2` | 5 | 비공식 계정공유 도메인 인용 검출 |
-| `GET /questions/{slug}/results?language=ko` | 16 | 문항별 공식 경로 언급(10문항)과 추천 조합용 최근 4주 구독 언급 집계(원문 미저장) |
+| `GET /questions/{slug}/results?language=ko` | 16 | 문항별 공식 경로 언급(10문항)과 추천 조합용 최근 4주 구독 언급 집계, 구독별 할인 경로 언급 수(원문 미저장) |
 
 - **캐싱·보안:** 콜드스타트 시 `data/snapshot.json` 즉시 응답 + 6시간 TTL SWR 갱신. `GENRANK_API_KEY`는 런타임 중 **`server/genrank.ts`에서만** 읽습니다.
 - AI 추천 순위는 추천 빈도 측정치이며 GenRank.com이 보증하지 않습니다.

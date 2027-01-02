@@ -17,6 +17,7 @@ import type {
   WeeklyMover,
   WeeklyReceiptImpact,
 } from '../engine/aiTax';
+import { getRouteMentionEvidence } from '../engine/routeMentions';
 import { resolvePresets } from '../engine/presets';
 import {
   computeLockedSavingsView,
@@ -380,6 +381,7 @@ export function HomePage({
             preSwapBaseline={preSwapBaseline}
             detectedIosBrandIds={detectedIosBrandIds}
             onToggleIosBrand={onToggleIosBrand}
+            routeEvidence={getRouteMentionEvidence(diagnosis.lineItems, result, snapshot)}
           />
         </aside>
 

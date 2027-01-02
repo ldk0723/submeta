@@ -203,6 +203,23 @@ export interface SnapshotQuestionMentions {
   brands: Array<{ slug: string; mentions: number; meanRank: number }>;
 }
 
+export type RouteKey =
+  | 'naver'
+  | 'udok'
+  | 'tups'
+  | 'kt'
+  | 'ssg'
+  | 'baemin'
+  | 'bundle'
+  | 'annual'
+  | 'student';
+
+/** GenRank 구독 slug별로, 그 구독이 나온 답변 수와 할인 경로를 말한 답변 수 */
+export type SnapshotQuestionRouteMentions = Record<
+  string,
+  { answers: number; routes: Partial<Record<RouteKey, number>> }
+>;
+
 export interface SnapshotQuestion {
   id: string;
   slug: string;
@@ -214,6 +231,8 @@ export interface SnapshotQuestion {
   audit?: AuditSummary;
   /** 추천 조합에 쓰는 질문에만 있는 최근 4주 언급 집계 */
   mentions4w?: SnapshotQuestionMentions;
+  /** 답변 원문을 받은 질문에만 있는 할인 경로 언급 수(감자 깎기가 직접 센 값) */
+  routeMentions?: SnapshotQuestionRouteMentions;
 }
 
 export interface SnapshotGraphNode {
@@ -384,6 +403,8 @@ export interface ReceiptPayload {
   savingsVsDirectKrw: number;
   annualSavingsKrw: number;
   disclaimer?: string;
+  /** AI 답변이 빠뜨린 할인을 적은 한 문장 */
+  missedSummary?: string;
   personaTitle?: string;
   bundleMissTaxKrw?: number;
   aiPopularityTaxKrw?: number;

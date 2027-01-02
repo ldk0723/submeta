@@ -10,12 +10,16 @@ import { generateReceiptSvg, svgToPngBlob } from '../engine/receipt';
 import { buildPriceReportUrl } from '../engine/shareState';
 import { useAnimatedNumber } from '../hooks/useMotion';
 import { buildBrandPath } from '../router';
+import {
+  describeMissedRoutes,
+  type RouteMentionEvidence,
+} from '../engine/routeMentions';
 import type { OptimizeResult, UserConstraints } from '../engine/types';
 import { FoldSection } from './FoldSection';
 import { buildShareText, describeLine } from './receiptText';
 import { ScrollRevealSection } from './ScrollRevealSection';
 
-import { genrankEntityUrl } from '../engine/aiTax';
+import { genrankEntityUrl, genrankQuestionUrl } from '../engine/aiTax';
 import {
   computeLockedSavingsView,
   type RedPenDiagnosis,
@@ -43,6 +47,8 @@ interface ReceiptSidebarProps {
   preSwapBaseline?: SwapBaselineSnapshot | null;
   detectedIosBrandIds?: string[];
   onToggleIosBrand?: (brandId: string) => void;
+  /** 깎인 구독마다, 그 할인을 AI 답변이 얼마나 말했는지 */
+  routeEvidence?: RouteMentionEvidence[];
 }
 
 function handleNavClick(
@@ -97,7 +103,10 @@ export function ReceiptSidebar({
   preSwapBaseline = null,
   detectedIosBrandIds = [],
   onToggleIosBrand,
+  routeEvidence = [],
 }: ReceiptSidebarProps) {
+  const [evidenceOpen, setEvidenceOpen] = useState(false);
+  const missedSummary = describeMissedRoutes(routeEvidence);
   const [exporting, setExporting] = useState(false);
   const [shareState, setShareState] = useState('공유 문구 복사');
   const [stampPulsing, setStampPulsing] = useState(false);
@@ -148,6 +157,7 @@ export function ReceiptSidebar({
       savingsVsDirectKrw: headlineCut,
       annualSavingsKrw: headlineCut * 12,
       personaTitle: diagnosis?.persona.title,
+      missedSummary: missedSummary ?? undefined,
       bundleMissTaxKrw: diagnosis?.bundleMissTaxKrw,
       aiPopularityTaxKrw: diagnosis?.aiPopularityTaxKrw,
       confirmedAppStoreTaxKrw: diagnosis?.confirmedAppStoreTaxKrw,
@@ -414,6 +424,7 @@ export function ReceiptSidebar({
                 <ul className="mt-2.5 divide-y divide-[#E6D6B8] text-[13px] tabular-nums">
                   {diagnosis.lineItems.map((line) => {
                     const { reason, tags } = describeLine(line, result);
+                    const evidence = routeEvidence.find((e) => e.brandId === line.brandId);
                     return (
                       <li key={line.brandId} className="flex items-start justify-between gap-3 py-2.5">
                         <div className="min-w-0 flex-1">
@@ -446,6 +457,13 @@ export function ReceiptSidebar({
                               </span>
                             ))}
                           </p>
+                          {evidence && (
+                            <p className="mt-1 leading-snug font-semibold text-[#3A2415] break-keep">
+                              이 구독이 나온 AI 답변 {evidence.answers}개 중{' '}
+                              ‘{evidence.routeLabel}’도 말한 답변은{' '}
+                              <span className="whitespace-nowrap">{evidence.mentioned}개</span>
+                            </p>
+                          )}
                         </div>
                         <div className="shrink-0 text-right">
                           <span className="block text-[15px] font-bold text-[#3A2415]">
@@ -459,6 +477,56 @@ export function ReceiptSidebar({
                     );
                   })}
                 </ul>
+              )}
+
+              {routeEvidence.length > 0 && (
+                <div className="mt-1 rounded-xl bg-[#F1E2C3] px-3.5 py-3 text-[13px] leading-snug break-keep">
+                  {missedSummary && <p className="text-[15px] font-bold">{missedSummary}</p>}
+                  <button
+                    type="button"
+                    aria-expanded={evidenceOpen}
+                    aria-controls="route-evidence"
+                    onClick={() => setEvidenceOpen((open) => !open)}
+                    className="tap-target cursor-pointer font-semibold underline underline-offset-4"
+                  >
+                    {evidenceOpen ? '센 질문 접기' : 'GenRank 답변 원문으로 확인하기'}
+                  </button>
+                  {evidenceOpen && (
+                    <div id="route-evidence" className="space-y-3 tabular-nums">
+                      {routeEvidence.map((evidence) => (
+                        <div key={evidence.brandId}>
+                          <p className="font-bold">
+                            {evidence.brandName}, {evidence.routeLabel}
+                          </p>
+                          <ul>
+                            {evidence.questions.map((question) => (
+                              <li
+                                key={question.slug}
+                                className="flex items-center justify-between gap-3"
+                              >
+                                <a
+                                  href={genrankQuestionUrl(question.slug)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="tap-target flex min-w-0 flex-1 items-center py-1 underline decoration-[#80603F] underline-offset-4"
+                                >
+                                  {question.text}
+                                </a>
+                                <span className="shrink-0 whitespace-nowrap">
+                                  {question.answers}개 중 {question.mentioned}개
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                      <p className="text-[#6B4B2E]">
+                        {weekStart} 주에 GenRank.com이 모은 답변에서 할인 이름이 나오는지
+                        감자 깎기가 직접 센 값이에요.
+                      </p>
+                    </div>
+                  )}
+                </div>
               )}
 
               <div

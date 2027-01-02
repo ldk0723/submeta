@@ -102,7 +102,11 @@ export function generateReceiptSvg(data: ReceiptPayload): string {
   }
 
   const stampY = hasV5Fields ? cursorY + 46 : summaryTop + 152;
-  const footerY = stampY + 96;
+  const missedSvg = data.missedSummary
+    ? `<text x="270" y="${stampY + 66}" text-anchor="middle" font-size="13" font-weight="700" fill="#3A2415">${escapeXml(data.missedSummary)}</text>
+  <text x="270" y="${stampY + 84}" text-anchor="middle" font-size="10" fill="#6B4B2E">GenRank 답변 원문에서 감자 깎기가 직접 센 값</text>`
+    : '';
+  const footerY = stampY + (missedSvg ? 146 : 96);
   const height = Math.max(720, footerY + 48);
 
   const headlineCut = Math.max(
@@ -160,6 +164,7 @@ ${offerRowsSvg}
     <text x="0" y="-2" text-anchor="middle" font-size="18" font-weight="800" fill="#3A2415">${escapeXml(stampTitle)}</text>
     <text x="0" y="19" text-anchor="middle" font-size="12" font-weight="600" fill="#3A2415">${escapeXml(stampSub)}</text>
   </g>
+  ${missedSvg}
   <line x1="48" y1="${footerY - 34}" x2="492" y2="${footerY - 34}" stroke="#E6D6B8" stroke-width="1"/>
   <text x="48" y="${footerY - 12}" font-size="10" fill="#6B4B2E">${disclaimerLine1}</text>
   <text x="48" y="${footerY + 6}" font-size="10" fill="#6B4B2E">${disclaimerLine2}</text>
