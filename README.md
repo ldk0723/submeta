@@ -2,7 +2,7 @@
 
 월말 카드 명세서나 AI 추천 구독 조합을 원목 도마에 올려 **3겹 껍질(결합 누락 · AI 1위 인기세 · 인앱 통행세)**을 직접 깎아내고, GenRank 주간 데이터로 알감자 요금과 3개월 구독 로테이션까지 짜주는 한국 공식 구독 절약 도구입니다.
 
-- 배포 주소: https://submeta-kr.cloud.run
+- 배포 주소: https://gamja-peel.cloud.run
 - 시연 영상: https://www.youtube.com/watch?v=u-3eGNY3moU
 - 데이터 기준: GenRank.com API v2 (`2026-12-27`, `v7.3`) × 한국 공식 절약 원장 (`2026-12-28`, 5분야 · 21브랜드 · 63오퍼)
 
