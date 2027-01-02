@@ -133,7 +133,7 @@ export function SwitchSteps({
 
               {advisoryCards.length > 0 && (
                 <div>
-                  <h3 className="font-bold">구독료를 깎아주는 카드</h3>
+                  <h3 className="font-bold">구독료를 깎아주는 카드(카드사 확인)</h3>
                   <ul className="text-[#6B4B2E]">
                     {advisoryCards.slice(0, 3).map((card) => (
                       <li key={card.id}>

@@ -113,7 +113,8 @@ export function HiddenBenefitsRoom({
         <h2 className="font-serif-kr text-2xl">카드 할인은 따로 확인하세요</h2>
         <p className="mt-2 max-w-[46em] leading-relaxed break-keep">
           카드 할인은 지난달에 쓴 금액에 따라 달라서 위 계산에 넣지 않았어요. 쓰는 카드를 고르면 그
-          카드만 보여 줘요.
+          카드만 보여 줘요. 조건은 바뀔 수 있으니 신청 전에 카드사에서
+          확인하세요.
         </p>
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="쓰는 카드">
           {catalog.advisoryCards.map((card) => (
