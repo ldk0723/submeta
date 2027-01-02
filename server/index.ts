@@ -160,6 +160,7 @@ export function createApp(deps: AppDependencies = {}) {
         'allowContract',
         'allowAnnual',
         'isStudent',
+        'naverClub',
         'uplusVip',
       ] as const;
       for (const field of boolFields) {
@@ -212,6 +213,7 @@ export function createApp(deps: AppDependencies = {}) {
         allowContract: rawConstraints.allowContract ?? false,
         allowAnnual: rawConstraints.allowAnnual ?? false,
         isStudent: rawConstraints.isStudent ?? false,
+        naverClub: rawConstraints.naverClub ?? false,
         ownedMemberships: Array.isArray(rawConstraints.ownedMemberships)
           ? rawConstraints.ownedMemberships.filter(
               (m): m is string => typeof m === 'string',

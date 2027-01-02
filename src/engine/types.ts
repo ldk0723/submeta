@@ -56,6 +56,8 @@ export interface OfferDef {
   requiresContract: boolean;
   requiresAnnual: boolean;
   requiresStudent: boolean;
+  /** 네이버 스무살클럽(세는나이 20~24세) 1년 무료 대상만 쓸 수 있는 경로 */
+  requiresNaverClub?: boolean;
   /** LG U+ VIP콕 등 추가 정액 할인 */
   vipDiscountKrw?: number;
   /** 프로모션/요금유지 종료일 (YYYY-MM-DD) */
@@ -74,6 +76,7 @@ export interface UserConstraints {
   allowContract: boolean;
   allowAnnual: boolean;
   isStudent: boolean;
+  naverClub?: boolean;
   ownedMemberships: string[];
   referenceDate?: string;
   fxRate?: number;
@@ -338,6 +341,7 @@ export interface ShareState {
   allowContract: boolean;
   allowAnnual: boolean;
   isStudent: boolean;
+  naverClub?: boolean;
   ownedMemberships: string[];
   uplusVip: boolean;
   swapApplied?: boolean;

@@ -30,6 +30,7 @@ export function DiscountConditions({
     constraints.allowContract && '12개월 약정',
     constraints.allowAnnual && '연간 결제',
     constraints.isStudent && '대학생',
+    constraints.naverClub && '네이버 1년 무료',
     constraints.ownedMemberships.length > 0 &&
       `보유 멤버십 ${constraints.ownedMemberships.length}개`,
   ]
@@ -130,6 +131,17 @@ export function DiscountConditions({
               className="h-4 w-4 shrink-0 accent-[#3A2415]"
             />
             대학생 인증
+          </label>
+          <label className="tap-target col-span-2 inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[13px] font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
+            <input
+              type="checkbox"
+              checked={Boolean(constraints.naverClub)}
+              onChange={(e) =>
+                onUpdateConstraints({ naverClub: e.target.checked })
+              }
+              className="h-4 w-4 shrink-0 accent-[#3A2415]"
+            />
+            2004~2008년생 네이버 1년 무료
           </label>
           {constraints.carrier === 'LGU' && (
             <label className="tap-target col-span-2 inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[#CDB48F] bg-[#F1E2C3] px-3 py-1.5 text-[13px] font-bold text-[#3A2415]">

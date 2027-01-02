@@ -58,6 +58,7 @@ export function findHiddenBenefits(args: {
     if (offer.requiresContract && !args.constraints.allowContract) continue;
     if (offer.requiresAnnual && !args.constraints.allowAnnual) continue;
     if (offer.requiresStudent && !args.constraints.isStudent) continue;
+    if (offer.requiresNaverClub && !args.constraints.naverClub) continue;
     if (offer.carriers && !offer.carriers.includes(args.constraints.carrier)) {
       continue;
     }

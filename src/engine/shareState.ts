@@ -16,6 +16,9 @@ export function serializeShareQuery(state: ShareState): string {
   params.set('con', state.allowContract ? '1' : '0');
   params.set('ann', state.allowAnnual ? '1' : '0');
   params.set('stu', state.isStudent ? '1' : '0');
+  if (state.naverClub) {
+    params.set('nvc', '1');
+  }
   if (state.ownedMemberships.length > 0) {
     params.set('own', state.ownedMemberships.join(','));
   }
@@ -82,6 +85,7 @@ export function parseShareQuery(search: string): ShareState | null {
     allowContract: parseBool('con', false),
     allowAnnual: parseBool('ann', false),
     isStudent: parseBool('stu', false),
+    ...(parseBool('nvc', false) ? { naverClub: true } : {}),
     ownedMemberships,
     uplusVip: parseBool('vip', false),
     swapApplied: parseBool('swap', false),

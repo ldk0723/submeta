@@ -101,6 +101,7 @@ export function getEligibleExpiringOffer(
     if (offer.requiresContract && !constraints.allowContract) continue;
     if (offer.requiresAnnual && !constraints.allowAnnual) continue;
     if (offer.requiresStudent && !constraints.isStudent) continue;
+    if (offer.requiresNaverClub && !constraints.naverClub) continue;
 
     const daysLeft = Math.floor((parseIsoDateUtc(offer.expiresAt) - refMs) / 86400000);
     if (daysLeft < 0 || daysLeft > 14) continue;

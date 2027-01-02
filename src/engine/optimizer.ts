@@ -119,6 +119,9 @@ function isOfferEligible(
   if (offer.requiresStudent && !constraints.isStudent) {
     return { eligible: false, daysUntilExpiry };
   }
+  if (offer.requiresNaverClub && !constraints.naverClub) {
+    return { eligible: false, daysUntilExpiry };
+  }
   if (offer.carriers && !offer.carriers.includes(constraints.carrier)) {
     return { eligible: false, daysUntilExpiry };
   }

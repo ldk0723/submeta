@@ -336,6 +336,9 @@ export function HomePage({
             onFilterChange={onPickerFilterChange}
             brands={catalog.brands}
             presets={resolvePresets(snapshot, catalog)}
+            naverClub={Boolean(constraints.naverClub)}
+            onToggleNaverClub={(on) => onUpdateConstraints({ naverClub: on })}
+            peeledTotalKrw={diagnosis.optimalTotalKrw}
             onNavigate={onNavigate}
           />
         </div>

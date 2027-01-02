@@ -20,6 +20,10 @@ export interface SubscriptionPickerProps {
   weekStart: string;
   methodologyVersion: string;
   onApplyPreset: (preset: PresetDef) => void;
+  naverClub?: boolean;
+  onToggleNaverClub?: (on: boolean) => void;
+  /** 지금 조건으로 다 깎았을 때 금액 */
+  peeledTotalKrw?: number;
   filter?: 'all' | UiCategory;
   onFilterChange?: (next: 'all' | UiCategory) => void;
   brands?: BrandDef[];
@@ -79,6 +83,9 @@ export function SubscriptionPicker({
   weekStart,
   methodologyVersion,
   onApplyPreset,
+  naverClub = false,
+  onToggleNaverClub,
+  peeledTotalKrw,
   filter = 'all',
   onFilterChange,
   brands = BRANDS,
@@ -337,6 +344,28 @@ export function SubscriptionPicker({
           {activePreset.note && <p className="mt-1 text-sm">{activePreset.note}</p>}
         </div>
       )}
+
+      {onToggleNaverClub &&
+        (naverClub ||
+          selectedBrandIds.includes('naver-membership') ||
+          activePreset?.constraints.naverClub) && (
+          <div className="mt-4 max-w-[46em] text-[15px] leading-relaxed break-keep">
+            <label className="tap-target inline-flex cursor-pointer items-center gap-2.5 font-semibold">
+              <input
+                type="checkbox"
+                checked={naverClub}
+                onChange={(e) => onToggleNaverClub(e.target.checked)}
+                className="h-5 w-5 shrink-0 accent-[#FCF5E3]"
+              />
+              2004~2008년생이라 네이버 멤버십이 1년 무료예요
+            </label>
+            <p className="text-sm">
+              스무살클럽에서 계정당 한 번 받고, 1년 뒤에는 월 4,900원이 더 나가요.
+              {peeledTotalKrw !== undefined &&
+                ` 지금 조건으로 다 깎으면 월 ${peeledTotalKrw.toLocaleString('ko-KR')}원이에요.`}
+            </p>
+          </div>
+        )}
 
       <p className="mt-4 pb-6 text-sm">
         순위는 월요일마다 바뀌어요. 측정 주: {weekStart} (GenRank v{methodologyVersion}){' '}

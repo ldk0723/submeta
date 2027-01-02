@@ -429,6 +429,11 @@ export function BrandDetailPage({
                       대학생
                     </span>
                   )}
+                  {offer.requiresNaverClub && (
+                    <span className="shrink-0 whitespace-nowrap rounded bg-[#F1E2C3] px-2 py-0.5 text-[13px] font-bold text-[#6B4B2E]">
+                      2004~2008년생
+                    </span>
+                  )}
                 </div>
                 <p className="mt-1.5 text-base font-bold text-[#3A2415] break-keep">
                   {offer.name}

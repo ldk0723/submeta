@@ -27,7 +27,7 @@ describe('catalog ledger (2026-12-28)', () => {
       ids.add(o.id);
       expect(o.covers.length).toBeGreaterThan(0);
       expect(o.sourceUrl).toMatch(/^https:\/\//);
-      expect(o.checkedAt).toBe('2026-12-28');
+      expect(o.checkedAt).toBe(o.requiresNaverClub ? '2027-01-02' : '2026-12-28');
       if (o.expiresAt) expect(o.expiresAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
     expect(PRESETS.map((p) => p.id)).toEqual([

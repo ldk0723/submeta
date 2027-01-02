@@ -1311,6 +1311,110 @@
       ]
     },
     {
+      "id": "naver-club-free",
+      "name": "네이버 멤버십 스무살클럽 1년 무료",
+      "hubName": "네이버 멤버십",
+      "covers": [
+        "naver-membership"
+      ],
+      "priceKrw": 0,
+      "priceType": "fixed",
+      "regularRefKrw": 4900,
+      "hasAds": false,
+      "requiresContract": false,
+      "requiresAnnual": false,
+      "requiresStudent": false,
+      "requiresNaverClub": true,
+      "expiresAt": "2027-02-28",
+      "sourceUrl": "https://nid.naver.com/membership/join",
+      "checkedAt": "2027-01-02",
+      "note": "2004~2008년생, 계정당 한 번. 1년 뒤에는 월 4,900원이 더 나가요.",
+      "steps": [
+        "네이버 마이 멤버십의 슈퍼클럽에서 스무살클럽 1년 무료 이용권 받기"
+      ]
+    },
+    {
+      "id": "naver-club-netflix-ad",
+      "name": "네이버 스무살클럽 1년 무료 + 넷플릭스 광고형",
+      "hubName": "네이버 멤버십",
+      "covers": [
+        "naver-membership",
+        "netflix"
+      ],
+      "priceKrw": 0,
+      "priceType": "fixed",
+      "regularRefKrw": 11900,
+      "exclusiveGroup": "naver-digital-slot",
+      "hasAds": true,
+      "requiresContract": false,
+      "requiresAnnual": false,
+      "requiresStudent": false,
+      "requiresNaverClub": true,
+      "expiresAt": "2027-02-28",
+      "sourceUrl": "https://nid.naver.com/membership/join",
+      "checkedAt": "2027-01-02",
+      "note": "2004~2008년생, 계정당 한 번. 1년 뒤에는 월 4,900원이 더 나가요.",
+      "steps": [
+        "네이버 마이 멤버십의 슈퍼클럽에서 스무살클럽 1년 무료 이용권 받기",
+        "기존 넷플릭스 직결제 해지",
+        "네이버 멤버십 디지털 콘텐츠에서 넷플릭스 선택"
+      ]
+    },
+    {
+      "id": "naver-club-netflix-std",
+      "name": "네이버 스무살클럽 1년 무료 + 넷플릭스 스탠다드",
+      "hubName": "네이버 멤버십",
+      "covers": [
+        "naver-membership",
+        "netflix"
+      ],
+      "priceKrw": 6500,
+      "priceType": "fixed",
+      "regularRefKrw": 13500,
+      "exclusiveGroup": "naver-digital-slot",
+      "hasAds": false,
+      "requiresContract": false,
+      "requiresAnnual": false,
+      "requiresStudent": false,
+      "requiresNaverClub": true,
+      "expiresAt": "2027-02-28",
+      "sourceUrl": "https://nid.naver.com/membership/join",
+      "checkedAt": "2027-01-02",
+      "note": "2004~2008년생, 계정당 한 번. 1년 뒤에는 월 4,900원이 더 나가요.",
+      "steps": [
+        "네이버 마이 멤버십의 슈퍼클럽에서 스무살클럽 1년 무료 이용권 받기",
+        "디지털 콘텐츠에서 넷플릭스 선택",
+        "업그레이드(+6,500원)로 스탠다드 무광고 전환"
+      ]
+    },
+    {
+      "id": "naver-club-spotify",
+      "name": "네이버 스무살클럽 1년 무료 + Spotify 베이직",
+      "hubName": "네이버 멤버십",
+      "covers": [
+        "naver-membership",
+        "spotify"
+      ],
+      "priceKrw": 0,
+      "priceType": "fixed",
+      "regularRefKrw": 8690,
+      "exclusiveGroup": "naver-digital-slot",
+      "hasAds": false,
+      "requiresContract": false,
+      "requiresAnnual": false,
+      "requiresStudent": false,
+      "requiresNaverClub": true,
+      "expiresAt": "2027-02-28",
+      "sourceUrl": "https://nid.naver.com/membership/join",
+      "checkedAt": "2027-01-02",
+      "note": "2004~2008년생, 계정당 한 번. 1년 뒤에는 월 4,900원이 더 나가요.",
+      "steps": [
+        "네이버 마이 멤버십의 슈퍼클럽에서 스무살클럽 1년 무료 이용권 받기",
+        "기존 Spotify 정기결제 해지",
+        "네이버 멤버십 디지털 콘텐츠에서 Spotify 선택"
+      ]
+    },
+    {
       "id": "naver-spotify-addon",
       "name": "네이버 멤버십 스포티파이 추가구독(+5,900원)",
       "hubName": "네이버 멤버십",
@@ -1327,7 +1431,10 @@
         "naver-netflix-ad-monthly",
         "naver-netflix-ad-annual",
         "naver-netflix-std-monthly",
-        "naver-netflix-std-annual"
+        "naver-netflix-std-annual",
+        "naver-club-free",
+        "naver-club-netflix-ad",
+        "naver-club-netflix-std"
       ],
       "hasAds": false,
       "requiresContract": false,
@@ -1809,8 +1916,10 @@
         "allowAnnual": false,
         "isStudent": true,
         "ownedMemberships": [],
-        "uplusVip": false
-      }
+        "uplusVip": false,
+        "naverClub": true
+      },
+      "note": "20~24세가 받는 네이버 멤버십 1년 무료를 넣었어요. 대상이 아니면 아래에서 꺼 주세요."
     },
     {
       "id": "drama",

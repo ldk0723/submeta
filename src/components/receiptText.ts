@@ -18,6 +18,11 @@ export function describeLine(line: RedPenLineItem, result: OptimizeResult): Line
     offer.hasAds && '광고형',
     offer.requiresContract && '12개월 약정',
     offer.requiresAnnual && '연간 결제',
+    // 한 상품이 두 줄에 걸쳐도 추가 금액은 한 번만 적는다.
+    offer.requiresNaverClub &&
+      (line.brandId === 'naver-membership' ||
+        !result.selectedBrandIds.includes('naver-membership')) &&
+      '1년 뒤 월 4,900원 추가',
   ].filter((tag): tag is string => Boolean(tag));
 
   if (line.deltaKrw === 0) return { reason: '이미 공식 최저가', tags };

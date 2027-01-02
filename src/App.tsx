@@ -94,6 +94,7 @@ function buildInitialSelection(
           allowContract: fromQuery.allowContract,
           allowAnnual: fromQuery.allowAnnual,
           isStudent: fromQuery.isStudent,
+          naverClub: fromQuery.naverClub,
           ownedMemberships: fromQuery.ownedMemberships,
           uplusVip: fromQuery.uplusVip,
         },
@@ -250,6 +251,7 @@ export default function App({ initialState }: AppProps) {
               allowAnnual:
                 typeof sc.allowAnnual === 'boolean' ? sc.allowAnnual : false,
               isStudent: typeof sc.isStudent === 'boolean' ? sc.isStudent : false,
+              naverClub: sc.naverClub === true,
               ownedMemberships: Array.isArray(sc.ownedMemberships)
                 ? sc.ownedMemberships.filter((m): m is string => typeof m === 'string')
                 : [],
@@ -309,6 +311,7 @@ export default function App({ initialState }: AppProps) {
             allowContract: parsed.allowContract,
             allowAnnual: parsed.allowAnnual,
             isStudent: parsed.isStudent,
+            naverClub: parsed.naverClub,
             ownedMemberships: parsed.ownedMemberships,
             uplusVip: parsed.uplusVip,
           });
@@ -339,6 +342,7 @@ export default function App({ initialState }: AppProps) {
       allowContract: constraints.allowContract,
       allowAnnual: constraints.allowAnnual,
       isStudent: constraints.isStudent,
+      naverClub: constraints.naverClub,
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
       swapApplied: Boolean(swapAppliedBanner),
@@ -401,6 +405,7 @@ export default function App({ initialState }: AppProps) {
               allowContract: parsed.allowContract,
               allowAnnual: parsed.allowAnnual,
               isStudent: parsed.isStudent,
+              naverClub: parsed.naverClub,
               ownedMemberships: parsed.ownedMemberships,
               uplusVip: parsed.uplusVip,
             });
@@ -617,6 +622,7 @@ export default function App({ initialState }: AppProps) {
       allowContract: preset.constraints.allowContract ?? false,
       allowAnnual: preset.constraints.allowAnnual ?? false,
       isStudent: preset.constraints.isStudent ?? false,
+      naverClub: preset.constraints.naverClub ?? false,
       ownedMemberships: preset.constraints.ownedMemberships ?? [],
       uplusVip: preset.constraints.uplusVip ?? false,
     });
@@ -734,6 +740,7 @@ export default function App({ initialState }: AppProps) {
       allowContract: constraints.allowContract,
       allowAnnual: constraints.allowAnnual,
       isStudent: constraints.isStudent,
+      naverClub: constraints.naverClub,
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
       swapApplied: false,
@@ -756,6 +763,7 @@ export default function App({ initialState }: AppProps) {
       allowContract: constraints.allowContract,
       allowAnnual: constraints.allowAnnual,
       isStudent: constraints.isStudent,
+      naverClub: constraints.naverClub,
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
       swapApplied: false,

@@ -33,6 +33,7 @@ export function computeFlexibilityScores(
     allowContract: partialConstraints?.allowContract ?? false,
     allowAnnual: partialConstraints?.allowAnnual ?? false,
     isStudent: partialConstraints?.isStudent ?? false,
+    naverClub: partialConstraints?.naverClub ?? false,
     ownedMemberships: partialConstraints?.ownedMemberships ?? [],
     referenceDate:
       partialConstraints?.referenceDate ??
