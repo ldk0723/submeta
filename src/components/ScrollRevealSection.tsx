@@ -22,7 +22,7 @@ export function ScrollRevealSection({
       ref={ref}
       id={id}
       aria-label={ariaLabel}
-      className={`scroll-reveal-section scroll-mt-20 ${
+      className={`scroll-reveal-section scroll-mt-32 lg:scroll-mt-20 ${
         revealed ? 'is-revealed' : ''
       } ${className}`}
     >

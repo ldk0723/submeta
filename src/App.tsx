@@ -1,32 +1,33 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BudgetRoom } from './components/BudgetRoom';
-import { GenRankProofDrawer } from './components/GenRankProofDrawer';
-import { HeroAuditHeader } from './components/HeroAuditHeader';
-import { HiddenBenefitsRoom } from './components/HiddenBenefitsRoom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PotatoSprite } from './components/MiniPotato';
+import { SiteFooter } from './components/SiteFooter';
+import { SiteHeader } from './components/SiteHeader';
 import {
-  HorizontalGallery,
-  ROOM_ORDER,
-  type RoomKey,
-} from './components/HorizontalGallery';
-import { ReceiptSidebar } from './components/ReceiptSidebar';
-import { RouteAndSwapPanel } from './components/RouteAndSwapPanel';
-import { SplitRoom } from './components/SplitRoom';
-import { SubscriptionPicker } from './components/SubscriptionPicker';
-import {
-  BRAND_BY_ID,
-  DEFAULT_CATALOG,
-  DEFAULT_FX_RATE,
-  GENRANK_DISCLAIMER,
-  PRESETS,
-} from './engine/catalog';
-import { validateCatalogLedger } from './engine/catalogSchema';
+  computeAiModelProfiles,
+  computeWeeklyReceiptImpact,
+  extractCrossDataDiscoveries,
+  extractWeeklyMovers,
+  getDefaultConsensusBrandIds,
+  type AiModelProfile,
+} from './engine/aiTax';
 import { computeFlexibilityScores } from './engine/flexibility';
-import { findHiddenBenefits } from './engine/hiddenBenefits';
+import { applyAiPlans, sanitizeAiPlans } from './engine/aiPlans';
 import { optimizeBundle } from './engine/optimizer';
+import { getDefaultBrandIds } from './engine/presets';
+import {
+  buildRedPenDiagnosis,
+  type SwapBaselineSnapshot,
+} from './engine/redPenDiagnosis';
+import { buildRotationPlan } from './engine/rotation';
 import { parseShareQuery, serializeShareQuery } from './engine/shareState';
+import {
+  parseBillingStatement,
+  type ParsedStatementResult,
+} from './engine/statementParser';
 import { findSwapSuggestions } from './engine/swap';
-import { usePrefersReducedMotion } from './hooks/useMotion';
 import type {
+  AiPlanLevel,
+  AiPlans,
   CatalogLedger,
   PresetDef,
   SnapshotData,
@@ -34,222 +35,313 @@ import type {
   UiCategory,
   UserConstraints,
 } from './engine/types';
+import { useEditionData } from './hooks/useEditionData';
+import { usePrefersReducedMotion } from './hooks/useMotion';
+import { BrandDetailPage } from './pages/BrandDetailPage';
+import { BrandsPage } from './pages/BrandsPage';
+import { CategoriesPage } from './pages/CategoriesPage';
+import { CategoryDetailPage } from './pages/CategoryDetailPage';
+import { HomePage } from './pages/HomePage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { QuestionDetailPage } from './pages/QuestionDetailPage';
+import { QuestionsPage } from './pages/QuestionsPage';
+import { ToolPage } from './pages/ToolPage';
+import { parseRoute, resolveRedirect, type RouteMatch } from './router';
+import type { InitialSsrState } from './types/ssr';
 
-interface EditionResponse extends SnapshotData {
-  fxRate?: number;
-  source?: 'snapshot' | 'live' | 'fallback';
+export interface AppProps {
+  initialState: InitialSsrState;
 }
 
 const STORAGE_SAVED_KEY = 'submeta:saved-combo';
 const STORAGE_STEPS_KEY = 'submeta:checked-steps';
-const STORAGE_RANKS_KEY = 'submeta:last-ranks';
 const STORAGE_CARDS_KEY = 'submeta:owned-cards';
 
-const VALID_ROOMS = new Set<RoomKey>(ROOM_ORDER.map((r) => r.key));
+const DEFAULT_BASE_CONSTRAINTS: UserConstraints = {
+  carrier: 'MVNO',
+  allowAds: true,
+  allowContract: false,
+  allowAnnual: false,
+  isStudent: false,
+  ownedMemberships: [],
+  uplusVip: false,
+};
 
-function readRoomFromUrl(): RoomKey | null {
-  const params = new URLSearchParams(window.location.search);
-  const v = params.get('view') as RoomKey | null;
-  return v && VALID_ROOMS.has(v) ? v : null;
+function sanitizeBrandIds(ids: unknown, catalog: CatalogLedger): string[] {
+  if (!Array.isArray(ids)) return [];
+  const validSet = new Set(catalog.brands.map((b) => b.id));
+  return Array.from(
+    new Set(
+      ids.filter((id): id is string => typeof id === 'string' && validSet.has(id)),
+    ),
+  );
 }
 
-function loadInitialState(): {
+function buildInitialSelection(
+  search: string,
+  snapshot: SnapshotData,
+  catalog: CatalogLedger,
+): {
   brandIds: string[];
   constraints: UserConstraints;
-  presetId: string | null;
+  iosBrandIds: string[];
 } {
-  const fromUrl = parseShareQuery(window.location.search);
-  if (fromUrl) {
-    return {
-      brandIds: fromUrl.brandIds,
-      constraints: {
-        carrier: fromUrl.carrier,
-        allowAds: fromUrl.allowAds,
-        allowContract: fromUrl.allowContract,
-        allowAnnual: fromUrl.allowAnnual,
-        isStudent: fromUrl.isStudent,
-        ownedMemberships: fromUrl.ownedMemberships,
-        uplusVip: fromUrl.uplusVip,
-      },
-      presetId: null,
-    };
-  }
-
-  try {
-    const savedRaw = localStorage.getItem(STORAGE_SAVED_KEY);
-    if (savedRaw) {
-      const saved = JSON.parse(savedRaw) as {
-        brandIds?: unknown;
-        constraints?: Partial<UserConstraints>;
+  const fromQuery = parseShareQuery(search);
+  if (fromQuery) {
+    const validBrandIds = sanitizeBrandIds(fromQuery.brandIds, catalog);
+    if (validBrandIds.length > 0) {
+      return {
+        brandIds: validBrandIds,
+        constraints: {
+          carrier: fromQuery.carrier,
+          allowAds: fromQuery.allowAds,
+          allowContract: fromQuery.allowContract,
+          allowAnnual: fromQuery.allowAnnual,
+          isStudent: fromQuery.isStudent,
+          naverClub: fromQuery.naverClub,
+          ownedMemberships: fromQuery.ownedMemberships,
+          uplusVip: fromQuery.uplusVip,
+          aiPlans: fromQuery.aiPlans,
+        },
+        iosBrandIds: sanitizeBrandIds(fromQuery.iosBrandIds ?? [], catalog),
       };
-      const validIds = Array.isArray(saved.brandIds)
-        ? saved.brandIds.filter(
-            (id): id is string => typeof id === 'string' && Boolean(BRAND_BY_ID[id]),
-          )
-        : [];
-      if (validIds.length > 0) {
-        const sc = saved.constraints ?? {};
-        return {
-          brandIds: Array.from(new Set(validIds)),
-          constraints: {
-            carrier:
-              sc.carrier === 'SKT' ||
-              sc.carrier === 'KT' ||
-              sc.carrier === 'LGU' ||
-              sc.carrier === 'MVNO'
-                ? sc.carrier
-                : 'MVNO',
-            allowAds: typeof sc.allowAds === 'boolean' ? sc.allowAds : true,
-            allowContract:
-              typeof sc.allowContract === 'boolean' ? sc.allowContract : false,
-            allowAnnual:
-              typeof sc.allowAnnual === 'boolean' ? sc.allowAnnual : false,
-            isStudent: typeof sc.isStudent === 'boolean' ? sc.isStudent : false,
-            ownedMemberships: Array.isArray(sc.ownedMemberships)
-              ? sc.ownedMemberships.filter((m): m is string => typeof m === 'string')
-              : [],
-            uplusVip: typeof sc.uplusVip === 'boolean' ? sc.uplusVip : false,
-          },
-          presetId: null,
-        };
-      }
     }
-  } catch {
-    // ignore storage read errors
   }
 
-  const def = PRESETS[0];
   return {
-    brandIds: [...def.brandIds],
-    constraints: {
-      carrier: def.constraints.carrier ?? 'MVNO',
-      allowAds: def.constraints.allowAds ?? true,
-      allowContract: def.constraints.allowContract ?? false,
-      allowAnnual: def.constraints.allowAnnual ?? false,
-      isStudent: def.constraints.isStudent ?? false,
-      ownedMemberships: def.constraints.ownedMemberships ?? [],
-      uplusVip: def.constraints.uplusVip ?? false,
-    },
-    presetId: def.id,
+    brandIds: getDefaultBrandIds(snapshot, catalog),
+    constraints: { ...DEFAULT_BASE_CONSTRAINTS },
+    iosBrandIds: [],
   };
 }
 
-export default function App() {
-  const initial = useMemo(() => loadInitialState(), []);
+function splitHref(href: string): {
+  pathname: string;
+  search: string;
+  hash: string;
+} {
+  const hashIdx = href.indexOf('#');
+  const hash = hashIdx >= 0 ? href.slice(hashIdx) : '';
+  const withoutHash = hashIdx >= 0 ? href.slice(0, hashIdx) : href;
+  const queryIdx = withoutHash.indexOf('?');
+  const pathname = (queryIdx >= 0 ? withoutHash.slice(0, queryIdx) : withoutHash) || '/';
+  const search = queryIdx >= 0 ? withoutHash.slice(queryIdx) : '';
+  return { pathname, search, hash };
+}
+
+export default function App({ initialState }: AppProps) {
   const reducedMotion = usePrefersReducedMotion();
-  const [veilReady, setVeilReady] = useState(false);
-  const [activeRoom, setActiveRoom] = useState<RoomKey | null>(() => readRoomFromUrl());
-  const [proofOpen, setProofOpen] = useState(false);
-  const [pickerFilter, setPickerFilter] = useState<'all' | UiCategory>('all');
-  const [selectedBrandIds, setSelectedBrandIds] = useState<string[]>(initial.brandIds);
-  const [constraints, setConstraints] = useState<UserConstraints>(initial.constraints);
-  const [activePresetId, setActivePresetId] = useState<string | null>(initial.presetId);
-  const [snapshot, setSnapshot] = useState<SnapshotData | null>(null);
-  const [catalog, setCatalog] = useState<CatalogLedger>(DEFAULT_CATALOG);
-  const [fxRate, setFxRate] = useState<number>(DEFAULT_FX_RATE);
-  const [swapAppliedBanner, setSwapAppliedBanner] = useState<string | null>(null);
-  const [preSwapBrands, setPreSwapBrands] = useState<string[] | null>(null);
+
+  const initialSelection = useMemo(
+    () =>
+      buildInitialSelection(
+        initialState.search,
+        initialState.snapshot,
+        initialState.catalog,
+      ),
+    [initialState.search, initialState.snapshot, initialState.catalog],
+  );
+
   const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const [rankChangeNotice, setRankChangeNotice] = useState<string | null>(null);
-  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_STEPS_KEY);
-      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
-    } catch {
-      return {};
-    }
-  });
-  const [ownedCardIds, setOwnedCardIds] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_CARDS_KEY);
-      return raw ? (JSON.parse(raw) as string[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  const toastTimerRef = useRef<number | null>(null);
 
-  // Non-blocking mount veil fade-out
-  useEffect(() => {
-    if (reducedMotion) {
-      setVeilReady(true);
-      return;
+  const showToast = useCallback((msg: string) => {
+    setActionMessage(msg);
+    if (toastTimerRef.current !== null && typeof window !== 'undefined') {
+      window.clearTimeout(toastTimerRef.current);
     }
-    const raf = window.requestAnimationFrame(() => setVeilReady(true));
-    return () => window.cancelAnimationFrame(raf);
-  }, [reducedMotion]);
+    if (typeof window !== 'undefined') {
+      toastTimerRef.current = window.setTimeout(() => {
+        setActionMessage((cur) => (cur === msg ? null : cur));
+      }, 2800);
+    }
+  }, []);
 
-  // Browser back/forward sync for ?view=
+  const {
+    snapshot,
+    catalog,
+    fxRate,
+    editionSource,
+    fetchStatus,
+    fetchError,
+    rankChangeNotice,
+    setRankChangeNotice,
+    fetchData,
+  } = useEditionData(initialState, showToast);
+
+  const [pathname, setPathname] = useState<string>(initialState.pathname);
+  const [search, setSearch] = useState<string>(initialState.search);
+  const [route, setRoute] = useState<RouteMatch>(initialState.route);
+  const [referenceDate] = useState<string>(initialState.referenceDate);
+
+  const [selectedBrandIds, setSelectedBrandIds] = useState<string[]>(
+    initialSelection.brandIds,
+  );
+  const [constraints, setConstraints] = useState<UserConstraints>(
+    initialSelection.constraints,
+  );
+  const [detectedIosBrandIds, setDetectedIosBrandIds] = useState<string[]>(
+    initialSelection.iosBrandIds,
+  );
+  const [pastedAmountsByBrand, setPastedAmountsByBrand] = useState<
+    Record<string, number>
+  >({});
+  const [lastParseResult, setLastParseResult] =
+    useState<ParsedStatementResult | null>(null);
+  const [billingDay, setBillingDay] = useState<number>(25);
+
+  const [activeModelId, setActiveModelId] = useState<string | null>(null);
+  const [pickerFilter, setPickerFilter] = useState<'all' | UiCategory>('all');
+  const [swapAppliedBanner, setSwapAppliedBanner] = useState<string | null>(null);
+  const [preSwapBaseline, setPreSwapBaseline] =
+    useState<SwapBaselineSnapshot | null>(null);
+
+  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
+  const [ownedCardIds, setOwnedCardIds] = useState<string[]>([]);
+  const hasUserInteractedRef = useRef(false);
+
+  // Client-only localStorage restoration after hydration
   useEffect(() => {
-    const onPopState = () => setActiveRoom(readRoomFromUrl());
+    try {
+      const stepsRaw = window.localStorage.getItem(STORAGE_STEPS_KEY);
+      if (stepsRaw) {
+        const parsed = JSON.parse(stepsRaw) as unknown;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          setCheckedSteps(parsed as Record<string, boolean>);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    try {
+      const cardsRaw = window.localStorage.getItem(STORAGE_CARDS_KEY);
+      if (cardsRaw) {
+        const parsed = JSON.parse(cardsRaw) as unknown;
+        if (Array.isArray(parsed)) {
+          setOwnedCardIds(parsed.filter((id): id is string => typeof id === 'string'));
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    if (initialState.route.kind === 'home' && !parseShareQuery(initialState.search)) {
+      try {
+        const savedRaw = window.localStorage.getItem(STORAGE_SAVED_KEY);
+        if (savedRaw) {
+          const saved = JSON.parse(savedRaw) as {
+            brandIds?: unknown;
+            constraints?: Partial<UserConstraints>;
+            iosBrandIds?: unknown;
+          };
+          const validIds = sanitizeBrandIds(saved.brandIds, initialState.catalog);
+          if (validIds.length > 0) {
+            const sc = saved.constraints ?? {};
+            setSelectedBrandIds(validIds);
+            setDetectedIosBrandIds(
+              sanitizeBrandIds(saved.iosBrandIds ?? [], initialState.catalog),
+            );
+            setConstraints({
+              carrier:
+                sc.carrier === 'SKT' ||
+                sc.carrier === 'KT' ||
+                sc.carrier === 'LGU' ||
+                sc.carrier === 'MVNO'
+                  ? sc.carrier
+                  : 'MVNO',
+              allowAds: typeof sc.allowAds === 'boolean' ? sc.allowAds : true,
+              allowContract:
+                typeof sc.allowContract === 'boolean' ? sc.allowContract : false,
+              allowAnnual:
+                typeof sc.allowAnnual === 'boolean' ? sc.allowAnnual : false,
+              isStudent: typeof sc.isStudent === 'boolean' ? sc.isStudent : false,
+              naverClub: sc.naverClub === true,
+              ownedMemberships: Array.isArray(sc.ownedMemberships)
+                ? sc.ownedMemberships.filter((m): m is string => typeof m === 'string')
+                : [],
+              uplusVip: typeof sc.uplusVip === 'boolean' ? sc.uplusVip : false,
+              aiPlans: sanitizeAiPlans(sc.aiPlans, initialState.catalog.brands),
+            });
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // History popstate sync
+  useEffect(() => {
+    const onPopState = () => {
+      const nextRawPath = window.location.pathname || '/';
+      const nextRawSearch = window.location.search || '';
+      const redirect = resolveRedirect(nextRawPath, nextRawSearch, catalog);
+
+      const currentHash = window.location.hash || '';
+      const resolved = redirect
+        ? { ...splitHref(redirect.location), hash: currentHash }
+        : {
+            pathname: nextRawPath,
+            search: nextRawSearch,
+            hash: currentHash,
+          };
+
+      if (redirect) {
+        window.history.replaceState(null, '', `${redirect.location}${currentHash}`);
+      }
+
+      setPathname(resolved.pathname);
+      setSearch(resolved.search);
+      const nextRoute = parseRoute(resolved.pathname, snapshot, catalog);
+      setRoute(nextRoute);
+
+      if (nextRoute.kind === 'home') {
+        const parsed = parseShareQuery(resolved.search);
+        const validIds = parsed ? sanitizeBrandIds(parsed.brandIds, catalog) : [];
+        if (parsed && validIds.length > 0) {
+          setSelectedBrandIds(validIds);
+          setDetectedIosBrandIds(
+            sanitizeBrandIds(parsed.iosBrandIds ?? [], catalog),
+          );
+          setConstraints({
+            carrier: parsed.carrier,
+            allowAds: parsed.allowAds,
+            allowContract: parsed.allowContract,
+            allowAnnual: parsed.allowAnnual,
+            isStudent: parsed.isStudent,
+            naverClub: parsed.naverClub,
+            ownedMemberships: parsed.ownedMemberships,
+            uplusVip: parsed.uplusVip,
+            aiPlans: parsed.aiPlans,
+          });
+        } else {
+          hasUserInteractedRef.current = false;
+          setSelectedBrandIds(getDefaultBrandIds(snapshot, catalog));
+          setDetectedIosBrandIds([]);
+          setPastedAmountsByBrand({});
+          setLastParseResult(null);
+          setConstraints({ ...DEFAULT_BASE_CONSTRAINTS });
+          setSwapAppliedBanner(null);
+          setPreSwapBaseline(null);
+        }
+      }
+    };
+
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [snapshot, catalog]);
 
-  // Fetch /api/edition once on mount
+  // Synchronize share query params on Home route after user interaction
   useEffect(() => {
-    let active = true;
-    fetch('/api/edition')
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('load'))))
-      .then((data: EditionResponse) => {
-        if (!active) return;
-        setSnapshot(data);
-        if (typeof data.fxRate === 'number' && data.fxRate > 0) {
-          setFxRate(data.fxRate);
-        }
-        try {
-          const prevRaw = localStorage.getItem(STORAGE_RANKS_KEY);
-          const currentMap: Record<string, number> = {};
-          for (const cat of Object.values(data.categories)) {
-            for (const r of cat.rankings.slice(0, 5)) {
-              currentMap[`${cat.key}:${r.slug}`] = r.rank;
-            }
-          }
-          if (prevRaw) {
-            const prevMap = JSON.parse(prevRaw) as Record<string, number>;
-            const changedCount = Object.entries(currentMap).filter(
-              ([k, v]) => prevMap[k] !== undefined && prevMap[k] !== v,
-            ).length;
-            if (changedCount > 0) {
-              setRankChangeNotice(
-                `지난 방문 이후 주요 AI 추천 순위 ${changedCount}건이 변동되었습니다.`,
-              );
-            }
-          }
-          localStorage.setItem(STORAGE_RANKS_KEY, JSON.stringify(currentMap));
-        } catch {
-          // ignore storage errors
-        }
-      })
-      .catch(() => {
-        // fallback snapshot stays active
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Fetch /api/catalog once on mount (fast SWR zero-redeploy sync)
-  useEffect(() => {
-    let active = true;
-    fetch('/api/catalog')
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('load'))))
-      .then((data: { ledger?: unknown }) => {
-        if (!active || !data?.ledger) return;
-        const checked = validateCatalogLedger(data.ledger);
-        if (checked.ok) {
-          setCatalog(checked.ledger);
-        }
-      })
-      .catch(() => {
-        // bundled DEFAULT_CATALOG stays active
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Keep share query parameters synchronized while preserving ?view=
-  useEffect(() => {
+    if (route.kind !== 'home' || !hasUserInteractedRef.current) return;
     const query = serializeShareQuery({
       brandIds: selectedBrandIds,
       carrier: constraints.carrier,
@@ -257,68 +349,192 @@ export default function App() {
       allowContract: constraints.allowContract,
       allowAnnual: constraints.allowAnnual,
       isStudent: constraints.isStudent,
+      naverClub: constraints.naverClub,
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
+      aiPlans: constraints.aiPlans,
       swapApplied: Boolean(swapAppliedBanner),
+      iosBrandIds: detectedIosBrandIds,
     });
-    const params = new URLSearchParams(query.startsWith('?') ? query.slice(1) : query);
-    if (activeRoom) {
-      params.set('view', activeRoom);
+    if (window.location.search !== query) {
+      const nextUrl = `/${query}${window.location.hash || ''}`;
+      window.history.replaceState(null, '', nextUrl);
     }
-    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
-  }, [selectedBrandIds, constraints, swapAppliedBanner, activeRoom]);
+    setSearch((prev) => (prev === query ? prev : query));
+  }, [
+    route.kind,
+    selectedBrandIds,
+    constraints,
+    swapAppliedBanner,
+    detectedIosBrandIds,
+  ]);
 
-  const navigateRoom = (room: RoomKey | null) => {
-    const params = new URLSearchParams(window.location.search);
-    if (room) params.set('view', room);
-    else params.delete('view');
-    const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
-    window.history.pushState(null, '', nextUrl);
-    setActiveRoom(room);
-    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-  };
+  const navigate = useCallback(
+    (href: string) => {
+      if (typeof window === 'undefined') return;
+      const parts = splitHref(href);
+      const redirect = resolveRedirect(parts.pathname, parts.search, catalog);
+      const target = redirect
+        ? { ...splitHref(redirect.location), hash: parts.hash }
+        : parts;
+      const targetUrl = `${target.pathname}${target.search}${target.hash}`;
+
+      if (
+        target.pathname === pathname &&
+        target.search === search &&
+        target.hash
+      ) {
+        const el = document.querySelector(target.hash);
+        el?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+        return;
+      }
+
+      window.history.pushState(null, '', targetUrl);
+      setPathname(target.pathname);
+      setSearch(target.search);
+      const nextRoute = parseRoute(target.pathname, snapshot, catalog);
+      if (nextRoute.kind === 'home' && !target.search) {
+        hasUserInteractedRef.current = false;
+      }
+      setRoute(nextRoute);
+
+      if (nextRoute.kind === 'home' && target.search) {
+        const parsed = parseShareQuery(target.search);
+        if (parsed) {
+          const validIds = sanitizeBrandIds(parsed.brandIds, catalog);
+          if (validIds.length > 0) {
+            setSelectedBrandIds(validIds);
+            setDetectedIosBrandIds(
+              sanitizeBrandIds(parsed.iosBrandIds ?? [], catalog),
+            );
+            setConstraints({
+              carrier: parsed.carrier,
+              allowAds: parsed.allowAds,
+              allowContract: parsed.allowContract,
+              allowAnnual: parsed.allowAnnual,
+              isStudent: parsed.isStudent,
+              naverClub: parsed.naverClub,
+              ownedMemberships: parsed.ownedMemberships,
+              uplusVip: parsed.uplusVip,
+              aiPlans: parsed.aiPlans,
+            });
+          }
+        }
+      }
+
+      if (target.hash) {
+        window.requestAnimationFrame(() => {
+          const el = document.querySelector(target.hash);
+          if (el) {
+            el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+          } else {
+            window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+          }
+        });
+      } else {
+        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+      }
+    },
+    [catalog, snapshot, pathname, search, reducedMotion],
+  );
 
   const effectiveConstraints = useMemo<UserConstraints>(
     () => ({
       ...constraints,
+      aiPlans: undefined,
       fxRate,
-      referenceDate: new Date(Date.now() + 9 * 60 * 60 * 1000)
-        .toISOString()
-        .slice(0, 10),
+      referenceDate,
     }),
-    [constraints, fxRate],
+    [constraints, fxRate, referenceDate],
   );
 
-  const result = useMemo(
-    () => optimizeBundle(selectedBrandIds, effectiveConstraints, catalog),
-    [selectedBrandIds, effectiveConstraints, catalog],
+  // 명세서 금액과 내가 고른 AI 요금제는 내 조합 계산에만 쓴다. AI 모델 비교나 구독별 시세에는 섞지 않는다.
+  const myConstraints = useMemo<UserConstraints>(
+    () => ({
+      ...effectiveConstraints,
+      aiPlans: constraints.aiPlans,
+      currentPaymentsKrw: pastedAmountsByBrand,
+    }),
+    [effectiveConstraints, constraints.aiPlans, pastedAmountsByBrand],
+  );
+  const myCatalog = useMemo(
+    () => applyAiPlans(catalog, constraints.aiPlans),
+    [catalog, constraints.aiPlans],
   );
 
-  const swaps = useMemo(
-    () =>
-      snapshot
-        ? findSwapSuggestions(selectedBrandIds, effectiveConstraints, snapshot, catalog)
-        : [],
-    [selectedBrandIds, effectiveConstraints, snapshot, catalog],
-  );
-
-  const flexibilityScores = useMemo(
-    () =>
-      snapshot
-        ? computeFlexibilityScores(snapshot, effectiveConstraints, catalog)
-        : [],
+  const aiModelProfiles = useMemo(
+    () => computeAiModelProfiles(snapshot, effectiveConstraints, catalog),
     [snapshot, effectiveConstraints, catalog],
   );
 
-  const hiddenBenefits = useMemo(
+  const crossDiscoveries = useMemo(
+    () => extractCrossDataDiscoveries(snapshot, effectiveConstraints, catalog),
+    [snapshot, effectiveConstraints, catalog],
+  );
+
+  const weeklyMovers = useMemo(
+    () => extractWeeklyMovers(snapshot, catalog),
+    [snapshot, catalog],
+  );
+
+  const result = useMemo(
+    () => optimizeBundle(selectedBrandIds, myConstraints, catalog, snapshot),
+    [selectedBrandIds, myConstraints, catalog, snapshot],
+  );
+
+  const swaps = useMemo(
+    () => findSwapSuggestions(selectedBrandIds, myConstraints, snapshot, catalog),
+    [selectedBrandIds, myConstraints, snapshot, catalog],
+  );
+
+  const diagnosis = useMemo(
     () =>
-      findHiddenBenefits({
-        selectedBrandIds,
-        constraints: effectiveConstraints,
-        ownedCardIds,
-        catalog,
+      buildRedPenDiagnosis({
+        result,
+        swaps,
+        detectedIosBrandIds,
+        pastedAmountsByBrand,
+        snapshot,
+        catalog: myCatalog,
+        fxRate,
       }),
-    [selectedBrandIds, effectiveConstraints, ownedCardIds, catalog],
+    [
+      result,
+      swaps,
+      detectedIosBrandIds,
+      pastedAmountsByBrand,
+      snapshot,
+      myCatalog,
+      fxRate,
+    ],
+  );
+
+  const rotationPlan = useMemo(
+    () =>
+      buildRotationPlan({
+        selectedBrandIds,
+        constraints: myConstraints,
+        snapshot,
+        catalog,
+        billingDay,
+      }),
+    [selectedBrandIds, myConstraints, snapshot, catalog, billingDay],
+  );
+
+  const weeklyImpact = useMemo(
+    () =>
+      computeWeeklyReceiptImpact(
+        selectedBrandIds,
+        myConstraints,
+        snapshot,
+        catalog,
+      ),
+    [selectedBrandIds, myConstraints, snapshot, catalog],
+  );
+
+  const flexibilityScores = useMemo(
+    () => computeFlexibilityScores(snapshot, effectiveConstraints, catalog),
+    [snapshot, effectiveConstraints, catalog],
   );
 
   const flexMap = useMemo(
@@ -326,27 +542,81 @@ export default function App() {
     [flexibilityScores],
   );
 
-  const showToast = (msg: string) => {
-    setActionMessage(msg);
-    setTimeout(() => {
-      setActionMessage((cur) => (cur === msg ? null : cur));
-    }, 2800);
+  const handleApplyStatementText = (text: string): ParsedStatementResult => {
+    const parsed = parseBillingStatement(text, catalog, fxRate);
+    setLastParseResult(parsed);
+    if (parsed.brandIds.length > 0) {
+      hasUserInteractedRef.current = true;
+      setSelectedBrandIds(parsed.brandIds);
+      setDetectedIosBrandIds(parsed.detectedIosBrandIds);
+      setPastedAmountsByBrand(parsed.pastedAmountsByBrand);
+      setConstraints((prev) => ({ ...prev, aiPlans: parsed.aiPlans }));
+      setSwapAppliedBanner(null);
+      setPreSwapBaseline(null);
+      showToast(`구독 ${parsed.brandIds.length}개를 찾아 계산했어요.`);
+    } else {
+      showToast('넣은 내용에서 구독을 찾지 못했어요. 구독 이름을 함께 넣어 주세요.');
+    }
+    return parsed;
   };
 
-  const handleToggleBrand = (brandId: string) => {
-    setActivePresetId(null);
-    setSwapAppliedBanner(null);
-    setPreSwapBrands(null);
-    setSelectedBrandIds((prev) =>
+  const handleToggleIosBrand = (brandId: string) => {
+    hasUserInteractedRef.current = true;
+    setDetectedIosBrandIds((prev) =>
       prev.includes(brandId)
         ? prev.filter((id) => id !== brandId)
         : [...prev, brandId],
     );
   };
 
+  const handleApplyPair = (brandIds: string[]) => {
+    hasUserInteractedRef.current = true;
+    setSelectedBrandIds(brandIds);
+    setDetectedIosBrandIds([]);
+    setPastedAmountsByBrand({});
+    setConstraints((prev) => ({ ...prev, aiPlans: undefined }));
+    setSwapAppliedBanner(null);
+    setPreSwapBaseline(null);
+    showToast('이 두 구독으로 다시 계산했어요.');
+    if (typeof document !== 'undefined') {
+      document
+        .getElementById('receipt-panel')
+        ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
+  };
+
+  const handleToggleBrand = (brandId: string) => {
+    hasUserInteractedRef.current = true;
+    setSwapAppliedBanner(null);
+    setPreSwapBaseline(null);
+    setSelectedBrandIds((prev) => {
+      const next = prev.includes(brandId)
+        ? prev.filter((id) => id !== brandId)
+        : [...prev, brandId];
+      if (!next.includes(brandId)) {
+        setDetectedIosBrandIds((iosPrev) => iosPrev.filter((id) => id !== brandId));
+        setPastedAmountsByBrand(({ [brandId]: _removed, ...rest }) => rest);
+      }
+      return next;
+    });
+  };
+
   const handleUpdateConstraints = (patch: Partial<UserConstraints>) => {
-    setActivePresetId(null);
+    hasUserInteractedRef.current = true;
     setConstraints((prev) => ({ ...prev, ...patch }));
+  };
+
+  const handleChangeAiPlan = (brandId: string, level: AiPlanLevel | null) => {
+    hasUserInteractedRef.current = true;
+    setActiveModelId(null);
+    setConstraints((prev) => {
+      const { [brandId]: _removed, ...rest } = prev.aiPlans ?? {};
+      return { ...prev, aiPlans: level ? { ...rest, [brandId]: level } : rest };
+    });
+    // 붙여넣은 금액은 바꾸기 전 요금제의 것이다.
+    setPastedAmountsByBrand(({ [brandId]: _removed, ...rest }) => rest);
+    setSwapAppliedBanner(null);
+    setPreSwapBaseline(null);
   };
 
   const handleToggleOwnedCard = (cardId: string) => {
@@ -355,7 +625,7 @@ export default function App() {
         ? prev.filter((id) => id !== cardId)
         : [...prev, cardId];
       try {
-        localStorage.setItem(STORAGE_CARDS_KEY, JSON.stringify(next));
+        window.localStorage.setItem(STORAGE_CARDS_KEY, JSON.stringify(next));
       } catch {
         // ignore storage errors
       }
@@ -363,64 +633,103 @@ export default function App() {
     });
   };
 
+  const handleFillAiRank1 = () => {
+    hasUserInteractedRef.current = true;
+    setSelectedBrandIds(getDefaultConsensusBrandIds(snapshot, catalog));
+    setConstraints((prev) => ({ ...prev, aiPlans: undefined }));
+    setDetectedIosBrandIds([]);
+    setPastedAmountsByBrand({});
+    setSwapAppliedBanner(null);
+    setPreSwapBaseline(null);
+    showToast('AI가 가장 많이 추천한 구독으로 채웠어요.');
+  };
+
   const handleApplyPreset = (preset: PresetDef) => {
-    setActivePresetId(preset.id);
+    hasUserInteractedRef.current = true;
     setSelectedBrandIds([...preset.brandIds]);
+    setDetectedIosBrandIds([]);
+    setPastedAmountsByBrand({});
+    setLastParseResult(null);
     setConstraints({
       carrier: preset.constraints.carrier ?? 'MVNO',
       allowAds: preset.constraints.allowAds ?? true,
       allowContract: preset.constraints.allowContract ?? false,
       allowAnnual: preset.constraints.allowAnnual ?? false,
       isStudent: preset.constraints.isStudent ?? false,
+      naverClub: preset.constraints.naverClub ?? false,
       ownedMemberships: preset.constraints.ownedMemberships ?? [],
       uplusVip: preset.constraints.uplusVip ?? false,
     });
     setSwapAppliedBanner(null);
-    setPreSwapBrands(null);
-    showToast(`'${preset.label}' 조합을 적용했습니다.`);
+    setPreSwapBaseline(null);
+    showToast(`'${preset.label}' 조합을 캤어요.`);
   };
 
   const handleReset = () => {
-    const def = PRESETS[0];
-    setActivePresetId(def.id);
-    setSelectedBrandIds([...def.brandIds]);
-    setConstraints({
-      carrier: def.constraints.carrier ?? 'MVNO',
-      allowAds: def.constraints.allowAds ?? true,
-      allowContract: def.constraints.allowContract ?? false,
-      allowAnnual: def.constraints.allowAnnual ?? false,
-      isStudent: def.constraints.isStudent ?? false,
-      ownedMemberships: def.constraints.ownedMemberships ?? [],
-      uplusVip: def.constraints.uplusVip ?? false,
-    });
+    hasUserInteractedRef.current = true;
+    setSelectedBrandIds(getDefaultBrandIds(snapshot, catalog));
+    setDetectedIosBrandIds([]);
+    setPastedAmountsByBrand({});
+    setLastParseResult(null);
+    setConstraints({ ...DEFAULT_BASE_CONSTRAINTS });
     setSwapAppliedBanner(null);
-    setPreSwapBrands(null);
-    showToast('기본 조합으로 초기화했습니다.');
+    setPreSwapBaseline(null);
+    showToast('처음 조합으로 되돌렸어요.');
   };
 
   const handleApplySwap = (swap: SwapSuggestion) => {
-    setPreSwapBrands([...selectedBrandIds]);
-    setSelectedBrandIds([...swap.nextBrandIds]);
-    setActivePresetId(null);
-    setSwapAppliedBanner(
-      `${swap.fromBrandName} → ${swap.toBrandName} 적용 (월 ${swap.extraSavingsKrw.toLocaleString('ko-KR')}원 추가 절감)`,
+    hasUserInteractedRef.current = true;
+    setPreSwapBaseline((prev) =>
+      prev
+        ? {
+            ...prev,
+            swapsApplied: [
+              ...prev.swapsApplied,
+              {
+                fromBrandName: swap.fromBrandName,
+                toBrandName: swap.toBrandName,
+                extraSavingsKrw: swap.extraSavingsKrw,
+              },
+            ],
+          }
+        : {
+            brandIds: [...selectedBrandIds],
+            aiPlans: constraints.aiPlans,
+            originalPaidTotalKrw: diagnosis.originalPaidTotalKrw,
+            directTotalKrw: result.directTotalKrw,
+            optimalBeforeSwapKrw: result.optimalTotalKrw,
+            swapsApplied: [
+              {
+                fromBrandName: swap.fromBrandName,
+                toBrandName: swap.toBrandName,
+                extraSavingsKrw: swap.extraSavingsKrw,
+              },
+            ],
+          },
     );
-    showToast('동급 대안을 영수증에 적용했습니다.');
+    setSelectedBrandIds([...swap.nextBrandIds]);
+    setConstraints((prev) => ({ ...prev, aiPlans: swap.nextAiPlans }));
+    setSwapAppliedBanner(
+      `${swap.fromBrandName} 대신 ${swap.toBrandName} (매달 ${swap.extraSavingsKrw.toLocaleString('ko-KR')}원 더 아껴요)`,
+    );
+    showToast('구독을 바꿔서 다시 계산했어요.');
   };
 
   const handleUndoSwap = () => {
-    if (!preSwapBrands) return;
-    setSelectedBrandIds(preSwapBrands);
-    setPreSwapBrands(null);
+    if (!preSwapBaseline) return;
+    hasUserInteractedRef.current = true;
+    setSelectedBrandIds(preSwapBaseline.brandIds);
+    setConstraints((prev) => ({ ...prev, aiPlans: preSwapBaseline.aiPlans }));
+    setPreSwapBaseline(null);
     setSwapAppliedBanner(null);
-    showToast('이전 조합으로 되돌렸습니다.');
+    showToast('바꾸기 전 조합으로 되돌렸어요.');
   };
 
   const handleToggleStep = (stepKey: string) => {
     setCheckedSteps((prev) => {
       const next = { ...prev, [stepKey]: !prev[stepKey] };
       try {
-        localStorage.setItem(STORAGE_STEPS_KEY, JSON.stringify(next));
+        window.localStorage.setItem(STORAGE_STEPS_KEY, JSON.stringify(next));
       } catch {
         // ignore storage errors
       }
@@ -430,302 +739,298 @@ export default function App() {
 
   const handleSaveCombo = () => {
     try {
-      localStorage.setItem(
+      window.localStorage.setItem(
         STORAGE_SAVED_KEY,
-        JSON.stringify({ brandIds: selectedBrandIds, constraints }),
+        JSON.stringify({
+          brandIds: selectedBrandIds,
+          constraints,
+          iosBrandIds: detectedIosBrandIds,
+        }),
       );
-      showToast('브라우저에 현재 조합을 저장했습니다.');
+      showToast('이 기기에 조합을 저장했어요.');
     } catch {
-      showToast('저장에 실패했습니다.');
+      showToast('저장하지 못했어요. 브라우저의 저장 공간 설정을 확인해 주세요.');
     }
   };
 
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      showToast('공유 링크를 복사했습니다.');
+      showToast('링크를 복사했어요.');
     } catch {
       showToast('주소창 링크를 직접 복사해 주세요.');
     }
   };
 
-  const handleAddBrandAndOpenReceipt = (brandId: string) => {
-    if (!selectedBrandIds.includes(brandId)) {
-      setSelectedBrandIds((prev) => [...prev, brandId]);
-      setActivePresetId(null);
-    }
-    setProofOpen(false);
-    navigateRoom('receipt');
-    showToast(`${BRAND_BY_ID[brandId]?.name ?? brandId}을(를) 영수증에 담았습니다.`);
-  };
-
-  const handleApplyBudgetCombo = (brandIds: string[]) => {
-    setSelectedBrandIds(brandIds);
-    setActivePresetId(null);
+  const handleAddBrandAndGoHome = (brandId: string) => {
+    hasUserInteractedRef.current = true;
+    const nextIds = selectedBrandIds.includes(brandId)
+      ? selectedBrandIds
+      : [...selectedBrandIds, brandId];
+    setSelectedBrandIds(nextIds);
     setSwapAppliedBanner(null);
-    setPreSwapBrands(null);
-    navigateRoom('receipt');
-    showToast('예산 맞춤 추천 조합을 적용했습니다.');
+    setPreSwapBaseline(null);
+    const query = serializeShareQuery({
+      brandIds: nextIds,
+      carrier: constraints.carrier,
+      allowAds: constraints.allowAds,
+      allowContract: constraints.allowContract,
+      allowAnnual: constraints.allowAnnual,
+      isStudent: constraints.isStudent,
+      naverClub: constraints.naverClub,
+      ownedMemberships: constraints.ownedMemberships,
+      uplusVip: Boolean(constraints.uplusVip),
+      aiPlans: constraints.aiPlans,
+      swapApplied: false,
+      iosBrandIds: detectedIosBrandIds,
+    });
+    const brandName = catalog.brands.find((b) => b.id === brandId)?.name ?? brandId;
+    showToast(`내 구독에 담았어요: ${brandName}`);
+    navigate(`/${query}#receipt-panel`);
   };
 
-  const weekStart = snapshot?.weekStart ?? '2026-12-27';
-  const methodologyVersion = snapshot?.methodologyVersion ?? '7.3';
-  const carrierLabel =
-    constraints.carrier === 'LGU'
-      ? 'LG U+'
-      : constraints.carrier === 'MVNO'
-        ? '알뜰폰'
-        : constraints.carrier;
+  const handleApplyBudgetCombo = (brandIds: string[], aiPlans?: AiPlans) => {
+    hasUserInteractedRef.current = true;
+    setSelectedBrandIds(brandIds);
+    setPastedAmountsByBrand({});
+    setConstraints((prev) => ({ ...prev, aiPlans }));
+    setSwapAppliedBanner(null);
+    setPreSwapBaseline(null);
+    const query = serializeShareQuery({
+      brandIds,
+      carrier: constraints.carrier,
+      allowAds: constraints.allowAds,
+      allowContract: constraints.allowContract,
+      allowAnnual: constraints.allowAnnual,
+      isStudent: constraints.isStudent,
+      naverClub: constraints.naverClub,
+      ownedMemberships: constraints.ownedMemberships,
+      uplusVip: Boolean(constraints.uplusVip),
+      aiPlans,
+      swapApplied: false,
+      iosBrandIds: detectedIosBrandIds,
+    });
+    showToast('이 조합으로 영수증을 만들었어요.');
+    navigate(`/${query}#receipt-panel`);
+  };
 
-  const currentRoomIdx = activeRoom
-    ? ROOM_ORDER.findIndex((r) => r.key === activeRoom)
-    : -1;
-  const currentRoomMeta = currentRoomIdx >= 0 ? ROOM_ORDER[currentRoomIdx] : null;
-  const prevRoom =
-    currentRoomIdx > 0 ? ROOM_ORDER[currentRoomIdx - 1] : null;
-  const nextRoom =
-    currentRoomIdx >= 0 && currentRoomIdx < ROOM_ORDER.length - 1
-      ? ROOM_ORDER[currentRoomIdx + 1]
-      : null;
+  const handleSelectModelPotato = (profile: AiModelProfile) => {
+    hasUserInteractedRef.current = true;
+    setActiveModelId(profile.id);
+    setSelectedBrandIds([...profile.brandIds]);
+    setConstraints((prev) => ({ ...prev, aiPlans: undefined }));
+    setDetectedIosBrandIds([]);
+    setPastedAmountsByBrand({});
+    setSwapAppliedBanner(null);
+    setPreSwapBaseline(null);
+    showToast(`${profile.label} 추천 조합을 깎았어요.`);
+    if (typeof document !== 'undefined') {
+      document
+        .getElementById('potato-board')
+        ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
+  };
+
+  const isRefreshing = fetchStatus === 'loading' || fetchStatus === 'slow';
 
   return (
-    <div className="min-h-screen text-[var(--ink-primary)]">
-      {/* Non-blocking mount veil */}
-      <div
-        aria-hidden="true"
-        className={`curatorial-veil ${veilReady ? 'is-ready' : ''}`}
-      >
-        <div className="curatorial-veil-ring" />
-      </div>
-
-      <HeroAuditHeader
-        snapshot={snapshot}
-        fxRate={fxRate}
-        activeRoom={activeRoom}
-        onSelectRoom={navigateRoom}
-        onOpenProof={() => setProofOpen(true)}
-        rankChangeNotice={rankChangeNotice}
-        onDismissNotice={() => setRankChangeNotice(null)}
-        activePresetId={activePresetId}
-        onApplyPreset={handleApplyPreset}
-        onReset={handleReset}
+    <div className="min-h-screen bg-[#FCF5E3] text-[#3A2415]">
+      <PotatoSprite />
+      <SiteHeader
+        currentPath={pathname}
+        weekStart={snapshot.weekStart}
+        onNavigate={navigate}
+        onRefresh={() => {
+          void fetchData(true);
+        }}
+        refreshing={isRefreshing}
       />
 
-      {activeRoom === null ? (
-        <div className="flex h-[calc(100svh-56px)] flex-col overflow-hidden sm:h-[calc(100svh-64px)] 2xl:h-[calc(100svh-76px)]">
-          <HorizontalGallery
+      <main className="shell py-3.5 sm:py-5">
+        {rankChangeNotice && (
+          <div
+            role="status"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#CDB48F] bg-[#F1E2C3] px-4 py-2.5 text-[13px] font-bold text-[#3A2415]"
+          >
+            <span>{rankChangeNotice}</span>
+            <button
+              type="button"
+              onClick={() => setRankChangeNotice(null)}
+              className="tap-target inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg px-3 py-2 underline underline-offset-2"
+            >
+              닫기
+            </button>
+          </div>
+        )}
+
+        {route.kind === 'home' && (
+          <HomePage
+            snapshot={snapshot}
+            catalog={catalog}
+            fxRate={fxRate}
+            fetchStatus={fetchStatus}
+            fetchError={fetchError}
+            editionSource={editionSource}
+            rankChangeNotice={rankChangeNotice}
+            onRetry={() => {
+              void fetchData(true);
+            }}
+            aiModelProfiles={aiModelProfiles}
+            activeModelId={activeModelId}
+            onSelectModelPotato={handleSelectModelPotato}
+            onResetToDefault={() => {
+              setActiveModelId(null);
+              handleReset();
+            }}
+            movers={weeklyMovers}
+            weeklyImpact={weeklyImpact}
+            diagnosis={diagnosis}
+            onApplyStatementText={(text) => {
+              setActiveModelId(null);
+              return handleApplyStatementText(text);
+            }}
+            lastParseResult={lastParseResult}
+            detectedIosBrandIds={detectedIosBrandIds}
+            onToggleIosBrand={handleToggleIosBrand}
+            rotationPlan={rotationPlan}
+            billingDay={billingDay}
+            onBillingDayChange={setBillingDay}
+            crossDiscoveries={crossDiscoveries}
+            onApplyPair={(ids) => {
+              setActiveModelId(null);
+              handleApplyPair(ids);
+            }}
+            selectedBrandIds={selectedBrandIds}
+            onToggleBrand={(id) => {
+              setActiveModelId(null);
+              handleToggleBrand(id);
+            }}
+            constraints={constraints}
+            onUpdateConstraints={handleUpdateConstraints}
+            onChangeAiPlan={handleChangeAiPlan}
+            flexMap={flexMap}
+            onApplyPreset={(preset) => {
+              setActiveModelId(null);
+              handleApplyPreset(preset);
+            }}
+            onApplyDefaultPreset={() => {
+              setActiveModelId(null);
+              handleReset();
+            }}
+            onFillAiRank1={() => {
+              setActiveModelId('consensus');
+              handleFillAiRank1();
+            }}
+            pickerFilter={pickerFilter}
+            onPickerFilterChange={setPickerFilter}
             result={result}
             swaps={swaps}
-            hiddenBenefitCount={hiddenBenefits.opportunities.length}
-            carrierLabel={carrierLabel}
-            unofficialCount={snapshot?.globalAudit.unofficialCitationCount ?? 0}
-            onSelectRoom={navigateRoom}
+            onApplySwap={handleApplySwap}
+            swapAppliedBanner={swapAppliedBanner}
+            preSwapBaseline={preSwapBaseline}
+            onUndoSwap={preSwapBaseline ? handleUndoSwap : null}
+            checkedSteps={checkedSteps}
+            onToggleStep={handleToggleStep}
+            onSaveCombo={handleSaveCombo}
+            onCopyLink={handleCopyLink}
+            actionMessage={actionMessage}
+            onNavigate={navigate}
           />
-          <footer className="shrink-0 border-t border-[#1E1E1E]/10 bg-[#E6E0D6]/75 px-5 py-2.5 text-[11px] text-[#59534B] sm:px-8">
-            <div className="mx-auto flex max-w-[1840px] flex-wrap items-center justify-between gap-2">
-              <span className="tabular-nums">
-                <strong className="text-[#1E1E1E]">출처: GenRank.com</strong> ({weekStart} · v{methodologyVersion}) · 요금 기준일: {catalog.catalogCheckedAt}
-              </span>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setProofOpen(true)}
-                  className="cursor-pointer font-bold text-[#C43A24] underline underline-offset-2"
-                >
-                  AI 검증 근거 보기
-                </button>
-              </div>
-            </div>
-          </footer>
-        </div>
-      ) : (
-        <>
-          <main
-            key={activeRoom}
-            className="animate-room-drop mx-auto max-w-[1240px] space-y-6 px-4 pt-6 pb-16 sm:px-6 lg:px-8 xl:max-w-[1360px] 2xl:max-w-[1520px]"
+        )}
+
+        {route.kind === 'categories' && (
+          <CategoriesPage
+            snapshot={snapshot}
+            catalog={catalog}
+            onNavigate={navigate}
+          />
+        )}
+
+        {route.kind === 'category' && (
+          <CategoryDetailPage
+            categoryKey={route.categoryKey}
+            snapshot={snapshot}
+            catalog={catalog}
+            flexibilityScores={flexibilityScores}
+            onNavigate={navigate}
+          />
+        )}
+
+        {route.kind === 'brands' && (
+          <BrandsPage
+            snapshot={snapshot}
+            catalog={catalog}
+            flexibilityScores={flexibilityScores}
+            onNavigate={navigate}
+          />
+        )}
+
+        {route.kind === 'brand' && (
+          <BrandDetailPage
+            brandId={route.brandId}
+            snapshot={snapshot}
+            catalog={catalog}
+            constraints={effectiveConstraints}
+            fxRate={fxRate}
+            flexibilityScore={flexMap.get(route.brandId)}
+            onAddBrandAndGoHome={handleAddBrandAndGoHome}
+            onNavigate={navigate}
+          />
+        )}
+
+        {route.kind === 'questions' && (
+          <QuestionsPage snapshot={snapshot} onNavigate={navigate} />
+        )}
+
+        {route.kind === 'question' && (
+          <QuestionDetailPage
+            slug={route.slug}
+            snapshot={snapshot}
+            catalog={catalog}
+            flexibilityScores={flexibilityScores}
+            onNavigate={navigate}
+          />
+        )}
+
+        {route.kind === 'tool' && (
+          <ToolPage
+            tool={route.tool}
+            snapshot={snapshot}
+            catalog={catalog}
+            selectedBrandIds={selectedBrandIds}
+            constraints={effectiveConstraints}
+            ownedCardIds={ownedCardIds}
+            onApplyBudgetCombo={handleApplyBudgetCombo}
+            onUpdateConstraints={handleUpdateConstraints}
+            onToggleOwnedCard={handleToggleOwnedCard}
+            onAddBrandAndGoHome={handleAddBrandAndGoHome}
+            onNotify={showToast}
+            onNavigate={navigate}
+          />
+        )}
+
+        {route.kind === 'not-found' && (
+          <NotFoundPage
+            pathname={route.pathname}
+            snapshot={snapshot}
+            onNavigate={navigate}
+          />
+        )}
+
+        {actionMessage && route.kind !== 'home' && (
+          <div
+            role="status"
+            className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#3A2415] px-5 py-2.5 text-[13px] font-bold text-[#FCF5E3] shadow-xl"
           >
-            {/* Room Navigation Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCD5C9] bg-white/80 px-4 py-3 backdrop-blur-md">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => navigateRoom(null)}
-                  className="tap-target inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] px-3.5 py-2 text-xs font-bold text-[#1C1B19] transition hover:border-[#C43A24] hover:text-[#C43A24]"
-                >
-                  ↑ 갤러리로
-                </button>
-                {currentRoomMeta && (
-                  <div className="text-xs sm:text-sm">
-                    <span className="font-mono-label mr-1.5 font-bold text-[#C43A24]">
-                      {currentRoomMeta.num}
-                    </span>
-                    <span className="font-serif-kr font-bold text-[#1C1B19]">
-                      {currentRoomMeta.title}
-                    </span>
-                  </div>
-                )}
-              </div>
+            {actionMessage}
+          </div>
+        )}
+      </main>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => navigateRoom('receipt')}
-                  className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-[#A5D1BE] bg-[#E6F3ED] px-3 py-1.5 text-xs font-bold text-[#146B4A] tabular-nums sm:inline-flex"
-                >
-                  최적 월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
-                </button>
-                {prevRoom && (
-                  <button
-                    type="button"
-                    onClick={() => navigateRoom(prevRoom.key)}
-                    className="tap-target cursor-pointer rounded-xl border border-[#DCD5C9] bg-white px-3 py-2 text-xs font-bold text-[#59534B] hover:border-[#C43A24] hover:text-[#C43A24]"
-                  >
-                    ← {prevRoom.num}
-                  </button>
-                )}
-                {nextRoom && (
-                  <button
-                    type="button"
-                    onClick={() => navigateRoom(nextRoom.key)}
-                    className="tap-target cursor-pointer rounded-xl border border-[#DCD5C9] bg-white px-3 py-2 text-xs font-bold text-[#59534B] hover:border-[#C43A24] hover:text-[#C43A24]"
-                  >
-                    {nextRoom.num} →
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {activeRoom === 'picker' && (
-              <SubscriptionPicker
-                selectedBrandIds={selectedBrandIds}
-                onToggleBrand={handleToggleBrand}
-                constraints={constraints}
-                onUpdateConstraints={handleUpdateConstraints}
-                flexMap={flexMap}
-                activePresetId={activePresetId}
-                onApplyPreset={handleApplyPreset}
-                onReset={handleReset}
-                filter={pickerFilter}
-                onFilterChange={setPickerFilter}
-                brands={catalog.brands}
-                presets={catalog.presets}
-              />
-            )}
-
-            {activeRoom === 'routes' && (
-              <RouteAndSwapPanel
-                mode="routes"
-                result={result}
-                swaps={swaps}
-                onApplySwap={handleApplySwap}
-                swapAppliedBanner={swapAppliedBanner}
-                onUndoSwap={preSwapBrands ? handleUndoSwap : null}
-              />
-            )}
-
-            {activeRoom === 'swap' && (
-              <RouteAndSwapPanel
-                mode="swap"
-                result={result}
-                swaps={swaps}
-                onApplySwap={handleApplySwap}
-                swapAppliedBanner={swapAppliedBanner}
-                onUndoSwap={preSwapBrands ? handleUndoSwap : null}
-              />
-            )}
-
-            {activeRoom === 'receipt' && (
-              <ReceiptSidebar
-                result={result}
-                constraints={constraints}
-                weekStart={weekStart}
-                methodologyVersion={methodologyVersion}
-                catalogCheckedAt={catalog.catalogCheckedAt}
-                fxRate={fxRate}
-                checkedSteps={checkedSteps}
-                onToggleStep={handleToggleStep}
-                onSaveCombo={handleSaveCombo}
-                onCopyLink={handleCopyLink}
-                actionMessage={actionMessage}
-                onOpenProof={() => setProofOpen(true)}
-              />
-            )}
-
-            {activeRoom === 'budget' && (
-              <BudgetRoom
-                constraints={effectiveConstraints}
-                snapshot={snapshot}
-                catalog={catalog}
-                onApplyCombo={handleApplyBudgetCombo}
-              />
-            )}
-
-            {activeRoom === 'benefits' && (
-              <HiddenBenefitsRoom
-                selectedBrandIds={selectedBrandIds}
-                constraints={effectiveConstraints}
-                ownedCardIds={ownedCardIds}
-                catalog={catalog}
-                onUpdateConstraints={handleUpdateConstraints}
-                onToggleOwnedCard={handleToggleOwnedCard}
-                onAddBrand={handleAddBrandAndOpenReceipt}
-              />
-            )}
-
-            {activeRoom === 'split' && (
-              <SplitRoom
-                selectedBrandIds={selectedBrandIds}
-                constraints={effectiveConstraints}
-                snapshot={snapshot}
-                catalog={catalog}
-                onNotify={showToast}
-              />
-            )}
-
-            {actionMessage && activeRoom !== 'receipt' && (
-              <div
-                role="status"
-                className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#1C1B19] px-5 py-2.5 text-xs font-bold text-[#F7F3EC] shadow-xl"
-              >
-                {actionMessage}
-              </div>
-            )}
-          </main>
-
-          {/* Museum-Paper Editorial Footer (room pages) */}
-          <footer className="border-t border-[#1E1E1E]/12 bg-[#E6E0D6]/85 text-[#59534B]">
-            <div className="mx-auto flex max-w-[1520px] flex-col gap-3 px-5 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-8">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <strong className="font-serif-kr text-[#1E1E1E]">구독메타 (SubMeta)</strong>
-                  <span>·</span>
-                  <span className="tabular-nums">
-                    <strong className="text-[#1E1E1E]">출처: GenRank.com</strong> ({weekStart} · v{methodologyVersion}) · 요금 기준일: {catalog.catalogCheckedAt}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setProofOpen(true)}
-                    className="cursor-pointer font-bold text-[#C43A24] underline underline-offset-2"
-                  >
-                    AI 검증 근거 보기
-                  </button>
-                </div>
-                <p className="text-[11px] text-[#6E6E6E] break-keep">
-                  {GENRANK_DISCLAIMER}
-                </p>
-              </div>
-            </div>
-          </footer>
-        </>
-      )}
-
-      <GenRankProofDrawer
-        open={proofOpen}
-        onClose={() => setProofOpen(false)}
-        snapshot={snapshot}
-        flexibilityScores={flexibilityScores}
-        selectedBrandIds={selectedBrandIds}
-        onAddBrandToReceipt={handleAddBrandAndOpenReceipt}
+      <SiteFooter
+        weekStart={snapshot.weekStart}
+        methodologyVersion={snapshot.methodologyVersion}
+        catalogCheckedAt={catalog.catalogCheckedAt}
       />
     </div>
   );

@@ -2,7 +2,9 @@ import {
   DEFAULT_CATALOG,
   DEFAULT_FX_RATE,
   calcDynamicKrw,
+  getSellerLabel,
 } from './catalog';
+import { applyAiPlans } from './aiPlans';
 import { buildCatalogIndex } from './catalogSchema';
 import type {
   BrandDef,
@@ -12,6 +14,7 @@ import type {
   OfferDef,
   OptimizeResult,
   ResolvedOffer,
+  SnapshotData,
   UiCategory,
   UserConstraints,
   YoutubeLiteTip,
@@ -25,13 +28,25 @@ const OTHER_MUSIC_BRANDS = new Set([
   'flo',
 ]);
 
-const AI_RANK1_BY_CATEGORY: Record<UiCategory, string> = {
-  ott: 'netflix',
-  music: 'spotify',
-  reading: 'millie',
-  ai: 'chatgpt',
-  membership: 'naver-membership',
-};
+function resolveDynamicRank1BrandId(
+  snapshot: SnapshotData,
+  uiCategory: UiCategory,
+  brands: BrandDef[],
+): string | undefined {
+  let bestId: string | undefined;
+  let bestRank = Number.POSITIVE_INFINITY;
+  for (const brand of brands) {
+    if (brand.uiCategory !== uiCategory) continue;
+    const rankings = snapshot.categories?.[brand.genrankCategoryKey]?.rankings;
+    if (!rankings) continue;
+    const match = rankings.find((r) => r.slug === brand.genrankSlug);
+    if (match && Number.isFinite(match.rank) && match.rank < bestRank) {
+      bestRank = match.rank;
+      bestId = brand.id;
+    }
+  }
+  return bestId;
+}
 
 function parseIsoDateUtc(dateStr: string): number {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -104,6 +119,9 @@ function isOfferEligible(
     return { eligible: false, daysUntilExpiry };
   }
   if (offer.requiresStudent && !constraints.isStudent) {
+    return { eligible: false, daysUntilExpiry };
+  }
+  if (offer.requiresNaverClub && !constraints.naverClub) {
     return { eligible: false, daysUntilExpiry };
   }
   if (offer.carriers && !offer.carriers.includes(constraints.carrier)) {
@@ -300,7 +318,7 @@ function solveSubsetExact(
       return {
         offer: {
           id: `fallback-${id}`,
-          name: `${b?.name ?? id} 직구독`,
+          name: `${b?.name ?? id} 공식 홈페이지 결제`,
           hubName: '공식 웹',
           covers: [id],
           priceKrw,
@@ -346,15 +364,56 @@ export function getBrandDirectPriceKrw(
   return b.directPriceKrw;
 }
 
+/** 정가보다 싸게 내고 있는 구독은 '지금 결제 유지'를 후보로 넣어, 더 비싼 조합을 권하지 않게 한다. */
+function buildCurrentPaymentOffers(
+  brandIds: string[],
+  constraints: UserConstraints,
+  catalog: CatalogLedger,
+  brandById: Record<string, BrandDef>,
+  fxRate: number,
+): OfferDef[] {
+  return brandIds.flatMap((id) => {
+    const paidKrw = constraints.currentPaymentsKrw?.[id];
+    if (paidKrw === undefined || paidKrw >= getBrandDirectPriceKrw(id, fxRate, catalog)) {
+      return [];
+    }
+    return [
+      {
+        id: `current-${id}`,
+        name: `${brandById[id].name} 지금 결제 그대로`,
+        hubName: '현재 결제',
+        covers: [id],
+        priceKrw: paidKrw,
+        priceType: 'fixed' as const,
+        hasAds: false,
+        requiresContract: false,
+        requiresAnnual: false,
+        requiresStudent: false,
+        sourceUrl: brandById[id].officialUrl,
+        checkedAt: catalog.catalogCheckedAt,
+        steps: [],
+        isCurrentPayment: true,
+      },
+    ];
+  });
+}
+
+/** 상품 이름이 이미 파는 곳으로 시작하면(유독 Pick, 네이버 멤버십 넷플릭스) 되풀이하지 않는다. */
+function getHubPrefix(offer: OfferDef): string {
+  const isNamed = offer.hubName.split(' ').some((word) => offer.name.startsWith(word));
+  return isNamed ? '' : `${getSellerLabel(offer.hubName)}에서 `;
+}
+
 export function optimizeBundle(
   rawBrandIds: string[],
   constraints: UserConstraints,
   catalogOrOffers: CatalogLedger | OfferDef[] = DEFAULT_CATALOG,
+  snapshot?: SnapshotData | null,
 ): OptimizeResult {
   const catalog = Array.isArray(catalogOrOffers)
     ? DEFAULT_CATALOG
-    : catalogOrOffers;
-  const offers = Array.isArray(catalogOrOffers)
+    : applyAiPlans(catalogOrOffers, constraints.aiPlans);
+  const baseOffers = Array.isArray(catalogOrOffers)
     ? catalogOrOffers
     : catalog.offers;
   const { brandById } = buildCatalogIndex(catalog);
@@ -364,6 +423,11 @@ export function optimizeBundle(
   );
   const referenceDate = constraints.referenceDate ?? getTodayIso();
   const fxRate = constraints.fxRate ?? DEFAULT_FX_RATE;
+  // 금액이 같으면 바꿀 필요가 없는 쪽이 이기도록 현재 결제를 앞에 둔다.
+  const offers = [
+    ...buildCurrentPaymentOffers(brandIds, constraints, catalog, brandById, fxRate),
+    ...baseOffers,
+  ];
 
   const directTotalKrw = brandIds.reduce(
     (sum, id) => sum + getBrandDirectPriceKrw(id, fxRate, catalog),
@@ -396,6 +460,8 @@ export function optimizeBundle(
       'spotify',
       'gemini',
       'willa',
+      'baemin-club',
+      'yogipass-x',
     ]);
     const group1 = brandIds.filter((id) => clusterA.has(id));
     const group2 = brandIds.filter((id) => !clusterA.has(id));
@@ -424,14 +490,29 @@ export function optimizeBundle(
     0,
   );
 
-  // AI #1 baseline: compare selected items against the top-ranked brand price in each selected category
-  const aiRank1TotalKrw = brandIds.reduce((sum, id) => {
-    const brand = brandById[id];
-    if (!brand) return sum;
-    const rank1Id = AI_RANK1_BY_CATEGORY[brand.uiCategory];
-    const rank1Price = getBrandDirectPriceKrw(rank1Id, fxRate, catalog);
-    return sum + Math.max(getBrandDirectPriceKrw(id, fxRate, catalog), rank1Price);
-  }, 0);
+  // AI #1 baseline: compare selected items against the dynamic top-ranked brand price in each selected category
+  const dynamicRank1Cache = new Map<UiCategory, string | undefined>();
+  const aiRank1TotalKrw = snapshot
+    ? brandIds.reduce((sum, id) => {
+        const brand = brandById[id];
+        if (!brand) return sum;
+        const directPrice = getBrandDirectPriceKrw(id, fxRate, catalog);
+        if (!dynamicRank1Cache.has(brand.uiCategory)) {
+          dynamicRank1Cache.set(
+            brand.uiCategory,
+            resolveDynamicRank1BrandId(
+              snapshot,
+              brand.uiCategory,
+              catalog.brands,
+            ),
+          );
+        }
+        const rank1Id = dynamicRank1Cache.get(brand.uiCategory);
+        if (!rank1Id) return sum + directPrice;
+        const rank1Price = getBrandDirectPriceKrw(rank1Id, fxRate, catalog);
+        return sum + Math.max(directPrice, rank1Price);
+      }, 0)
+    : directTotalKrw;
 
   const savingsVsDirectKrw = directTotalKrw - optimalTotalKrw;
   const savingsVsAiRank1Krw = aiRank1TotalKrw - optimalTotalKrw;
@@ -444,29 +525,65 @@ export function optimizeBundle(
   // Build ordered cancel -> subscribe -> check checklist
   const steps: OptimizeResult['steps'] = [];
   let order = 1;
+  const keptBrandIds = new Set(
+    chosenOffers
+      .filter((resolved) => resolved.offer.isCurrentPayment)
+      .flatMap((resolved) => resolved.coveredBrands),
+  );
+  // 정가 웹 결제가 이미 가장 싼 구독은 해지했다가 다시 가입할 필요가 없다.
+  const isPlainDirect = (resolved: ResolvedOffer) => {
+    const [id] = resolved.coveredBrands;
+    return (
+      resolved.coveredBrands.length === 1 &&
+      resolved.offer.hubName.startsWith('공식 웹') &&
+      resolved.effectivePriceKrw === getBrandDirectPriceKrw(id, fxRate, catalog) &&
+      (constraints.currentPaymentsKrw?.[id] ?? 0) <= resolved.effectivePriceKrw
+    );
+  };
+  for (const resolved of chosenOffers.filter(isPlainDirect)) {
+    keptBrandIds.add(resolved.coveredBrands[0]);
+  }
   for (const id of brandIds) {
     const b = brandById[id];
-    if (!b) continue;
+    if (!b || keptBrandIds.has(id)) continue;
     steps.push({
       order: order++,
       kind: 'cancel',
-      label: `기존 ${b.name} 직결제(인앱 포함) 자동결제 해지 확인`,
+      label: `지금 쓰는 ${b.name} 해지하기`,
       url: b.cancelUrl ?? b.officialUrl,
     });
   }
   for (const resolved of chosenOffers) {
+    if (resolved.offer.isCurrentPayment) {
+      steps.push({
+        order: order++,
+        kind: 'check',
+        label: `${resolved.offer.name} 그대로 두기(월 ${resolved.effectivePriceKrw.toLocaleString('ko-KR')}원)`,
+      });
+      continue;
+    }
+    if (isPlainDirect(resolved)) {
+      const brand = brandById[resolved.coveredBrands[0]];
+      steps.push({
+        order: order++,
+        kind: 'check',
+        label: `${brand.name}: 웹 결제면 그대로 두고, 앱스토어 결제면 웹으로 바꾸기`,
+        url: brand.officialUrl,
+      });
+      continue;
+    }
     steps.push({
       order: order++,
       kind: 'subscribe',
-      label: `${resolved.offer.hubName} · ${resolved.offer.name} (${resolved.effectivePriceKrw.toLocaleString('ko-KR')}원/월) 가입`,
+      label: `${getHubPrefix(resolved.offer)}${resolved.offer.name} 가입하기(월 ${resolved.effectivePriceKrw.toLocaleString('ko-KR')}원)`,
       url: resolved.offer.sourceUrl,
     });
   }
-  if (chosenOffers.length > 0) {
+  if (steps.some((step) => step.kind === 'subscribe')) {
     steps.push({
       order: order++,
       kind: 'check',
-      label: '계정 연동 완료 및 다음 달 결제 예정액 중복 여부 확인',
+      label: '계정을 연결하고, 다음 달에 두 번 결제되지 않는지 확인하기',
     });
   }
 
@@ -483,9 +600,9 @@ export function optimizeBundle(
       via:
         constraints.carrier === 'KT'
           ? 'KT구독 유튜브 프리미엄 라이트'
-          : '유독/공식 웹 유튜브 프리미엄 라이트',
+          : '유독이나 공식 홈페이지의 유튜브 프리미엄 라이트',
       reason:
-        '다른 음원 앱을 함께 쓰면 YouTube Music이 중복됩니다. Lite로 내리면 영상 광고 제거만 남기고 매달 비용을 줄일 수 있습니다.',
+        '음악 앱을 따로 쓰면 유튜브 뮤직이 겹쳐요. 라이트로 낮추면 영상 광고만 없애고 매달 덜 내요.',
     };
   }
 

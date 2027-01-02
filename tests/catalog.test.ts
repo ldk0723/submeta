@@ -8,8 +8,8 @@ import {
 } from '../src/engine/catalog';
 
 describe('catalog ledger (2026-12-28)', () => {
-  it('contains 21 verified brands with corrected prices and slugs', () => {
-    expect(BRANDS).toHaveLength(21);
+  it('contains 23 verified brands with corrected prices and slugs', () => {
+    expect(BRANDS).toHaveLength(23);
     const wavve = BRANDS.find((b) => b.id === 'wavve');
     const willa = BRANDS.find((b) => b.id === 'willa');
     const yt = BRANDS.find((b) => b.id === 'youtube-premium');
@@ -27,13 +27,18 @@ describe('catalog ledger (2026-12-28)', () => {
       ids.add(o.id);
       expect(o.covers.length).toBeGreaterThan(0);
       expect(o.sourceUrl).toMatch(/^https:\/\//);
-      expect(o.checkedAt).toBe('2026-12-28');
+      expect(['2026-12-28', '2027-01-02']).toContain(o.checkedAt);
       if (o.expiresAt) expect(o.expiresAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
     expect(PRESETS.map((p) => p.id)).toEqual([
-      'office-ai-yt',
-      'ott-binger',
-      'mvno-student',
+      'basic',
+      'ai-worker',
+      'student',
+      'drama',
+      'sports',
+      'kids',
+      'delivery',
+      'book-music',
     ]);
     expect(ADVISORY_CARDS.some((c) => /톡톡O/i.test(c.name))).toBe(false);
     expect(calcDynamicKrw(20, 1450)).toBe(31900);

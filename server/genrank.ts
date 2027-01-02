@@ -4,7 +4,12 @@ import {
   auditQuestionResults,
   isUnofficialDomain,
 } from '../src/engine/audit';
-import { CATALOG_CHECKED_AT } from '../src/engine/catalog';
+import { CATALOG_CHECKED_AT, DEFAULT_CATALOG } from '../src/engine/catalog';
+import {
+  getPresetQuestionSlugs,
+  summarizeQuestionMentions,
+} from '../src/engine/presets';
+import { getCountedSlugs, summarizeRouteMentions } from '../src/engine/routeMentions';
 import type {
   GenRankCategoryKey,
   SnapshotCategoryData,
@@ -25,6 +30,22 @@ const CATEGORIES: Array<{ key: GenRankCategoryKey; nameKo: string }> = [
 ];
 
 const HUB_NAME_REGEX = /유독|T우주|티우주|KT\s?구독/i;
+
+/**
+ * 답변을 감사할 질문: 측정 중인 질문 중 가격·구독을 묻는 것을 먼저, GenRank 점수 순으로 분야별 2개.
+ * scripts/refresh-snapshot.mjs와 같은 규칙이며 tests/audit-questions.test.ts가 대조한다.
+ */
+const PRICE_QUESTION_REGEX = /가성비|구독|요금|유료|무료|멤버십/;
+export function pickAuditQuestions<
+  T extends { text: string; status: string; score: number },
+>(questions: T[]): T[] {
+  const active = questions
+    .filter((q) => q.status === 'active')
+    .sort((a, b) => b.score - a.score);
+  const aboutPrice = active.filter((q) => PRICE_QUESTION_REGEX.test(q.text));
+  const rest = active.filter((q) => !PRICE_QUESTION_REGEX.test(q.text));
+  return [...aboutPrice, ...rest].slice(0, 2);
+}
 
 export type EditionSource = 'snapshot' | 'live' | 'fallback';
 
@@ -116,6 +137,8 @@ export function createGenRankEditionStore(options: GenRankStoreOptions = {}) {
 
     const categories = {} as Record<GenRankCategoryKey, SnapshotCategoryData>;
     let totalQuestions = 0;
+    const presetSlugs = new Set(getPresetQuestionSlugs(DEFAULT_CATALOG));
+    const brandSlugs = getCountedSlugs(DEFAULT_CATALOG);
     let globalTotalResp = 0;
     let globalOfficial = 0;
     let globalPrice = 0;
@@ -192,7 +215,9 @@ export function createGenRankEditionStore(options: GenRankStoreOptions = {}) {
       }));
       totalQuestions += questionsJson.total ?? normalizedQuestions.length;
 
-      for (const q of normalizedQuestions.slice(0, 2)) {
+      const audited = pickAuditQuestions(normalizedQuestions);
+      const forPresets = normalizedQuestions.filter((q) => presetSlugs.has(q.slug));
+      for (const q of new Set([...audited, ...forPresets])) {
         const resultsJson = (await apiGet(
           `/questions/${encodeURIComponent(q.slug)}/results?language=ko`,
           apiKey,
@@ -200,9 +225,19 @@ export function createGenRankEditionStore(options: GenRankStoreOptions = {}) {
           responses?: Array<{
             model_id: string;
             response_text?: string;
+            entities?: Array<{ slug: string }>;
             citations?: Array<{ domain: string; url: string }>;
           }>;
-        };
+        } & Parameters<typeof summarizeQuestionMentions>[0];
+        q.routeMentions = summarizeRouteMentions(
+          resultsJson.responses ?? [],
+          brandSlugs,
+        );
+        if (presetSlugs.has(q.slug)) {
+          const mentions = summarizeQuestionMentions(resultsJson);
+          if (mentions) q.mentions4w = mentions;
+        }
+        if (!audited.includes(q)) continue;
         const audit = auditQuestionResults(resultsJson.responses ?? []);
         q.audit = audit;
         globalTotalResp += audit.totalResponses;

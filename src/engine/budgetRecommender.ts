@@ -1,6 +1,8 @@
+import { applyAiPlans, findHigherPlan } from './aiPlans';
 import { DEFAULT_CATALOG } from './catalog';
 import { optimizeBundle } from './optimizer';
 import type {
+  AiPlanLevel,
   BrandDef,
   CatalogLedger,
   OptimizeResult,
@@ -12,7 +14,7 @@ import type {
 export type BudgetCategory = Exclude<UiCategory, 'membership'>;
 
 export interface BudgetRecommendation {
-  badge: '밸런스 1순위' | 'AI·인기 중심' | '극강 알뜰';
+  badge: '고루 좋은 조합' | 'AI가 많이 추천' | '가장 싼 조합';
   brandIds: string[];
   brandNames: string[];
   result: OptimizeResult;
@@ -57,8 +59,23 @@ export function recommendByBudget(args: {
   constraints: UserConstraints;
   snapshot: SnapshotData | null;
   catalog?: CatalogLedger;
+  /** 비우면 월 3만원 안팎의 기본 AI 요금제로 찾는다. */
+  aiLevel?: AiPlanLevel;
 }): BudgetRecommendationOutput {
-  const catalog = args.catalog ?? DEFAULT_CATALOG;
+  const baseCatalog = args.catalog ?? DEFAULT_CATALOG;
+  const { aiLevel } = args;
+  const aiPlans = aiLevel
+    ? Object.fromEntries(
+        baseCatalog.brands
+          .filter((brand) => brand.uiCategory === 'ai' && findHigherPlan(brand, aiLevel))
+          .map((brand) => [brand.id, aiLevel]),
+      )
+    : undefined;
+  const constraints: UserConstraints = { ...args.constraints, aiPlans };
+  const catalog = applyAiPlans(baseCatalog, aiPlans);
+  const brands = catalog.brands.filter(
+    (brand) => !aiLevel || brand.uiCategory !== 'ai' || aiPlans?.[brand.id],
+  );
   const cats = Array.from(new Set(args.categories)).filter(
     (c): c is BudgetCategory =>
       c === 'ai' || c === 'ott' || c === 'music' || c === 'reading',
@@ -69,7 +86,7 @@ export function recommendByBudget(args: {
 
   // Pick top 4 candidates per selected category (ranked by AI score + low direct price)
   const candidatesByCat: BrandDef[][] = cats.map((cat) => {
-    const pool = catalog.brands.filter((b) => b.uiCategory === cat);
+    const pool = brands.filter((b) => b.uiCategory === cat);
     return pool
       .map((b) => ({
         brand: b,
@@ -86,7 +103,7 @@ export function recommendByBudget(args: {
 
   // Also include the single cheapest brand per category if not in top 4
   candidatesByCat.forEach((arr, idx) => {
-    const cheapest = [...catalog.brands]
+    const cheapest = [...brands]
       .filter((b) => b.uiCategory === cats[idx])
       .sort((a, b) => a.directPriceKrw - b.directPriceKrw)[0];
     if (cheapest && !arr.some((b) => b.id === cheapest.id)) {
@@ -120,7 +137,7 @@ export function recommendByBudget(args: {
 
   const evaluated: Evaluated[] = combos.map((brands) => {
     const brandIds = brands.map((b) => b.id);
-    const result = optimizeBundle(brandIds, args.constraints, catalog);
+    const result = optimizeBundle(brandIds, constraints, baseCatalog);
     const metrics = brands.map((b) => getBrandMetrics(b, args.snapshot));
     const aiScore = metrics.reduce((s, m) => s + m.aiScore, 0);
     const avgModelSupport =
@@ -129,8 +146,8 @@ export function recommendByBudget(args: {
       ) / 10;
     const leftoverKrw = args.budgetKrw - result.optimalTotalKrw;
     const savingsBonus = Math.min(40, Math.round(result.savingsRatePct * 0.8));
-    const balanceScore =
-      aiScore + savingsBonus - (leftoverKrw >= 0 ? Math.abs(leftoverKrw) / 2500 : 1000);
+    // 인기도와 할인율에서 가격만큼 뺀다. 한도를 올려도 더 비싼 조합이 1순위가 되지 않는다.
+    const balanceScore = aiScore + savingsBonus - result.optimalTotalKrw / 2500;
     return {
       brandIds,
       brandNames: brands.map((b) => b.name),
@@ -187,9 +204,9 @@ export function recommendByBudget(args: {
     }
   };
 
-  takeBest('밸런스 1순위', (a, b) => b.balanceScore - a.balanceScore);
-  takeBest('AI·인기 중심', (a, b) => b.aiScore - a.aiScore || a.result.optimalTotalKrw - b.result.optimalTotalKrw);
-  takeBest('극강 알뜰', (a, b) => a.result.optimalTotalKrw - b.result.optimalTotalKrw || b.aiScore - a.aiScore);
+  takeBest('고루 좋은 조합', (a, b) => b.balanceScore - a.balanceScore);
+  takeBest('AI가 많이 추천', (a, b) => b.aiScore - a.aiScore || a.result.optimalTotalKrw - b.result.optimalTotalKrw);
+  takeBest('가장 싼 조합', (a, b) => a.result.optimalTotalKrw - b.result.optimalTotalKrw || b.aiScore - a.aiScore);
 
   return { recommendations: picked, cheapestFallback: null };
 }

@@ -1,4 +1,5 @@
 import { DEFAULT_CATALOG } from './catalog';
+import { findHigherPlan } from './aiPlans';
 import { buildCatalogIndex } from './catalogSchema';
 import { optimizeBundle } from './optimizer';
 import type {
@@ -109,10 +110,20 @@ export function findSwapSuggestions(
       if (seenPairs.has(pairKey)) continue;
       seenPairs.add(pairKey);
 
+      // 상위 요금제는 같은 급의 상위 요금제하고만 비교한다.
+      const { [fromId]: level, ...otherPlans } = constraints.aiPlans ?? {};
+      if (level && !findHigherPlan(brandById[toBrandId], level)) continue;
+      const { [toBrandId]: _unused, ...keptPlans } = otherPlans;
+      const nextAiPlans = level ? { ...keptPlans, [toBrandId]: level } : keptPlans;
+
       const nextBrandIds = selected.map((id) =>
         id === fromId ? toBrandId : id,
       );
-      const after = optimizeBundle(nextBrandIds, constraints, catalog);
+      const after = optimizeBundle(
+        nextBrandIds,
+        { ...constraints, aiPlans: nextAiPlans },
+        catalog,
+      );
       const extraSavingsKrw =
         baseline.optimalTotalKrw - after.optimalTotalKrw;
       if (extraSavingsKrw <= 0) continue;
@@ -126,7 +137,7 @@ export function findSwapSuggestions(
       const unlockedOffer =
         after.chosenOffers.find((o) =>
           o.coveredBrands.includes(toBrandId),
-        )?.offer.name ?? `${toBrand.name} 공식 경로`;
+        )?.offer.name ?? `${toBrand.name} 공식 홈페이지 결제`;
 
       suggestions.push({
         fromBrandId: fromId,
@@ -145,6 +156,7 @@ export function findSwapSuggestions(
         extraSavingsKrw,
         unlockedOfferName: unlockedOffer,
         nextBrandIds,
+        nextAiPlans,
       });
     }
   }

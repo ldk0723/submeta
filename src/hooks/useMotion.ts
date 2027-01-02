@@ -1,13 +1,9 @@
 import {
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type RefObject,
 } from 'react';
-
-const useIsomorphicLayoutEffect =
-  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
@@ -95,88 +91,11 @@ export function useScrollBottom(thresholdPx = 48): boolean {
   return atBottom;
 }
 
-export function useSlidingIndicator(
-  containerRef: RefObject<HTMLElement | null>,
-  activeKey: string,
-): { left: number; width: number; ready: boolean } {
-  const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false });
-
-  useIsomorphicLayoutEffect(() => {
-    const container = containerRef.current;
-    if (!container || typeof window === 'undefined') return;
-
-    const measure = () => {
-      const el = container.querySelector<HTMLElement>(
-        `[data-tab-key="${CSS.escape ? CSS.escape(activeKey) : activeKey}"]`,
-      );
-      if (!el) {
-        setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
-        return;
-      }
-      setIndicator({
-        left: el.offsetLeft,
-        width: el.offsetWidth,
-        ready: true,
-      });
-    };
-
-    measure();
-    const ro =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    ro?.observe(container);
-    window.addEventListener('resize', measure);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [containerRef, activeKey]);
-
-  return indicator;
-}
-
 export function useScrollReveal(
-  ref: RefObject<HTMLElement | null>,
-  rootMargin = '0px 0px -60px 0px',
+  _ref: RefObject<HTMLElement | null>,
+  _rootMargin = '0px 0px -60px 0px',
 ): boolean {
-  const reduced = usePrefersReducedMotion();
-  const [revealed, setRevealed] = useState(
-    () => typeof window === 'undefined',
-  );
-
-  useEffect(() => {
-    if (revealed) return;
-    if (reduced || typeof window === 'undefined') {
-      setRevealed(true);
-      return;
-    }
-
-    const el = ref.current;
-    if (!el) return;
-
-    const rect = el.getBoundingClientRect();
-    if (rect.top <= window.innerHeight * 0.96) {
-      setRevealed(true);
-      return;
-    }
-
-    if (typeof IntersectionObserver === 'undefined') {
-      setRevealed(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setRevealed(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.08, rootMargin },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [ref, rootMargin, reduced, revealed]);
-
+  const [revealed] = useState(true);
   return revealed;
 }
 

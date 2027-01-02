@@ -1,5 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {
+  getPresetQuestionSlugs,
+  summarizeQuestionMentions,
+} from '../src/engine/presets.ts';
+import { getCountedSlugs, summarizeRouteMentions } from '../src/engine/routeMentions.ts';
 
 const API_BASE = 'https://www.genrank.com/api/v2';
 const GATE_MS = 2100;
@@ -23,6 +28,17 @@ const UNOFFICIAL_DOMAINS = [
   'buts.co.kr',
   'gamsgo.com',
 ];
+// 답변을 감사할 질문: 측정 중인 질문 중 가격·구독을 묻는 것을 먼저, GenRank 점수 순으로 분야별 2개.
+// server/genrank.ts의 pickAuditQuestions와 같은 규칙이며 tests/audit-questions.test.ts가 대조한다.
+const PRICE_QUESTION_REGEX = /가성비|구독|요금|유료|무료|멤버십/;
+function pickAuditQuestions(questions) {
+  const active = questions
+    .filter((q) => q.status === 'active')
+    .sort((a, b) => b.score - a.score);
+  const aboutPrice = active.filter((q) => PRICE_QUESTION_REGEX.test(q.text));
+  const rest = active.filter((q) => !PRICE_QUESTION_REGEX.test(q.text));
+  return [...aboutPrice, ...rest].slice(0, 2);
+}
 const HUB_NAME_REGEX = /유독|T우주|티우주|KT\s?구독/i;
 
 function isUnofficial(domain) {
@@ -105,7 +121,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log('1/36 Fetching /runs...');
+  console.log('1 Fetching /runs...');
   const runsJson = await apiGet('/runs?language=ko&limit=5', apiKey);
   const completedRun = (runsJson.runs || []).find(
     (r) => r.status === 'completed',
@@ -115,6 +131,9 @@ async function main() {
 
   const categories = {};
   let totalQuestions = 0;
+  const catalog = JSON.parse(await fs.readFile(path.resolve('data/catalog.json'), 'utf8'));
+  const presetSlugs = new Set(getPresetQuestionSlugs(catalog));
+  const brandSlugs = getCountedSlugs(catalog);
   let globalTotalResp = 0;
   let globalOfficial = 0;
   let globalPrice = 0;
@@ -125,7 +144,7 @@ async function main() {
   let callNum = 1;
 
   for (const cat of CATEGORIES) {
-    console.log(`${++callNum}/36 Fetching rankings for ${cat.key}...`);
+    console.log(`${++callNum} Fetching rankings for ${cat.key}...`);
     const rankingsJson = await apiGet(
       `/categories/${cat.key}/rankings?language=ko&limit=30`,
       apiKey,
@@ -137,25 +156,25 @@ async function main() {
       weekStart = rankingsJson.meta.week_start;
     }
 
-    console.log(`${++callNum}/36 Fetching questions for ${cat.key}...`);
+    console.log(`${++callNum} Fetching questions for ${cat.key}...`);
     const questionsJson = await apiGet(
       `/categories/${cat.key}/questions?language=ko`,
       apiKey,
     );
 
-    console.log(`${++callNum}/36 Fetching graph for ${cat.key}...`);
+    console.log(`${++callNum} Fetching graph for ${cat.key}...`);
     const graphJson = await apiGet(
       `/categories/${cat.key}/graph?language=ko&nodes=20&domains=5`,
       apiKey,
     );
 
-    console.log(`${++callNum}/36 Fetching matrix for ${cat.key}...`);
+    console.log(`${++callNum} Fetching matrix for ${cat.key}...`);
     const matrixJson = await apiGet(
       `/categories/${cat.key}/matrix?language=ko&limit=15`,
       apiKey,
     );
 
-    console.log(`${++callNum}/36 Fetching citations for ${cat.key}...`);
+    console.log(`${++callNum} Fetching citations for ${cat.key}...`);
     const citationsJson = await apiGet(
       `/categories/${cat.key}/citations?language=ko&limit=8&urls=2`,
       apiKey,
@@ -172,14 +191,22 @@ async function main() {
     }));
     totalQuestions += questionsJson.total ?? normalizedQuestions.length;
 
-    // Fetch /results for top 2 questions per category (10 calls total) and aggregate ONLY
-    const top2 = normalizedQuestions.slice(0, 2);
-    for (const q of top2) {
-      console.log(`${++callNum}/36 Auditing results for ${q.slug}...`);
+    // Fetch /results for 2 questions per category and aggregate ONLY,
+    // and keep 4-week mention counts for the questions that presets are built from.
+    const audited = pickAuditQuestions(normalizedQuestions);
+    const forPresets = normalizedQuestions.filter((q) => presetSlugs.has(q.slug));
+    for (const q of new Set([...audited, ...forPresets])) {
+      console.log(`${++callNum} Auditing results for ${q.slug}...`);
       const resultsJson = await apiGet(
         `/questions/${encodeURIComponent(q.slug)}/results?language=ko`,
         apiKey,
       );
+      q.routeMentions = summarizeRouteMentions(resultsJson.responses || [], brandSlugs);
+      if (presetSlugs.has(q.slug)) {
+        const mentions = summarizeQuestionMentions(resultsJson);
+        if (mentions) q.mentions4w = mentions;
+      }
+      if (!audited.includes(q)) continue;
       const audit = auditResponses(resultsJson.responses || []);
       q.audit = audit;
       globalTotalResp += audit.totalResponses;

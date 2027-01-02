@@ -1,412 +1,447 @@
-import { useRef, useState } from 'react';
-import {
-  BRANDS,
-  CARRIER_LABELS,
-  CATEGORY_META,
-  PRESETS,
-} from '../engine/catalog';
-import { useSlidingIndicator } from '../hooks/useMotion';
-import { ScrollRevealSection } from './ScrollRevealSection';
+import { useEffect, useState } from 'react';
+import { genrankEntityUrl, genrankQuestionUrl } from '../engine/aiTax';
+import { findHigherPlan } from '../engine/aiPlans';
+import { BRANDS, calcDynamicKrw, CATEGORY_META, DEFAULT_FX_RATE } from '../engine/catalog';
+import type { ResolvedPreset } from '../engine/presets';
 import type {
+  AiPlanLevel,
+  AiPlans,
   BrandDef,
-  Carrier,
   FlexibilityScore,
   PresetDef,
   UiCategory,
-  UserConstraints,
 } from '../engine/types';
+import { buildBrandPath } from '../router';
+import { describeRankMove, getSproutTrend, Sprout } from './Sprout';
+import { MiniPotato } from './MiniPotato';
+import { handleNavClick } from './navClick';
 
-interface SubscriptionPickerProps {
+export interface SubscriptionPickerProps {
   selectedBrandIds: string[];
   onToggleBrand: (brandId: string) => void;
-  constraints: UserConstraints;
-  onUpdateConstraints: (patch: Partial<UserConstraints>) => void;
   flexMap: Map<string, FlexibilityScore>;
-  activePresetId: string | null;
+  /** 고른 구독의 월 정가 합계. 첫 화면 감자의 시작 금액과 같은 값을 넘긴다. */
+  totalKrw: number;
+  weekStart: string;
+  methodologyVersion: string;
   onApplyPreset: (preset: PresetDef) => void;
-  onReset: () => void;
+  naverClub?: boolean;
+  onToggleNaverClub?: (on: boolean) => void;
+  aiPlans?: AiPlans;
+  onChangeAiPlan?: (brandId: string, level: AiPlanLevel | null) => void;
+  fxRate?: number;
+  /** 지금 조건으로 다 깎았을 때 금액 */
+  peeledTotalKrw?: number;
   filter?: 'all' | UiCategory;
   onFilterChange?: (next: 'all' | UiCategory) => void;
   brands?: BrandDef[];
-  presets?: PresetDef[];
+  presets?: ResolvedPreset[];
+  onNavigate?: (href: string) => void;
 }
 
 const FILTER_TABS: Array<{ key: 'all' | UiCategory; label: string }> = [
   { key: 'all', label: '전체' },
   { key: 'ott', label: 'OTT' },
-  { key: 'music', label: '영상·음악' },
+  { key: 'music', label: '음악' },
   { key: 'reading', label: '독서' },
   { key: 'ai', label: 'AI' },
   { key: 'membership', label: '멤버십' },
 ];
 
-const GRADE_STYLES: Record<string, string> = {
-  S: 'bg-[var(--save-emerald-soft)] text-[var(--save-emerald)] border-[#A5D1BE]',
-  A: 'bg-[#EAF3F7] text-[#14536E] border-[#B4D4E0]',
-  B: 'bg-[#F3EFE6] text-[#59534B] border-[#D7CEC0]',
-  C: 'bg-[var(--warn-amber-soft)] text-[var(--warn-amber)] border-[#E5C18A]',
-  D: 'bg-[var(--stamp-red-soft)] text-[var(--stamp-red)] border-[#E5B0A8]',
-};
+/** 펼치기 전에 보이는 아홉 가지. 기본으로 뽑혀 있는 감자와 싹이 번갈아 보이는 순서다. */
+const FRONT_ROW_IDS = [
+  'netflix',
+  'claude',
+  'youtube-premium',
+  'tving',
+  'naver-membership',
+  'spotify',
+  'chatgpt',
+  'gemini',
+  'coupang-wow',
+];
 
-const CARRIERS: Carrier[] = ['MVNO', 'SKT', 'KT', 'LGU'];
+const won = (value: number) => value.toLocaleString('ko-KR');
 
 export function SubscriptionPicker({
   selectedBrandIds,
   onToggleBrand,
-  constraints,
-  onUpdateConstraints,
   flexMap,
-  activePresetId,
+  totalKrw,
+  weekStart,
+  methodologyVersion,
   onApplyPreset,
-  onReset,
-  filter: controlledFilter,
+  naverClub = false,
+  onToggleNaverClub,
+  aiPlans,
+  onChangeAiPlan,
+  fxRate = DEFAULT_FX_RATE,
+  peeledTotalKrw,
+  filter = 'all',
   onFilterChange,
   brands = BRANDS,
-  presets = PRESETS,
+  presets = [],
+  onNavigate,
 }: SubscriptionPickerProps) {
-  const [internalFilter, setInternalFilter] = useState<'all' | UiCategory>('all');
-  const activeFilter = controlledFilter ?? internalFilter;
-  const setFilter = (next: 'all' | UiCategory) => {
-    if (onFilterChange) {
-      onFilterChange(next);
-    } else {
-      setInternalFilter(next);
-    }
-  };
-
-  const tablistRef = useRef<HTMLDivElement | null>(null);
-  const tabIndicator = useSlidingIndicator(tablistRef, activeFilter);
-  const carrierIdx = Math.max(0, CARRIERS.indexOf(constraints.carrier));
-  const selectedSet = new Set(selectedBrandIds);
-
-  const visibleBrands =
-    activeFilter === 'all'
-      ? brands
-      : brands.filter((b) => b.uiCategory === activeFilter);
-
-  const toggleOwned = (id: string) => {
-    const exists = constraints.ownedMemberships.includes(id);
-    onUpdateConstraints({
-      ownedMemberships: exists
-        ? constraints.ownedMemberships.filter((m) => m !== id)
-        : [...constraints.ownedMemberships, id],
+  const [expanded, setExpanded] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  // 앞줄에 없는 구독을 한 번 뽑으면, 접혀 있어도 밭에서 사라지지 않게 기억한다.
+  const [keptIds, setKeptIds] = useState<string[]>(selectedBrandIds);
+  useEffect(() => {
+    setKeptIds((prev) => {
+      const added = selectedBrandIds.filter((id) => !prev.includes(id));
+      return added.length > 0 ? [...prev, ...added] : prev;
     });
+  }, [selectedBrandIds]);
+
+  const count = selectedBrandIds.length;
+  const activePreset = presets.find(
+    (preset) =>
+      preset.brandIds.length === count &&
+      preset.brandIds.every((id) => selectedBrandIds.includes(id)),
+  );
+  const query = searchQuery.trim().toLowerCase();
+  const showAll = expanded || filter !== 'all' || query !== '';
+
+  const ordered = [
+    ...FRONT_ROW_IDS.flatMap((id) => brands.filter((b) => b.id === id)),
+    ...brands.filter((b) => !FRONT_ROW_IDS.includes(b.id)),
+  ];
+  const isVisible = (brand: BrandDef) => {
+    if (!showAll) {
+      return (
+        FRONT_ROW_IDS.includes(brand.id) ||
+        keptIds.includes(brand.id) ||
+        selectedBrandIds.includes(brand.id)
+      );
+    }
+    return (
+      (filter === 'all' || brand.uiCategory === filter) &&
+      (query === '' ||
+        [brand.name, brand.tierLabel, brand.id].some((text) =>
+          text.toLowerCase().includes(query),
+        ))
+    );
   };
+  const hasVisible = ordered.some(isVisible);
+
+  const collapse = () => {
+    setExpanded(false);
+    setSearchQuery('');
+    onFilterChange?.('all');
+  };
+
+  const planPriceKrw = (plan: { directPriceKrw: number; usdPrice?: number }) =>
+    plan.usdPrice === undefined ? plan.directPriceKrw : calcDynamicKrw(plan.usdPrice, fxRate);
+  const pickedAi = brands.filter(
+    (brand) => brand.higherPlans?.length && selectedBrandIds.includes(brand.id),
+  );
+
+  const hasAiPlans = onChangeAiPlan !== undefined && pickedAi.length > 0;
+  const hasNaverClub =
+    onToggleNaverClub !== undefined &&
+    (naverClub ||
+      selectedBrandIds.includes('naver-membership') ||
+      Boolean(activePreset?.constraints.naverClub));
+
+  const replantAll = () => selectedBrandIds.forEach(onToggleBrand);
 
   return (
-    <ScrollRevealSection id="sec-picker" ariaLabel="01 구독 고르기">
-      <div
-        id="subscription-picker"
-        className="gogung-panel rounded-2xl p-5 sm:p-7 2xl:p-9"
+    <section
+      id="subscription-picker"
+      aria-labelledby="potato-field-heading"
+      className="potato-field -mx-4 scroll-mt-32 bg-[#6B4322] px-4 pt-9 text-[#FFF6DF] sm:mx-0 sm:rounded-[28px] sm:px-8 sm:pt-11"
+    >
+      <h2
+        id="potato-field-heading"
+        className="font-serif-kr text-[28px] leading-tight sm:text-[36px]"
       >
-      {/* Tab 1 Scoped Quick Preset Rail (wraps cleanly on mobile with zero clipping) */}
-      <div className="mb-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <span className="font-mono-label mr-1 shrink-0 text-[10px] font-bold text-[var(--ink-secondary)]">
-          PRESET
-        </span>
-        {presets.map((preset) => {
-          const active = activePresetId === preset.id;
+        감자밭에서 내 구독 캐기
+      </h2>
+      <p className="mt-2 max-w-[46em] text-base break-keep">
+        쓰는 구독을 톡 뽑으면 내 감자가 커져요. 싹이 클수록 이번 주 AI 추천 순위가 오른
+        구독이에요.
+      </p>
+
+      {showAll && (
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            role="group"
+            aria-label="구독 분야"
+            className="no-scrollbar flex gap-5 overflow-x-auto"
+          >
+            {FILTER_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                aria-pressed={filter === tab.key}
+                onClick={() => {
+                  setExpanded(true);
+                  onFilterChange?.(tab.key);
+                }}
+                className={`tap-target shrink-0 cursor-pointer border-b-2 text-[15px] whitespace-nowrap ${
+                  filter === tab.key
+                    ? 'border-[#FFF6DF] font-bold'
+                    : 'border-transparent font-medium hover:border-[#B9854D]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-3">
+            <label htmlFor="brand-picker-search" className="sr-only">
+              구독 이름 검색
+            </label>
+            <input
+              id="brand-picker-search"
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="구독 이름 검색"
+              className="tap-target w-full min-w-0 rounded-full bg-[#FCF5E3] px-4 text-base text-[#3A2415] placeholder:text-[#80603F] sm:w-52"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 접혀 있어도 모든 구독과 GenRank 링크가 첫 HTML에 남도록 숨기기만 한다. */}
+      <ul
+        className={`mt-5 grid grid-cols-3 gap-x-1 gap-y-3 sm:grid-cols-5 lg:grid-cols-9 ${
+          hasVisible ? '' : 'hidden'
+        }`}
+      >
+        {ordered.map((brand) => {
+          const picked = selectedBrandIds.includes(brand.id);
+          const flex = flexMap.get(brand.id);
+          const plan = findHigherPlan(brand, aiPlans?.[brand.id]);
+          const brandHref = buildBrandPath(brand.id);
           return (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => onApplyPreset(preset)}
-              className={`studio-card-hover min-h-[38px] shrink-0 cursor-pointer rounded-full border px-3 py-1.5 text-[11.5px] font-bold whitespace-nowrap sm:min-h-[40px] sm:px-3.5 sm:text-xs ${
-                active
-                  ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--ink-primary)]'
-              }`}
-            >
-              {active ? '● ' : ''}
-              {preset.label}
-            </button>
+            <li key={brand.id} className={isVisible(brand) ? 'min-w-0' : 'hidden'}>
+              <button
+                type="button"
+                onClick={() => onToggleBrand(brand.id)}
+                aria-pressed={picked}
+                className={`plant-button flex h-[calc(100%-44px)] flex-col justify-start w-full cursor-pointer rounded-[18px] px-1 pb-2.5 text-center leading-snug ${
+                  picked ? 'bg-[#85562F]' : 'hover:bg-[#764B27]'
+                }`}
+              >
+                <Sprout
+                  trend={getSproutTrend(flex?.rank, flex?.previousRank)}
+                  picked={picked}
+                  className="mx-auto block w-full max-w-[104px]"
+                />
+                <span className="block text-[15px] font-semibold break-keep">{brand.name}</span>
+                <span className="mt-0.5 block text-[13px] tabular-nums">
+                  {describeRankMove(flex?.rank, flex?.previousRank)}
+                </span>
+                <span className="block text-[13px] tabular-nums">
+                  월{' '}
+                  {won(plan ? planPriceKrw(plan) : (flex?.directPriceKrw ?? brand.directPriceKrw))}원
+                </span>
+              </button>
+              <div className="flex items-center justify-center gap-2.5 text-[13px] whitespace-nowrap">
+                <a
+                  href={genrankEntityUrl(brand.genrankSlug)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`${brand.name} GenRank 원문`}
+                  className="tap-target inline-flex items-center underline underline-offset-2"
+                >
+                  GenRank
+                </a>
+                <a
+                  href={brandHref}
+                  onClick={(event) => handleNavClick(event, brandHref, onNavigate)}
+                  aria-label={`${brand.name} 상세 보기`}
+                  className="tap-target inline-flex items-center underline underline-offset-2"
+                >
+                  상세
+                </a>
+              </div>
+            </li>
           );
         })}
+      </ul>
+
+      {!hasVisible && (
+        <p role="status" className="mt-6 text-base">
+          '{searchQuery.trim()}'와 맞는 구독이 이 밭에는 없어요.
+        </p>
+      )}
+
+      <div className="mt-2 flex flex-wrap items-center gap-x-5 text-[15px]">
         <button
           type="button"
-          onClick={onReset}
-          className="min-h-[38px] shrink-0 cursor-pointer px-2 text-xs font-semibold text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+          aria-expanded={showAll}
+          onClick={() => (showAll ? collapse() : setExpanded(true))}
+          className="tap-target cursor-pointer font-bold underline underline-offset-4"
         >
-          초기화
+          {showAll ? '접기' : `${brands.length}개 모두 보기`}
         </button>
-      </div>
-
-      {/* Editorial Section Header */}
-      <div className="flex flex-wrap items-end justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
-        <div>
-          <p className="font-mono-label text-[10px] font-bold text-[var(--stamp-red)]">
-            01 / SUBSCRIPTIONS
-          </p>
-          <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-[var(--ink-primary)]">
-            내 구독 고르기
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-            선택 즉시 실시간 영수증이 갱신됩니다 · 현재{' '}
-            <strong className="text-[var(--ink-primary)] tabular-nums">
-              {selectedBrandIds.length}종
-            </strong>{' '}
-            선택
-          </p>
-        </div>
-        {activeFilter !== 'all' && (
+        {count > 0 && (
+          <button
+            type="button"
+            onClick={replantAll}
+            className="tap-target cursor-pointer underline underline-offset-4"
+          >
+            모두 다시 심기
+          </button>
+        )}
+        {filter !== 'all' && (
           <a
-            href={CATEGORY_META[activeFilter].genrankUrl}
+            href={CATEGORY_META[filter].genrankUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-xs font-bold text-[var(--save-emerald)] underline underline-offset-2"
+            className="tap-target inline-flex items-center underline underline-offset-4"
           >
-            GenRank 순위 근거 ↗
+            {CATEGORY_META[filter].label} GenRank 순위
           </a>
         )}
       </div>
 
-      {/* Single-Row Sliding Underline Category Tabs */}
-      <div
-        ref={tablistRef}
-        role="tablist"
-        aria-label="구독 카테고리 필터"
-        className="relative mt-4 flex flex-nowrap gap-4 overflow-x-auto no-scrollbar border-b border-[var(--border-subtle)] sm:gap-6"
-      >
-        {FILTER_TABS.map((t) => {
-          const active = activeFilter === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              data-tab-key={t.key}
-              aria-selected={active}
-              onClick={() => setFilter(t.key)}
-              className={`tap-target relative shrink-0 cursor-pointer pb-2 text-sm font-bold whitespace-nowrap transition-colors ${
-                active
-                  ? 'text-[var(--ink-primary)]'
-                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 h-[2px] bg-[var(--ink-primary)] transition-[transform,width,opacity] duration-300"
-          style={{
-            width: tabIndicator.ready ? `${tabIndicator.width}px` : '0px',
-            transform: `translateX(${tabIndicator.left}px)`,
-            opacity: tabIndicator.ready ? 1 : 0,
-            transitionTimingFunction: 'var(--ease-gogung)',
-          }}
-        />
-      </div>
-
-      {/* Compact Responsive Grid (2-col mobile, 3-col tablet, 4-col desktop, 5-col 1920px) */}
-      <div
-        key={activeFilter}
-        className="animate-gallery-fade mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-4 2xl:grid-cols-5 2xl:gap-3"
-      >
-        {visibleBrands.map((brand) => {
-          const checked = selectedSet.has(brand.id);
-          const flex = flexMap.get(brand.id);
-          const grade = flex?.grade ?? 'B';
-          return (
-            <button
-              key={brand.id}
-              type="button"
-              onClick={() => onToggleBrand(brand.id)}
-              aria-pressed={checked}
-              className={`tap-target studio-card-hover flex cursor-pointer flex-col justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left sm:px-3 ${
-                checked
-                  ? 'border-[var(--ink-primary)] bg-[var(--bg-paper)] shadow-[inset_0_0_0_1px_var(--ink-primary)]'
-                  : 'border-[var(--border-subtle)] bg-white/90 hover:border-[#9E9486]'
-              }`}
-            >
-              <div className="flex w-full min-w-0 items-center gap-1.5">
-                <span
-                  className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border text-[9px] font-bold transition-colors sm:h-4 sm:w-4 sm:text-[10px] ${
-                    checked
-                      ? 'animate-check-pop border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
-                      : 'border-[#B8AEA0] bg-white text-transparent'
-                  }`}
-                  aria-hidden="true"
-                >
-                  ✓
-                </span>
-                <span className="truncate text-[12.5px] font-extrabold text-[var(--ink-primary)] sm:text-[13px]">
-                  {brand.name}
-                </span>
-              </div>
-
-              <div className="flex w-full items-center justify-between gap-1.5 pl-5 text-[10.5px] text-[var(--ink-secondary)] sm:text-[11px]">
-                <span className="min-w-0 truncate">{brand.tierLabel}</span>
-                <span className="flex shrink-0 items-center gap-1">
-                  <span
-                    className={`rounded border px-1 py-0.5 text-[9.5px] font-extrabold leading-none tabular-nums sm:text-[10px] ${
-                      GRADE_STYLES[grade]
-                    }`}
-                    title="구독 유연성 등급"
-                  >
-                    {grade}
-                  </span>
-                  {flex?.rank && (
-                    <span className="font-semibold tabular-nums text-[var(--ink-primary)]/70">
-                      #{flex.rank}
-                    </span>
-                  )}
-                </span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Preferences Panel */}
-      <div className="mt-5 border-t border-[var(--border-subtle)] pt-5">
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-sm font-extrabold text-[var(--ink-primary)]">
-            내 입맛 조건
-          </h3>
-          <span className="font-mono-label text-[10px] text-[var(--ink-secondary)]">
-            01-B / PREFERENCES
-          </span>
-        </div>
-
-        <div className="mt-3 space-y-3 2xl:grid 2xl:grid-cols-[1.15fr_1.45fr_0.9fr] 2xl:items-start 2xl:gap-6 2xl:space-y-0">
-          {/* Equal-width 4-segment Carrier Control with Sliding Charcoal Thumb */}
-          <div>
-            <span className="mb-1.5 block text-xs font-bold text-[var(--ink-secondary)]">
-              통신사
-            </span>
-            <div className="relative grid grid-cols-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-lg bg-[var(--ink-primary)] shadow-sm transition-transform duration-300"
-                style={{
-                  width: 'calc((100% - 8px) / 4)',
-                  transform: `translateX(${carrierIdx * 100}%)`,
-                  transitionTimingFunction: 'var(--ease-gogung)',
-                }}
-              />
-              {CARRIERS.map((c) => {
-                const active = constraints.carrier === c;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      onUpdateConstraints({
-                        carrier: c,
-                        uplusVip: c === 'LGU' ? constraints.uplusVip : false,
-                      })
-                    }
-                    className={`tap-target relative z-10 cursor-pointer rounded-lg text-xs font-bold transition-colors sm:text-sm ${
-                      active
-                        ? 'text-[#F7F3EC]'
-                        : 'text-[var(--ink-primary)] hover:text-[#000000]'
-                    }`}
-                  >
-                    {CARRIER_LABELS[c]}
-                  </button>
-                );
-              })}
-            </div>
+      <div className="mt-4 grid gap-x-14 gap-y-5 lg:grid-cols-[repeat(auto-fit,minmax(26rem,1fr))]">
+        <div>
+          <div className="flex flex-wrap items-center gap-2 text-[15px]">
+            <span className="mr-1 font-semibold">한 번에 캐기</span>
+            {presets.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={activePreset === preset}
+                onClick={() => onApplyPreset(preset)}
+                className={`tap-target cursor-pointer rounded-full px-4 font-medium whitespace-nowrap ${
+                  activePreset === preset
+                    ? 'bg-[#FCF5E3] text-[#3A2415]'
+                    : 'bg-[#563519] hover:bg-[#4A2D14]'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
           </div>
 
-          {/* Conditions Toggle Grid */}
-          <div>
-            <span className="mb-1.5 hidden text-xs font-bold text-[var(--ink-secondary)] 2xl:block">
-              할인 조건
-            </span>
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
-            <input
-              type="checkbox"
-              checked={constraints.allowAds}
-              onChange={(e) =>
-                onUpdateConstraints({ allowAds: e.target.checked })
-              }
-              className="h-4 w-4 accent-[#191715]"
-            />
-            광고형 허용
-          </label>
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
-            <input
-              type="checkbox"
-              checked={constraints.allowContract}
-              onChange={(e) =>
-                onUpdateConstraints({ allowContract: e.target.checked })
-              }
-              className="h-4 w-4 accent-[#191715]"
-            />
-            12개월 약정
-          </label>
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
-            <input
-              type="checkbox"
-              checked={constraints.allowAnnual}
-              onChange={(e) =>
-                onUpdateConstraints({ allowAnnual: e.target.checked })
-              }
-              className="h-4 w-4 accent-[#191715]"
-            />
-            연간 결제
-          </label>
-          <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
-            <input
-              type="checkbox"
-              checked={constraints.isStudent}
-              onChange={(e) =>
-                onUpdateConstraints({ isStudent: e.target.checked })
-              }
-              className="h-4 w-4 accent-[#191715]"
-            />
-            대학생 인증
-          </label>
-          {constraints.carrier === 'LGU' && (
-            <label className="tap-target col-span-2 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--stamp-red)] bg-[var(--stamp-red-soft)] px-3 py-1.5 text-xs font-bold text-[var(--stamp-red)] sm:text-[13px]">
-              <input
-                type="checkbox"
-                checked={Boolean(constraints.uplusVip)}
-                onChange={(e) =>
-                  onUpdateConstraints({ uplusVip: e.target.checked })
-                }
-                className="h-4 w-4 accent-[#C43A24]"
-              />
-              U+ VIP콕 (-4,000원)
-            </label>
+          {activePreset && (
+            <div className="mt-3 max-w-[46em] text-[15px] leading-relaxed break-keep">
+              <p className="font-semibold">{activePreset.description}</p>
+              {activePreset.evidence.length > 0 && (
+                <>
+                  <ul className="mt-1">
+                    {activePreset.evidence.map((item) => (
+                      <li key={item.brandId}>
+                        {brands.find((brand) => brand.id === item.brandId)?.name}
+                        {item.mentionedAs && `(${item.mentionedAs} 기준)`}:{' '}
+                        <a
+                          href={genrankQuestionUrl(item.questionSlug)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="underline underline-offset-4"
+                        >
+                          {item.questionText}
+                        </a>{' '}
+                        답변 {item.trials}개 중 {item.mentions}개
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 text-sm">
+                    최근 4주 GenRank 답변에 많이 나온 구독이에요. 질문은 감자 깎기가 골랐고, 이용자
+                    수는 아니에요.
+                  </p>
+                </>
+              )}
+              {activePreset.note && <p className="mt-1 text-sm">{activePreset.note}</p>}
+            </div>
           )}
-            </div>
-          </div>
-
-          {/* Owned Memberships (clean block label + 2-col row) */}
-          <div>
-            <span className="mb-1.5 block text-xs font-bold text-[var(--ink-secondary)]">
-              이미 쓰는 멤버십
-            </span>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
-                <input
-                  type="checkbox"
-                  checked={constraints.ownedMemberships.includes('naver-membership')}
-                  onChange={() => toggleOwned('naver-membership')}
-                  className="h-4 w-4 accent-[#191715]"
-                />
-                네이버 멤버십
-              </label>
-              <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--ink-primary)] sm:text-[13px]">
-                <input
-                  type="checkbox"
-                  checked={constraints.ownedMemberships.includes('coupang-wow')}
-                  onChange={() => toggleOwned('coupang-wow')}
-                  className="h-4 w-4 accent-[#191715]"
-                />
-                쿠팡 와우
-              </label>
-            </div>
-          </div>
         </div>
+        {(hasAiPlans || hasNaverClub) && (
+          <div className="space-y-4">
+          {hasAiPlans && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
+              {pickedAi.map((brand) => (
+                <label key={brand.id} className="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                  <span className="shrink-0 font-semibold">{brand.name} 요금제</span>
+                  <select
+                    value={aiPlans?.[brand.id] ?? ''}
+                    onChange={(event) =>
+                      onChangeAiPlan(brand.id, (event.target.value || null) as AiPlanLevel | null)
+                    }
+                    className="tap-target min-w-0 cursor-pointer rounded-full bg-[#FCF5E3] px-4 text-base text-[#3A2415] tabular-nums"
+                  >
+                    <option value="">기본 {won(planPriceKrw(brand))}원</option>
+                    {brand.higherPlans?.map((plan) => (
+                      <option key={plan.level} value={plan.level}>
+                        {plan.label} {won(planPriceKrw(plan))}원
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          )}
+          {hasNaverClub && (
+              <div className="text-[15px] leading-relaxed break-keep">
+                <label className="tap-target inline-flex cursor-pointer items-center gap-2.5 font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={naverClub}
+                    onChange={(e) => onToggleNaverClub(e.target.checked)}
+                    className="h-5 w-5 shrink-0 accent-[#FCF5E3]"
+                  />
+                  2004~2008년생이라 네이버 멤버십이 1년 무료예요
+                </label>
+                <p className="text-sm">
+                  스무살클럽에서 계정당 한 번 받고, 1년 뒤에는 월 4,900원이 더 나가요.
+                  {peeledTotalKrw !== undefined &&
+                    ` 지금 조건으로 다 깎으면 월 ${peeledTotalKrw.toLocaleString('ko-KR')}원이에요.`}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
       </div>
+
+      <p className="mt-4 pb-6 text-sm">
+        순위는 월요일마다 바뀌어요. 측정 주: {weekStart} (GenRank v{methodologyVersion}){' '}
+        <a
+          href="https://www.genrank.com/ko-kr"
+          target="_blank"
+          rel="noreferrer"
+          className="whitespace-nowrap underline underline-offset-2"
+        >
+          출처 GenRank.com
+        </a>
+      </p>
+
+      <div className="field-bar sticky bottom-0 z-20 -mx-4 flex items-center gap-3 bg-[#3A2415] px-4 py-3 sm:-mx-8 sm:rounded-b-[28px] sm:px-8">
+        <span className="flex h-12 w-14 shrink-0 items-center justify-center" aria-hidden="true">
+          {count > 0 && (
+            <MiniPotato
+              className="transition-[width] duration-300"
+              style={{ width: `${Math.min(100, 40 + count * 10)}%` }}
+            />
+          )}
+        </span>
+        <p aria-live="polite" className="min-w-0 flex-1 text-sm leading-tight">
+          {count > 0 ? (
+            <>
+              내 감자 {count}개
+              <span className="font-jua mt-0.5 block text-[22px] whitespace-nowrap tabular-nums sm:text-[26px]">
+                월 {won(totalKrw)}원
+              </span>
+            </>
+          ) : (
+            '쓰는 구독을 하나 이상 뽑아 주세요'
+          )}
+        </p>
+        {count > 0 && (
+          <a
+            href="#potato-board"
+            className="peel-press font-jua flex min-h-[52px] shrink-0 items-center justify-center rounded-full bg-[#FCF5E3] px-5 text-[17px] whitespace-nowrap text-[#3A2415] hover:bg-[#F1E2C3] sm:px-8 sm:text-xl"
+          >
+            <span className="hidden sm:inline">이 감자&nbsp;</span>깎으러 가기
+          </a>
+        )}
       </div>
-    </ScrollRevealSection>
+    </section>
   );
 }

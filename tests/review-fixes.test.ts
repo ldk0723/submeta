@@ -119,7 +119,7 @@ describe('final code review regression tests', () => {
     expect(isUnofficialDomain('blinkid.com')).toBe(false);
   });
 
-  it('receipt SVG escapes disclaimer once and keeps stamp above footer divider for 8 offers', () => {
+  it('receipt SVG escapes disclaimer once and keeps the stamp clear of the next divider for 8 offers', () => {
     const offers = Array.from({ length: 8 }, (_, i) => ({
       name: `오퍼 ${i + 1}`,
       hubName: '공식 허브',
@@ -144,14 +144,12 @@ describe('final code review regression tests', () => {
     expect(svg).not.toContain('&amp;amp;');
     expect(svg).toContain('A &amp; B');
 
-    const stampMatch = svg.match(/translate\(270,\s*(\d+)\)/);
-    const footerLines = [...svg.matchAll(/<line x1="48" y1="(\d+)"/g)].map((m) =>
-      Number(m[1]),
-    );
-    const stampY = Number(stampMatch?.[1] ?? 0);
-    const footerDividerY = footerLines[footerLines.length - 1] ?? 0;
-    // Stamp rect extends +30px down (plus slight rotation clearance -> require >= 40px gap)
-    expect(footerDividerY - stampY).toBeGreaterThanOrEqual(40);
+    const stampY = Number(svg.match(/translate\(\d+, (\d+)\) rotate/)?.[1]);
+    const nextLineY = [...svg.matchAll(/<line x1="62" y1="(\d+)"/g)]
+      .map((m) => Number(m[1]))
+      .find((lineY) => lineY > stampY);
+    // 도장은 가운데에서 아래로 31px 내려오고 살짝 기울어 있다.
+    expect(nextLineY! - stampY).toBeGreaterThanOrEqual(40);
   });
 
   it('optimizer enforces declared requiresMembershipOrOffer IDs generically for non-Naver add-ons', () => {

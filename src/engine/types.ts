@@ -18,6 +18,22 @@ export interface StructuralFlex {
   legalSharingAndWeb: number;
 }
 
+/** high: 월 12~16만원대(사용량 약 5배), top: 월 30만원 안팎 */
+/** 'past'는 요금이 오르기 전에 가입한 사람이 계속 내는 예전 가격 */
+export type AiPlanLevel = 'high' | 'top' | 'past';
+
+export interface HigherPlanDef {
+  level: AiPlanLevel;
+  label: string;
+  directPriceKrw: number;
+  usdPrice?: number;
+  /** 결제 문자에서 이 요금제를 알아보는 말 */
+  keywords: string[];
+  checkedAt: string;
+  /** 따로 더 내는 추가 상품. 이 구독이 묶인 상품의 나머지 구독은 그대로 둔다. */
+  addOn?: boolean;
+}
+
 export interface BrandDef {
   id: string;
   name: string;
@@ -31,6 +47,9 @@ export interface BrandDef {
   structuralFlex: StructuralFlex;
   officialUrl: string;
   cancelUrl?: string;
+  higherPlans?: HigherPlanDef[];
+  /** 정가 기준(tierLabel)보다 낮은 공식 요금제와 그 공식 웹 가격 */
+  lowerTier?: { label: string; priceKrw: number };
 }
 
 export interface OfferDef {
@@ -53,9 +72,13 @@ export interface OfferDef {
   /** 통신사 전용 오퍼 제한. 미지정 시 알뜰폰 포함 전 통신사 개방. */
   carriers?: Carrier[];
   hasAds: boolean;
+  /** 이 상품에 들어 있는 구독 중, 정가 기준보다 낮은 요금제로 제공되는 구독 */
+  lowerTierBrandIds?: string[];
   requiresContract: boolean;
   requiresAnnual: boolean;
   requiresStudent: boolean;
+  /** 네이버 스무살클럽(세는나이 20~24세) 1년 무료 대상만 쓸 수 있는 경로 */
+  requiresNaverClub?: boolean;
   /** LG U+ VIP콕 등 추가 정액 할인 */
   vipDiscountKrw?: number;
   /** 프로모션/요금유지 종료일 (YYYY-MM-DD) */
@@ -64,7 +87,11 @@ export interface OfferDef {
   checkedAt: string;
   note?: string;
   steps: string[];
+  /** 사용자가 명세서에 입력한 현재 결제를 그대로 두는 선택지 */
+  isCurrentPayment?: boolean;
 }
+
+export type AiPlans = Record<string, AiPlanLevel>;
 
 export interface UserConstraints {
   carrier: Carrier;
@@ -72,18 +99,27 @@ export interface UserConstraints {
   allowContract: boolean;
   allowAnnual: boolean;
   isStudent: boolean;
+  naverClub?: boolean;
   ownedMemberships: string[];
   referenceDate?: string;
   fxRate?: number;
   uplusVip?: boolean;
+  /** 기본이 아닌 AI 요금제를 쓰는 구독. 없으면 월 3만원 안팎의 기본 요금제다. */
+  aiPlans?: AiPlans;
+  /** 명세서에서 읽은 구독별 실제 월 결제액. 정가보다 싸면 '그대로 유지'도 후보가 된다. */
+  currentPaymentsKrw?: Record<string, number>;
 }
 
 export interface PresetDef {
-  id: 'office-ai-yt' | 'ott-binger' | 'mvno-student';
+  id: string;
   label: string;
   description: string;
+  /** 통계를 못 받았을 때만 쓰는 저장값 */
   brandIds: string[];
+  /** 어느 GenRank 질문에서 몇 개를 고를지 */
+  picks: Array<{ question: string; take: number; studentPriceOnly?: boolean }>;
   constraints: Partial<UserConstraints>;
+  note?: string;
 }
 
 export interface AdvisoryCardDef {
@@ -167,6 +203,30 @@ export interface SnapshotRanking {
   previous_rank: number | null;
 }
 
+export interface SnapshotQuestionMentions {
+  fromWeek: string;
+  toWeek: string;
+  trials: number;
+  brands: Array<{ slug: string; mentions: number; meanRank: number }>;
+}
+
+export type RouteKey =
+  | 'naver'
+  | 'udok'
+  | 'tups'
+  | 'kt'
+  | 'ssg'
+  | 'baemin'
+  | 'bundle'
+  | 'annual'
+  | 'student';
+
+/** GenRank 구독 slug별로, 그 구독이 나온 답변 수와 할인 경로를 말한 답변 수 */
+export type SnapshotQuestionRouteMentions = Record<
+  string,
+  { answers: number; routes: Partial<Record<RouteKey, number>> }
+>;
+
 export interface SnapshotQuestion {
   id: string;
   slug: string;
@@ -176,6 +236,10 @@ export interface SnapshotQuestion {
   score: number;
   weeks_measured: number;
   audit?: AuditSummary;
+  /** 추천 조합에 쓰는 질문에만 있는 최근 4주 언급 집계 */
+  mentions4w?: SnapshotQuestionMentions;
+  /** 답변 원문을 받은 질문에만 있는 할인 경로 언급 수(감자 깎기가 직접 센 값) */
+  routeMentions?: SnapshotQuestionRouteMentions;
 }
 
 export interface SnapshotGraphNode {
@@ -288,6 +352,7 @@ export interface SwapSuggestion {
   extraSavingsKrw: number;
   unlockedOfferName: string;
   nextBrandIds: string[];
+  nextAiPlans?: AiPlans;
 }
 
 export type FlexibilityGrade = 'S' | 'A' | 'B' | 'C' | 'D';
@@ -321,9 +386,13 @@ export interface ShareState {
   allowContract: boolean;
   allowAnnual: boolean;
   isStudent: boolean;
+  naverClub?: boolean;
   ownedMemberships: string[];
   uplusVip: boolean;
   swapApplied?: boolean;
+  modelId?: string;
+  iosBrandIds?: string[];
+  aiPlans?: AiPlans;
 }
 
 export interface ReceiptPayload {
@@ -341,6 +410,11 @@ export interface ReceiptPayload {
   savingsVsDirectKrw: number;
   annualSavingsKrw: number;
   disclaimer?: string;
+  /** AI 답변이 빠뜨린 할인을 적은 한 문장 */
+  missedSummary?: string;
+  /** 절약액을 나눈 줄. 합이 savingsVsDirectKrw와 같다. */
+  savingsRows?: Array<{ label: string; cutKrw: number }>;
+  originalPaidTotalKrw?: number;
 }
 
 export interface MvnoGuideEntry {
