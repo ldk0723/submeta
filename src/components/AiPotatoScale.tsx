@@ -227,7 +227,7 @@ export function AiPotatoScale({
                       : 'border-[#80603F] bg-[#FFFDF7] text-[#3A2415] hover:bg-[#F1E2C3]'
                   }`}
                 >
-                  {isSelected ? '도마에 올라감' : '도마에 올려 깎기'}
+                  {isSelected ? '깎는 중' : '이 조합 깎기'}
                 </button>
               </li>
             );

@@ -531,7 +531,7 @@ export default function App({ initialState }: AppProps) {
       setActivePresetId(null);
       setSwapAppliedBanner(null);
       setPreSwapBaseline(null);
-      showToast(`${parsed.brandIds.length}개 구독을 도마에 올려 껍질을 계산했습니다.`);
+      showToast(`${parsed.brandIds.length}개 구독의 껍질을 계산했습니다.`);
     } else {
       showToast('인식된 구독 브랜드가 없습니다. 브랜드명을 함께 입력해 주세요.');
     }
@@ -789,7 +789,7 @@ export default function App({ initialState }: AppProps) {
     setActivePresetId(null);
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
-    showToast(`'${profile.label}' 감자를 도마에 올렸습니다.`);
+    showToast(`'${profile.label}' 조합을 깎았습니다.`);
     if (typeof document !== 'undefined') {
       document
         .getElementById('potato-board')

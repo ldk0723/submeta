@@ -3,6 +3,7 @@ import { genrankCategoryUrl, genrankEntityUrl } from '../engine/aiTax';
 import { BRAND_BY_ID } from '../engine/catalog';
 import type { OptimizeResult, SwapSuggestion } from '../engine/types';
 import { buildBrandPath } from '../router';
+import { FoldSection } from './FoldSection';
 import { ScrollRevealSection } from './ScrollRevealSection';
 
 interface RouteAndSwapPanelProps {
@@ -51,29 +52,115 @@ export function RouteAndSwapPanel({
   const showRoutes = mode === 'both' || mode === 'routes';
   const showSwap = mode === 'both' || mode === 'swap';
 
+  const renderSwap = (swap: SwapSuggestion) => {
+      const fromHref = buildBrandPath(swap.fromBrandId);
+      const toHref = buildBrandPath(swap.toBrandId);
+      const fromBrand = BRAND_BY_ID[swap.fromBrandId];
+      const toBrand = BRAND_BY_ID[swap.toBrandId];
+      return (
+        <div
+          key={`${swap.fromBrandId}-${swap.toBrandId}`}
+          className="group flex flex-col gap-3 rounded-xl bg-[#4E3321] p-4 transition-colors duration-200 hover:bg-[#573620] sm:flex-row sm:items-center sm:justify-between sm:p-5"
+        >
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold sm:text-base">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <a
+                  href={fromHref}
+                  onClick={(e) => handleNavClick(e, fromHref, onNavigate)}
+                  className="text-[#FCF5E3] hover:underline hover:underline-offset-2"
+                >
+                  {swap.fromBrandName}
+                </a>
+                <span className="text-[13px] font-medium text-[#E2CDA6] tabular-nums">
+                  (#{swap.fromRank ?? '-'} · AI {swap.fromModelSupport}/{swap.modelCount})
+                </span>
+              </span>
+              <span
+                className="inline-block shrink-0 text-[#E2CDA6]"
+                aria-hidden="true"
+              >
+                →
+              </span>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <a
+                  href={toHref}
+                  onClick={(e) => handleNavClick(e, toHref, onNavigate)}
+                  className="text-[#FCF5E3] hover:underline hover:underline-offset-2"
+                >
+                  {swap.toBrandName}
+                </a>
+                <span className="text-[13px] font-medium text-[#FCF5E3] tabular-nums">
+                  (#{swap.toRank ?? '-'} · AI {swap.toModelSupport}/{swap.modelCount})
+                </span>
+              </span>
+            </div>
+            <p className="mt-1.5 text-[13px] text-[#E2CDA6] break-keep">
+              동반언급 {swap.coMentionAnswers}건 · 열리는 조합:{' '}
+              <strong className="text-[#FCF5E3]">
+                {swap.unlockedOfferName}
+              </strong>
+              {toBrand && (
+                <a
+                  href={genrankEntityUrl(toBrand.genrankSlug)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ml-2 whitespace-nowrap font-bold text-[#FCF5E3] underline underline-offset-2"
+                >
+                  GenRank 원문 ↗
+                </a>
+              )}
+              {fromBrand && (
+                <a
+                  href={genrankCategoryUrl(fromBrand.genrankCategoryKey)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ml-2 whitespace-nowrap font-bold text-[#E2CDA6] underline underline-offset-2"
+                >
+                  GenRank 동반언급 ↗
+                </a>
+              )}
+            </p>
+            <div className="mt-2 flex min-w-0 max-w-full flex-nowrap items-baseline gap-1.5 overflow-x-auto no-scrollbar tabular-nums sm:gap-2">
+              <span className="shrink-0 whitespace-nowrap text-[13px] text-[#E2CDA6] line-through">
+                월 {swap.beforeTotalKrw.toLocaleString('ko-KR')}원
+              </span>
+              <span className="font-display shrink-0 whitespace-nowrap text-lg font-bold text-[#FCF5E3] sm:text-xl">
+                월 {swap.afterTotalKrw.toLocaleString('ko-KR')}원
+              </span>
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-[#C9F24B] px-2.5 py-0.5 text-[#3A2415] text-[13px] font-bold">
+                -{swap.extraSavingsKrw.toLocaleString('ko-KR')}원/월
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onApplySwap(swap)}
+            className="tap-target peel-press w-full shrink-0 cursor-pointer rounded-xl bg-[#FCF5E3] px-5 py-2.5 text-sm font-bold text-[#3A2415] hover:bg-[#F1E2C3] sm:w-auto"
+          >
+            1클릭 대안 적용
+          </button>
+        </div>
+      );
+  };
+
   return (
     <>
       {showRoutes && (
         <ScrollRevealSection id="sec-routes" ariaLabel="02 최적 결제 경로">
           <div className="gogung-panel rounded-2xl p-5 sm:p-7 2xl:p-9">
-            <div className="flex flex-nowrap items-end justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[13px] font-bold text-[#3A2415]">
-                  02 · 최적 공식 경로
-                </p>
-                <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[#3A2415] sm:text-2xl">
-                  최적 공식 결제 경로
-                </h2>
-              </div>
-              <span className="shrink-0 whitespace-nowrap rounded-full border border-[#CDB48F] bg-[#F1E2C3] px-3 py-1 text-[13px] font-bold text-[#3A2415] tabular-nums">
-                {result.chosenOffers.length}개 경로 조합
-              </span>
-            </div>
-
+            <FoldSection
+              title="최적 공식 결제 경로"
+              summary={
+                result.chosenOffers.length > 0
+                  ? `${result.chosenOffers.length}곳에서 결제하면 월 ${result.optimalTotalKrw.toLocaleString('ko-KR')}원`
+                  : '감자밭에서 구독을 먼저 뽑아 주세요'
+              }
+            >
             {result.selectedBrandIds.length === 0 ? (
               <div className="mt-4 flex flex-col items-start justify-between gap-3 rounded-xl border border-[#E6D6B8] bg-[#F1E2C3] p-4 sm:flex-row sm:items-center">
                 <p className="text-base text-[#6B4B2E] break-keep">
-                  01 구독 고르기에서 이용 중인 서비스를 선택하면 가장 싼 공식 경로를 즉시 계산합니다.
+                  감자밭에서 쓰는 구독을 뽑으면 가장 싼 공식 경로를 즉시 계산합니다.
                 </p>
                 {onFillAiRank1 && (
                   <button
@@ -87,7 +174,7 @@ export function RouteAndSwapPanel({
               </div>
             ) : (
               <div
-                className={`mt-5 border-t border-[#E6D6B8] ${
+                className={`border-t border-[#E6D6B8] ${
                   result.chosenOffers.length >= 2
                     ? 'divide-y divide-[#E6D6B8] 2xl:grid 2xl:grid-cols-2 2xl:gap-5 2xl:divide-y-0 2xl:pt-5'
                     : 'divide-y divide-[#E6D6B8]'
@@ -203,6 +290,7 @@ export function RouteAndSwapPanel({
                 </p>
               </div>
             )}
+            </FoldSection>
           </div>
         </ScrollRevealSection>
       )}
@@ -215,14 +303,16 @@ export function RouteAndSwapPanel({
           >
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
-                <p className="text-[13px] font-bold text-[#FCF5E3]">
-                  03 · 동급 대안 깎기 {weekStart ? `· 측정 주: ${weekStart}` : ''}
-                </p>
                 <h2 className="font-serif-kr mt-0.5 text-xl font-bold tracking-tight text-[#FCF5E3] sm:text-2xl">
                   하나만 바꿔도 더 가벼운 동급 대안
                 </h2>
                 <p className="mt-1 text-[13px] text-[#E2CDA6] break-keep sm:text-base">
-                  동반언급 데이터와 6개 모델 합의에서 찾은 절약 대안
+                  AI 답변에 함께 나온 구독 중에서 골랐어요
+                  {weekStart && (
+                    <>
+                      . <span className="whitespace-nowrap">측정 주: {weekStart}</span>
+                    </>
+                  )}
                 </p>
               </div>
               {onUndoSwap && (
@@ -266,97 +356,16 @@ export function RouteAndSwapPanel({
               </div>
             ) : (
               <div className="mt-5 space-y-3">
-                {swaps.map((swap) => {
-                  const fromHref = buildBrandPath(swap.fromBrandId);
-                  const toHref = buildBrandPath(swap.toBrandId);
-                  const fromBrand = BRAND_BY_ID[swap.fromBrandId];
-                  const toBrand = BRAND_BY_ID[swap.toBrandId];
-                  return (
-                    <div
-                      key={`${swap.fromBrandId}-${swap.toBrandId}`}
-                      className="group flex flex-col gap-3 rounded-xl bg-[#4E3321] p-4 transition-colors duration-200 hover:bg-[#573620] sm:flex-row sm:items-center sm:justify-between sm:p-5"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold sm:text-base">
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                            <a
-                              href={fromHref}
-                              onClick={(e) => handleNavClick(e, fromHref, onNavigate)}
-                              className="text-[#FCF5E3] hover:underline hover:underline-offset-2"
-                            >
-                              {swap.fromBrandName}
-                            </a>
-                            <span className="text-[13px] font-medium text-[#E2CDA6] tabular-nums">
-                              (#{swap.fromRank ?? '-'} · AI {swap.fromModelSupport}/{swap.modelCount})
-                            </span>
-                          </span>
-                          <span
-                            className="inline-block shrink-0 text-[#E2CDA6]"
-                            aria-hidden="true"
-                          >
-                            →
-                          </span>
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                            <a
-                              href={toHref}
-                              onClick={(e) => handleNavClick(e, toHref, onNavigate)}
-                              className="text-[#FCF5E3] hover:underline hover:underline-offset-2"
-                            >
-                              {swap.toBrandName}
-                            </a>
-                            <span className="text-[13px] font-medium text-[#FCF5E3] tabular-nums">
-                              (#{swap.toRank ?? '-'} · AI {swap.toModelSupport}/{swap.modelCount})
-                            </span>
-                          </span>
-                        </div>
-                        <p className="mt-1.5 text-[13px] text-[#E2CDA6] break-keep">
-                          동반언급 {swap.coMentionAnswers}건 · 열리는 조합:{' '}
-                          <strong className="text-[#FCF5E3]">
-                            {swap.unlockedOfferName}
-                          </strong>
-                          {toBrand && (
-                            <a
-                              href={genrankEntityUrl(toBrand.genrankSlug)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="ml-2 whitespace-nowrap font-bold text-[#FCF5E3] underline underline-offset-2"
-                            >
-                              GenRank 원문 ↗
-                            </a>
-                          )}
-                          {fromBrand && (
-                            <a
-                              href={genrankCategoryUrl(fromBrand.genrankCategoryKey)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="ml-2 whitespace-nowrap font-bold text-[#E2CDA6] underline underline-offset-2"
-                            >
-                              GenRank 동반언급 ↗
-                            </a>
-                          )}
-                        </p>
-                        <div className="mt-2 flex min-w-0 max-w-full flex-nowrap items-baseline gap-1.5 overflow-x-auto no-scrollbar tabular-nums sm:gap-2">
-                          <span className="shrink-0 whitespace-nowrap text-[13px] text-[#E2CDA6] line-through">
-                            월 {swap.beforeTotalKrw.toLocaleString('ko-KR')}원
-                          </span>
-                          <span className="font-display shrink-0 whitespace-nowrap text-lg font-bold text-[#FCF5E3] sm:text-xl">
-                            월 {swap.afterTotalKrw.toLocaleString('ko-KR')}원
-                          </span>
-                          <span className="shrink-0 whitespace-nowrap rounded-full bg-[#C9F24B] px-2.5 py-0.5 text-[#3A2415] text-[13px] font-bold">
-                            -{swap.extraSavingsKrw.toLocaleString('ko-KR')}원/월
-                          </span>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => onApplySwap(swap)}
-                        className="tap-target peel-press w-full shrink-0 cursor-pointer rounded-xl bg-[#FCF5E3] px-5 py-2.5 text-sm font-bold text-[#3A2415] hover:bg-[#F1E2C3] sm:w-auto"
-                      >
-                        1클릭 대안 적용
-                      </button>
-                    </div>
-                  );
-                })}
+                {renderSwap(swaps[0])}
+                {swaps.length > 1 && (
+                  <details className="group/swap">
+                    <summary className="tap-target flex cursor-pointer list-none items-center font-bold underline underline-offset-4">
+                      <span className="group-open/swap:hidden">다른 대안 {swaps.length - 1}개 보기</span>
+                      <span className="hidden group-open/swap:inline">접기</span>
+                    </summary>
+                    <div className="mt-2 space-y-3">{swaps.slice(1).map(renderSwap)}</div>
+                  </details>
+                )}
               </div>
             )}
           </div>

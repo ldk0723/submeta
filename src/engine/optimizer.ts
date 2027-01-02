@@ -517,6 +517,19 @@ export function optimizeBundle(
       .filter((resolved) => resolved.offer.isCurrentPayment)
       .flatMap((resolved) => resolved.coveredBrands),
   );
+  // 정가 웹 결제가 이미 가장 싼 구독은 해지했다가 다시 가입할 필요가 없다.
+  const isPlainDirect = (resolved: ResolvedOffer) => {
+    const [id] = resolved.coveredBrands;
+    return (
+      resolved.coveredBrands.length === 1 &&
+      resolved.offer.hubName.startsWith('공식 웹') &&
+      resolved.effectivePriceKrw === getBrandDirectPriceKrw(id, fxRate, catalog) &&
+      (constraints.currentPaymentsKrw?.[id] ?? 0) <= resolved.effectivePriceKrw
+    );
+  };
+  for (const resolved of chosenOffers.filter(isPlainDirect)) {
+    keptBrandIds.add(resolved.coveredBrands[0]);
+  }
   for (const id of brandIds) {
     const b = brandById[id];
     if (!b || keptBrandIds.has(id)) continue;
@@ -536,6 +549,16 @@ export function optimizeBundle(
       });
       continue;
     }
+    if (isPlainDirect(resolved)) {
+      const brand = brandById[resolved.coveredBrands[0]];
+      steps.push({
+        order: order++,
+        kind: 'check',
+        label: `${brand.name}: 웹 결제면 그대로, 앱스토어 결제면 웹으로 변경`,
+        url: brand.officialUrl,
+      });
+      continue;
+    }
     steps.push({
       order: order++,
       kind: 'subscribe',
@@ -543,7 +566,7 @@ export function optimizeBundle(
       url: resolved.offer.sourceUrl,
     });
   }
-  if (chosenOffers.some((resolved) => !resolved.offer.isCurrentPayment)) {
+  if (steps.some((step) => step.kind === 'subscribe')) {
     steps.push({
       order: order++,
       kind: 'check',

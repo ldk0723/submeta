@@ -146,7 +146,7 @@ function buildNotFoundMeta(
   const safePath = pathname.startsWith('/') ? pathname : `/${pathname}`;
   return {
     title: '페이지를 찾을 수 없습니다 | 감자 깎기',
-    description: `요청한 경로가 존재하지 않습니다. 측정 주 ${snapshot.weekStart} 기준 ${catalog.brands.length}개 브랜드와 ${snapshot.totalQuestions}개 질문 감사 결과를 메인 도마 화면에서 확인할 수 있습니다.`,
+    description: `요청한 경로가 존재하지 않습니다. 측정 주 ${snapshot.weekStart} 기준 ${catalog.brands.length}개 브랜드와 ${snapshot.totalQuestions}개 질문 감사 결과를 첫 화면에서 확인할 수 있습니다.`,
     canonicalUrl: `${cleanOrigin}${safePath}`,
     ogImageUrl: `${cleanOrigin}/og.png`,
     ogType: 'website',
@@ -256,7 +256,7 @@ export function buildPageMeta(args: {
       const cliffPhrase = topCliff
         ? ` 동반추천 ${topCliff.brandAName}+${topCliff.brandBName}는 공식 결합 시 -${topCliff.savingsPct}%입니다.`
         : '';
-      const description = `측정 주 ${snapshot.weekStart} 기준 AI 1위 4분야 직구독 ${directKrw}을 도마 위에서 깎아 알감자 최적 ${optimalKrw}(결합 누락 껍질 ${taxKrw}/월)로 줄이고 6개 AI 모델 추천과 3개월 구독 로테이션을 비교합니다.${cliffPhrase}`;
+      const description = `측정 주 ${snapshot.weekStart} 기준 AI 1위 4분야 직구독 ${directKrw}을 깎아 알감자 최적 ${optimalKrw}(결합 누락 껍질 ${taxKrw}/월)로 줄이고 6개 AI 모델 추천과 3개월 구독 로테이션을 비교합니다.${cliffPhrase}`;
 
       return {
         title: `감자 깎기 — ${directKrw} → 알감자 최적 ${optimalKrw} 구독료 깎기`,

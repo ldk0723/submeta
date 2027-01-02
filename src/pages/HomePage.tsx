@@ -321,10 +321,10 @@ export function HomePage({
         </EvidenceDisclosure>
       </AiMissedFacts>
 
-      {/* 감자밭에서 구독 고르기 → 할인 조건 → 결제 경로와 영수증 */}
+      {/* 감자밭에서 구독 고르기 → 할인 조건 → 영수증 → 결제 경로 */}
       <div
         id="diagnostic-workspace"
-        className="scroll-mt-32 grid grid-cols-1 gap-6 lg:scroll-mt-20 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-start lg:gap-7"
+        className="scroll-mt-32 grid grid-cols-1 gap-6 lg:scroll-mt-20 lg:grid-cols-[minmax(0,1fr)_390px] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-7"
       >
         <div className="min-w-0 lg:col-span-2">
           <SubscriptionPicker
@@ -345,28 +345,16 @@ export function HomePage({
           />
         </div>
 
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0">
           <DiscountConditions
             constraints={constraints}
             onUpdateConstraints={onUpdateConstraints}
-          />
-
-          <RouteAndSwapPanel
-            mode="both"
-            weekStart={snapshot.weekStart}
-            result={result}
-            swaps={swaps}
-            onApplySwap={onApplySwap}
-            swapAppliedBanner={swapAppliedBanner}
-            onUndoSwap={onUndoSwap}
-            onFillAiRank1={onFillAiRank1}
-            onNavigate={onNavigate}
           />
         </div>
 
         <aside
           aria-label="알감자 영수증 사이드바"
-          className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100svh-5.5rem)] lg:overflow-y-auto lg:pr-1"
+          className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:sticky lg:top-20 lg:max-h-[calc(100svh-5.5rem)] lg:overflow-y-auto lg:pr-1"
         >
           <ReceiptSidebar
             layout="sidebar"
@@ -390,6 +378,20 @@ export function HomePage({
             onToggleIosBrand={onToggleIosBrand}
           />
         </aside>
+
+        <div className="min-w-0 space-y-6">
+          <RouteAndSwapPanel
+            mode="both"
+            weekStart={snapshot.weekStart}
+            result={result}
+            swaps={swaps}
+            onApplySwap={onApplySwap}
+            swapAppliedBanner={swapAppliedBanner}
+            onUndoSwap={onUndoSwap}
+            onFillAiRank1={onFillAiRank1}
+            onNavigate={onNavigate}
+          />
+        </div>
       </div>
 
       {/* Folded Evidence & Analysis Disclosures (Zero data deleted, 100% SSR HTML intact) */}
@@ -589,7 +591,7 @@ export function HomePage({
             href="#receipt-panel"
             className="tap-target peel-press inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#3A2415] px-4 text-[13px] font-bold text-[#FFFDF7] hover:bg-[#573620]"
           >
-            영수증 보기 ↑
+            영수증 보기
           </a>
         </div>
       </div>

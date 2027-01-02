@@ -59,7 +59,9 @@ export function DataStatusBanner({
   const showSlow = status === 'slow';
   const showLoading = status === 'loading';
   const topMovers = movers.slice(0, 4);
-  const impacted = weeklyImpact?.affectedMovers.slice(0, 3) ?? [];
+  const impacted = (weeklyImpact?.affectedMovers ?? [])
+    .filter((mover) => mover.relation === 'selected')
+    .slice(0, 3);
   const hasExpiry = (weeklyImpact?.expiringOffers.length ?? 0) > 0;
 
   return (
@@ -183,7 +185,7 @@ export function DataStatusBanner({
               </span>
             )}
             <span className="shrink-0 whitespace-nowrap font-bold text-[#6B4B2E]">
-              {impacted.length > 0 ? '내 조합 변동' : '주간 변동'}
+              {impacted.length > 0 ? '내 감자 변동' : '주간 변동'}
             </span>
             {(impacted.length > 0 ? impacted : topMovers).map((mover) => {
               const href = buildBrandPath(mover.brandId);

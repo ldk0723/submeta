@@ -15,7 +15,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { href: '/', label: '도마 홈', shortLabel: '도마' },
+  { href: '/', label: '홈', shortLabel: '홈' },
   { href: '/categories', label: '분야별 순위', shortLabel: '분야' },
   { href: '/brands', label: '브랜드', shortLabel: '브랜드' },
   { href: '/questions', label: '질문·근거', shortLabel: '근거' },

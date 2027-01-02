@@ -193,8 +193,8 @@ function buildOgPayload(args: {
       ...cross.coMentionBundleCliffs.map((c) => c.savingsPct),
     );
     return {
-      eyebrow: '감자 깎기 · 구독료 도마',
-      title: '구독 명세서 올려 껍질 깎고 알감자 요금만',
+      eyebrow: '구독료 깎기',
+      title: '내 구독료, 껍질만 깎아요',
       metric: `월 -${formatKrw(consensus.monthlyAiTaxKrw)}`,
       metricSub: `직구독 ${formatKrw(consensus.directTotalKrw)} → 알감자 ${formatKrw(consensus.optimalResult.optimalTotalKrw)} · 동반추천 최대 -${maxCliffPct}%`,
       footerLine,
@@ -361,34 +361,33 @@ export function buildOgSvg(payload: OgPayload): string {
   const metricBoxY = titleLines.length > 1 ? 336 : 316;
   const metricTextY = metricBoxY + 72;
   const metricSubY = metricBoxY + 114;
+  // 라임은 깎인 금액에만 쓴다.
+  const showsSaving = /-[\d,.]+(원|%)/.test(payload.metric);
 
   return [
     '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">',
-    '  <rect width="1200" height="630" fill="#D8B380" />',
-    '  <rect x="34" y="30" width="1132" height="570" rx="22" fill="#E6C99E" stroke="#8F5F32" stroke-width="5" />',
-    '  <rect x="58" y="54" width="1084" height="522" rx="14" fill="#FFFDF7" stroke="#C5A276" stroke-width="2" />',
-    '  <rect x="58" y="54" width="1084" height="12" rx="6" fill="#4A2C17" />',
+    '  <rect width="1200" height="630" fill="#FCF5E3" />',
     '  <g transform="translate(100, 98)">',
-    '    <rect x="0" y="0" width="44" height="44" rx="10" fill="#F3E5D5" stroke="#7A4B2A" stroke-width="2" />',
+    '    <rect x="0" y="0" width="44" height="44" rx="10" fill="#F1E2C3" stroke="#3A2415" stroke-width="2" />',
     '    <path d="M11 26c-2-5.8 1.7-12 7.8-12.8 6.4-.8 11.4 4.4 10.3 11.1-1 6-5.7 9.2-11 8.8-3.5-.2-5.9-3-7.1-7.1Z" fill="#F5C748" stroke="#9C6B14" stroke-width="1.5" />',
     '    <path d="M11 26c-2-5.8 1.7-12 7.8-12.8 2-.2 3.8.2 5.2 1-3 2.2-5 5.4-5.6 9.8-.4 3.2.1 6.1 1.2 8.4-4.2-.6-7.3-2.6-8.6-6.4Z" fill="#6E3C1B" />',
-    '    <path d="M22.2 12.6c0-3.4 2.1-5.5 5.1-5.8-.2 2.9-2 5.1-5.1 5.8Z" fill="#1A5E36" />',
+    '    <path d="M22.2 12.6c0-3.4 2.1-5.5 5.1-5.8-.2 2.9-2 5.1-5.1 5.8Z" fill="#8FA64A" />',
     '  </g>',
-    `  <text x="160" y="131" font-family="${fontFamily}" font-size="30" font-weight="700" fill="#1E150F">감자 깎기</text>`,
-    `  <text x="1100" y="128" text-anchor="end" font-family="${fontFamily}" font-size="20" font-weight="600" fill="#5B351A">${escapeXml(payload.eyebrow)}</text>`,
-    '  <line x1="100" y1="164" x2="1100" y2="164" stroke="#D8CCB6" stroke-width="2" />',
-    `  <text x="100" y="240" font-family="${fontFamily}" font-size="${titleSize}" font-weight="700" fill="#1E150F">${titleBlock}</text>`,
-    `  <rect x="100" y="${metricBoxY}" width="1000" height="142" rx="12" fill="#F3E5D5" stroke="#7A4B2A" stroke-width="2.5" />`,
-    `  <text x="132" y="${metricTextY}" font-family="${fontFamily}" font-size="58" font-weight="700" fill="#B8381E">${escapeXml(payload.metric)}</text>`,
-    `  <text x="132" y="${metricSubY}" font-family="${fontFamily}" font-size="24" font-weight="600" fill="#1A5E36">${escapeXml(payload.metricSub)}</text>`,
+    `  <text x="160" y="131" font-family="${fontFamily}" font-size="30" font-weight="700" fill="#3A2415">감자 깎기</text>`,
+    `  <text x="1100" y="128" text-anchor="end" font-family="${fontFamily}" font-size="20" font-weight="600" fill="#6B4B2E">${escapeXml(payload.eyebrow)}</text>`,
+    '  <line x1="100" y1="164" x2="1100" y2="164" stroke="#E6D6B8" stroke-width="2" />',
+    `  <text x="100" y="240" font-family="${fontFamily}" font-size="${titleSize}" font-weight="700" fill="#3A2415">${titleBlock}</text>`,
+    `  <rect x="100" y="${metricBoxY}" width="1000" height="142" rx="12" fill="${showsSaving ? '#C9F24B' : '#F1E2C3'}" />`,
+    `  <text x="132" y="${metricTextY}" font-family="${fontFamily}" font-size="58" font-weight="700" fill="#3A2415">${escapeXml(payload.metric)}</text>`,
+    `  <text x="132" y="${metricSubY}" font-family="${fontFamily}" font-size="24" font-weight="600" fill="#3A2415">${escapeXml(payload.metricSub)}</text>`,
     `  <g transform="translate(940, ${metricBoxY + 14})">`,
-    '    <ellipse cx="64" cy="96" rx="46" ry="9" fill="#C9AD88" opacity="0.7" />',
+    '    <ellipse cx="64" cy="96" rx="46" ry="9" fill="#3A2415" opacity="0.18" />',
     '    <path d="M18 62c-5-24 14-46 44-47 29-1 51 13 54 39 2 25-17 40-50 40-29 0-43-9-48-32Z" fill="#F5C748" stroke="#9C6B14" stroke-width="2.5" />',
     '    <path d="M18 62c-5-24 14-46 44-47 9-.5 17 1 24 4-12 9-23 20-30 36-5 13-5 27-1 37-19-2-32-10-37-30Z" fill="#6E3C1B" stroke="#3D1E0A" stroke-width="2" />',
-    '    <path d="M62 15c0-10 8-17 18-18-1 10-8 17-18 18Z" fill="#1A5E36" />',
+    '    <path d="M62 15c0-10 8-17 18-18-1 10-8 17-18 18Z" fill="#8FA64A" />',
     '  </g>',
-    '  <line x1="100" y1="518" x2="1100" y2="518" stroke="#D8CCB6" stroke-width="1.5" />',
-    `  <text x="100" y="552" font-family="${fontFamily}" font-size="20" font-weight="500" fill="#5E5348">${escapeXml(payload.footerLine)}</text>`,
+    '  <line x1="100" y1="518" x2="1100" y2="518" stroke="#E6D6B8" stroke-width="1.5" />',
+    `  <text x="100" y="552" font-family="${fontFamily}" font-size="20" font-weight="500" fill="#6B4B2E">${escapeXml(payload.footerLine)}</text>`,
     '</svg>',
   ].join('\n');
 }

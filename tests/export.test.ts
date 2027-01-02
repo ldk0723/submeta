@@ -38,7 +38,8 @@ describe('export and share utilities', () => {
     expect(svg).toContain('14,900');
     expect(svg).toContain('178,800');
     expect(svg).toContain('#FFFDF7');
-    expect(svg).toContain('#7A4B2A');
+    expect(svg).toContain('#3A2415');
+    expect(svg).toContain('#C9F24B');
   });
 
   it('generates valid CRLF .ics calendar with UTC timestamp and month-end clamping', () => {

@@ -1,4 +1,5 @@
 import { CARRIER_LABELS } from '../engine/catalog';
+import { FoldSection } from './FoldSection';
 import type { Carrier, UserConstraints } from '../engine/types';
 
 export interface DiscountConditionsProps {
@@ -23,14 +24,22 @@ export function DiscountConditions({
     });
   };
 
+  const summary = [
+    CARRIER_LABELS[constraints.carrier],
+    constraints.allowAds ? '광고형 허용' : '광고 없이',
+    constraints.allowContract && '12개월 약정',
+    constraints.allowAnnual && '연간 결제',
+    constraints.isStudent && '대학생',
+    constraints.ownedMemberships.length > 0 &&
+      `보유 멤버십 ${constraints.ownedMemberships.length}개`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   return (
     <section id="discount-conditions" className="gogung-panel scroll-mt-32 rounded-2xl p-5 sm:p-7">
-        <h2 className="font-serif-kr text-xl">내 할인 조건</h2>
-        <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-          바꾸면 감자와 영수증 금액이 바로 달라져요.
-        </p>
-
-        <div className="mt-4 space-y-3 2xl:grid 2xl:grid-cols-[1.15fr_1.45fr_0.9fr] 2xl:items-start 2xl:gap-6 2xl:space-y-0">
+      <FoldSection title="내 할인 조건" summary={summary}>
+        <div className="space-y-3 2xl:grid 2xl:grid-cols-[1.15fr_1.45fr_0.9fr] 2xl:items-start 2xl:gap-6 2xl:space-y-0">
           {/* Equal-width 4-segment Carrier Control with Sliding Charcoal Thumb */}
           <div>
             <span className="mb-1.5 block text-[13px] font-bold text-[var(--ink-secondary)]">
@@ -165,6 +174,7 @@ export function DiscountConditions({
             </div>
           </div>
         </div>
+      </FoldSection>
     </section>
   );
 }
