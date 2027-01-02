@@ -105,7 +105,7 @@ export function validateCatalogLedger(raw: unknown): CatalogValidationResult {
       (!Array.isArray(b.higherPlans) ||
         b.higherPlans.some(
           (plan) =>
-            (plan?.level !== 'high' && plan?.level !== 'top') ||
+            (plan?.level !== 'high' && plan?.level !== 'top' && plan?.level !== 'past') ||
             typeof plan.label !== 'string' ||
             !isNonNegativeFinite(plan.directPriceKrw) ||
             !Array.isArray(plan.keywords) ||

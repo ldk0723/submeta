@@ -19,7 +19,8 @@ export interface StructuralFlex {
 }
 
 /** high: 월 12~16만원대(사용량 약 5배), top: 월 30만원 안팎 */
-export type AiPlanLevel = 'high' | 'top';
+/** 'past'는 요금이 오르기 전에 가입한 사람이 계속 내는 예전 가격 */
+export type AiPlanLevel = 'high' | 'top' | 'past';
 
 export interface HigherPlanDef {
   level: AiPlanLevel;

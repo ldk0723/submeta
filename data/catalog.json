@@ -80,6 +80,17 @@
             "스포츠 패스"
           ],
           "checkedAt": "2027-01-02"
+        },
+        {
+          "level": "past",
+          "label": "스포츠패스(인상 전 와우)",
+          "directPriceKrw": 9900,
+          "addOn": true,
+          "keywords": [
+            "스포츠패스",
+            "스포츠 패스"
+          ],
+          "checkedAt": "2027-01-02"
         }
       ],
       "lowerTier": {

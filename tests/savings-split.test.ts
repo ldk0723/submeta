@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CATALOG } from '../src/engine/catalog';
 import { findHiddenBenefits } from '../src/engine/hiddenBenefits';
+import { parseBillingStatement } from '../src/engine/statementParser';
 import { optimizeBundle } from '../src/engine/optimizer';
 import { buildRedPenDiagnosis, computeLockedSavingsView } from '../src/engine/redPenDiagnosis';
 import { getSavingsRows, splitSavings } from '../src/engine/savingsSplit';
@@ -165,5 +166,8 @@ describe('절약액 나누기', () => {
       ).optimalTotalKrw;
     expect(total([])).toBe(7890 + 12400);
     expect(total(['coupang-wow'])).toBe(12400);
+    // 인상 전에 가입한 사람은 결제 문자의 9,900원을 예전 가격으로 알아본다.
+    const parsed = parseBillingStatement('쿠팡플레이 스포츠패스 9,900원', DEFAULT_CATALOG);
+    expect(parsed.aiPlans).toEqual({ 'coupang-play': 'past' });
   });
 });
