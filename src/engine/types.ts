@@ -64,6 +64,8 @@ export interface OfferDef {
   checkedAt: string;
   note?: string;
   steps: string[];
+  /** 사용자가 명세서에 입력한 현재 결제를 그대로 두는 선택지 */
+  isCurrentPayment?: boolean;
 }
 
 export interface UserConstraints {
@@ -76,6 +78,8 @@ export interface UserConstraints {
   referenceDate?: string;
   fxRate?: number;
   uplusVip?: boolean;
+  /** 명세서에서 읽은 구독별 실제 월 결제액. 정가보다 싸면 '그대로 유지'도 후보가 된다. */
+  currentPaymentsKrw?: Record<string, number>;
 }
 
 export interface PresetDef {

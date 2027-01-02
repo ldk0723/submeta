@@ -1,5 +1,6 @@
 import { calcDynamicKrw, DEFAULT_CATALOG, DEFAULT_FX_RATE } from './catalog';
 import { buildCatalogIndex } from './catalogSchema';
+import { getBrandDirectPriceKrw } from './optimizer';
 import type { CatalogLedger } from './types';
 
 export interface ParsedStatementItem {
@@ -10,6 +11,12 @@ export interface ParsedStatementItem {
   currency: 'KRW' | 'USD' | 'UNKNOWN';
   isIosInApp: boolean;
   iosReason: 'merchant-keyword' | 'amount-match' | null;
+  /**
+   * 금액을 그대로 쓰지 못했거나 설명이 필요한 경우.
+   * missing: 금액을 못 찾음, not-monthly: 월 요금으로 보기엔 너무 큼(둘 다 정가로 계산),
+   * above-list: 기준 요금제보다 비싸게 내는 중(입력 금액으로 계산)
+   */
+  amountNote: 'missing' | 'not-monthly' | 'above-list' | null;
 }
 
 export interface ParsedStatementResult {
@@ -103,6 +110,44 @@ const STRONG_IOS_KEYWORDS = [
   'itunes',
 ];
 
+/** 정가의 3배를 넘으면 연간 결제나 다른 상품으로 보고 월 지출로 쓰지 않는다. */
+const MAX_MONTHLY_MULTIPLE = 3;
+
+/** 결제 문자에서 금액으로 오해할 수 있는 날짜, 시각, 누적 금액을 지운다. */
+function stripStatementNoise(text: string): string {
+  return text
+    .replace(/(?:누적|잔액|한도|잔여)[^\d\n]{0,8}[\d,]+\s*원?/g, ' ')
+    .replace(/(?<![\d,.])\d{2,4}[./-]\d{1,2}[./-]\d{1,2}(?![\d,])/g, ' ')
+    .replace(
+      /(?<![\d,./])(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])(?![\d,/])/g,
+      ' ',
+    )
+    .replace(/\d{1,2}월\s*\d{1,2}일/g, ' ')
+    .replace(/(?<!\d)\d{1,2}:\d{2}(?::\d{2})?(?!\d)/g, ' ');
+}
+
+/** 한 줄에 구독이 여러 개면 금액을 기준으로 나눈다. */
+function splitMultiBrandLine(line: string): string[] {
+  const amountFirst = /^\s*₩?\s*\d{1,3}(?:,\d{3})+/.test(line);
+  const pieces = amountFirst
+    ? line.split(/\s+(?=₩?\s*\d{1,3}(?:,\d{3})+)/)
+    : line.split(/(?<=원|\d{3}|\$\d{1,3}|\.\d\d)\s+(?!원)/);
+  return pieces.filter((piece) => findAlias(piece)).length >= 2 ? pieces : [line];
+}
+
+const CARD_NOTICE_WORDS =
+  /승인|일시불|할부|개월|출금|결제|체크|카드|신용|금액|발신|web|krw|usd|원|님|신한|삼성|국민|kb|현대|롯데|하나|우리|농협|nh|비씨|bc|카카오뱅크|카카오|토스|케이뱅크|ibk|기업|은행|\S*\*\S*/gi;
+
+/** 가게 이름 없이 금액만 있는 줄인지. 다른 가게의 금액을 가져오지 않기 위한 확인이다. */
+function isAmountOnly(segment: string): boolean {
+  return !/\p{L}/u.test(segment.replace(CARD_NOTICE_WORDS, ' '));
+}
+
+function findAlias(segment: string): CompiledAlias | undefined {
+  const lower = segment.toLowerCase();
+  return SORTED_ALIASES.find((entry) => lower.includes(entry.alias));
+}
+
 function extractAmount(
   segment: string,
   fxRate: number,
@@ -164,25 +209,66 @@ export function parseBillingStatement(
 ): ParsedStatementResult {
   const { brandById } = buildCatalogIndex(catalog);
   const clipped = rawText.slice(0, 4000);
-  const segments = clipped
+  const segments = stripStatementNoise(clipped)
     .replace(/apple\.com\/bill/gi, 'apple.com__SLASH__bill')
     .split(/[\n/·]+|(?<!\d),(?!\d)/)
     .map((s) => s.replace(/apple\.com__SLASH__bill/gi, 'Apple.com/bill').trim())
+    .flatMap(splitMultiBrandLine)
+    .map((s) => s.trim())
     .filter(Boolean);
+
+  // 카드 문자처럼 금액과 가게 이름이 다른 줄에 있으면 서로 짝을 지어 준다.
+  const lines = segments.map((segment) => {
+    const matched = findAlias(segment);
+    const brand = matched ? brandById[matched.brandId] : undefined;
+    const amount = extractAmount(segment, fxRate);
+    return {
+      segment,
+      brand,
+      amount,
+      isLooseAmount: !brand && amount.amountKrw !== null && isAmountOnly(segment),
+    };
+  });
+  const firstLoose = lines.find(
+    (line) => line.isLooseAmount || (line.brand && line.amount.amountKrw === null),
+  );
+  const amountComesFirst = Boolean(firstLoose?.isLooseAmount);
+  const takeLooseAmount = (from: number, step: 1 | -1) => {
+    for (let i = from + step; i >= 0 && i < lines.length; i += step) {
+      if (lines[i].brand) return null;
+      if (lines[i].isLooseAmount) {
+        lines[i].isLooseAmount = false;
+        return lines[i].amount;
+      }
+    }
+    return null;
+  };
+  lines.forEach((line, index) => {
+    if (!line.brand || line.amount.amountKrw !== null) return;
+    line.amount = takeLooseAmount(index, amountComesFirst ? -1 : 1) ?? line.amount;
+  });
 
   const byBrand = new Map<string, ParsedStatementItem>();
   const unrecognizedLines: string[] = [];
 
-  for (const segment of segments) {
-    const lower = segment.toLowerCase();
-    const matched = SORTED_ALIASES.find((entry) => lower.includes(entry.alias));
-    if (!matched || !brandById[matched.brandId]) {
-      unrecognizedLines.push(segment);
+  for (const { segment, brand, amount } of lines) {
+    if (!brand) {
+      // 카드사 안내 문구나 금액만 있는 줄은 놓친 구독이 아니다.
+      if (!isAmountOnly(segment)) unrecognizedLines.push(segment);
       continue;
     }
 
-    const brand = brandById[matched.brandId];
-    const { amountKrw, currency } = extractAmount(segment, fxRate);
+    const lower = segment.toLowerCase();
+    const directPriceKrw = getBrandDirectPriceKrw(brand.id, fxRate, catalog);
+    const isNotMonthly =
+      amount.amountKrw !== null && amount.amountKrw > directPriceKrw * MAX_MONTHLY_MULTIPLE;
+    const amountKrw = isNotMonthly ? null : amount.amountKrw;
+    const currency = amount.currency;
+    const amountNote: ParsedStatementItem['amountNote'] = isNotMonthly
+      ? 'not-monthly'
+      : amountKrw === null
+        ? 'missing'
+        : null;
     const hasKeyword = detectIosKeyword(lower, brand.id);
     const hasAmountMatch =
       amountKrw !== null &&
@@ -208,6 +294,7 @@ export function parseBillingStatement(
           mergedAmount === amountKrw ? currency : existing.currency,
         isIosInApp: existing.isIosInApp || isIosInApp,
         iosReason: existing.iosReason ?? iosReason,
+        amountNote: mergedAmount === null ? existing.amountNote : null,
       });
     } else {
       byBrand.set(brand.id, {
@@ -218,11 +305,18 @@ export function parseBillingStatement(
         currency,
         isIosInApp,
         iosReason,
+        amountNote,
       });
     }
   }
 
-  const items = Array.from(byBrand.values());
+  const items = Array.from(byBrand.values()).map((item) =>
+    item.detectedAmountKrw !== null &&
+    !item.isIosInApp &&
+    item.detectedAmountKrw > getBrandDirectPriceKrw(item.brandId, fxRate, catalog)
+      ? { ...item, amountNote: 'above-list' as const }
+      : item,
+  );
   const brandIds = items.map((i) => i.brandId);
   const detectedIosBrandIds = items
     .filter((i) => i.isIosInApp)

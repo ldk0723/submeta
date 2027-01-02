@@ -80,6 +80,7 @@ export function PotatoPeelBoard({
   const isDone = !canPeel || pct >= 100;
   const topSwap = swaps[0] ?? null;
   const includesAds = result.chosenOffers.some((chosen) => chosen.offer.hasAds);
+  const keptCount = result.chosenOffers.filter((chosen) => chosen.offer.isCurrentPayment).length;
 
   const stopGlide = () => cancelAnimationFrame(frameRef.current);
 
@@ -215,6 +216,22 @@ export function PotatoPeelBoard({
     requestAnimationFrame(() => statementRef.current?.focus());
   };
 
+  // 명세서로 계산한 조합이 그대로일 때만, 금액을 어떻게 읽었는지 가격 아래에 알린다.
+  const isStatementCombo =
+    lastParseResult?.brandIds.join(',') === result.selectedBrandIds.join(',');
+  const amountNotes = (isStatementCombo ? (lastParseResult?.items ?? []) : []).flatMap((item) => {
+    if (item.amountNote === 'missing') {
+      return [`${item.brandName}: 금액을 찾지 못해 정가로 계산했어요.`];
+    }
+    if (item.amountNote === 'not-monthly') {
+      return [`${item.brandName}: 한 달 요금으로 보기엔 금액이 커서 정가로 계산했어요.`];
+    }
+    if (item.amountNote === 'above-list') {
+      return [`${item.brandName}: 기본 요금제보다 많이 내고 있어서, 절약액에 요금제를 낮추는 금액이 들어 있어요.`];
+    }
+    return [];
+  });
+
   const swapSummaryText = savingsView.swapsApplied
     .map((s) => `${s.fromBrandName} → ${s.toBrandName}`)
     .join(', ');
@@ -327,6 +344,14 @@ export function PotatoPeelBoard({
             </button>
           )}
 
+          {amountNotes.length > 0 && (
+            <ul className="mt-3 space-y-1 text-base font-medium break-keep">
+              {amountNotes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          )}
+
           <p className="mt-3 text-base text-[#80603F] break-keep">
             {!isDone && (
               <>
@@ -337,7 +362,9 @@ export function PotatoPeelBoard({
               ? '감자밭에서 쓰는 구독을 뽑으면 여기서 깎을 수 있어요.'
               : includesAds
                 ? '광고형 요금이 포함된 공식 최저가예요.'
-                : '광고 없는 공식 요금 기준이에요.'}
+                : keptCount > 0
+                  ? '지금 내는 금액이 더 싼 구독은 그대로 뒀어요.'
+                  : '광고 없는 공식 요금 기준이에요.'}
           </p>
           <p className="mt-0.5 text-base text-[#80603F]">
             측정 주: {weekStart} (GenRank v{methodologyVersion}){' '}

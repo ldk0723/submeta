@@ -434,6 +434,12 @@ export default function App({ initialState }: AppProps) {
     [constraints, fxRate, referenceDate],
   );
 
+  // 명세서 금액은 내 조합 계산에만 쓴다. AI 모델 비교나 구독별 시세에는 섞지 않는다.
+  const myConstraints = useMemo<UserConstraints>(
+    () => ({ ...effectiveConstraints, currentPaymentsKrw: pastedAmountsByBrand }),
+    [effectiveConstraints, pastedAmountsByBrand],
+  );
+
   const aiModelProfiles = useMemo(
     () => computeAiModelProfiles(snapshot, effectiveConstraints, catalog),
     [snapshot, effectiveConstraints, catalog],
@@ -450,13 +456,13 @@ export default function App({ initialState }: AppProps) {
   );
 
   const result = useMemo(
-    () => optimizeBundle(selectedBrandIds, effectiveConstraints, catalog, snapshot),
-    [selectedBrandIds, effectiveConstraints, catalog, snapshot],
+    () => optimizeBundle(selectedBrandIds, myConstraints, catalog, snapshot),
+    [selectedBrandIds, myConstraints, catalog, snapshot],
   );
 
   const swaps = useMemo(
-    () => findSwapSuggestions(selectedBrandIds, effectiveConstraints, snapshot, catalog),
-    [selectedBrandIds, effectiveConstraints, snapshot, catalog],
+    () => findSwapSuggestions(selectedBrandIds, myConstraints, snapshot, catalog),
+    [selectedBrandIds, myConstraints, snapshot, catalog],
   );
 
   const diagnosis = useMemo(
@@ -485,23 +491,23 @@ export default function App({ initialState }: AppProps) {
     () =>
       buildRotationPlan({
         selectedBrandIds,
-        constraints: effectiveConstraints,
+        constraints: myConstraints,
         snapshot,
         catalog,
         billingDay,
       }),
-    [selectedBrandIds, effectiveConstraints, snapshot, catalog, billingDay],
+    [selectedBrandIds, myConstraints, snapshot, catalog, billingDay],
   );
 
   const weeklyImpact = useMemo(
     () =>
       computeWeeklyReceiptImpact(
         selectedBrandIds,
-        effectiveConstraints,
+        myConstraints,
         snapshot,
         catalog,
       ),
-    [selectedBrandIds, effectiveConstraints, snapshot, catalog],
+    [selectedBrandIds, myConstraints, snapshot, catalog],
   );
 
   const flexibilityScores = useMemo(
@@ -568,6 +574,7 @@ export default function App({ initialState }: AppProps) {
         : [...prev, brandId];
       if (!next.includes(brandId)) {
         setDetectedIosBrandIds((iosPrev) => iosPrev.filter((id) => id !== brandId));
+        setPastedAmountsByBrand(({ [brandId]: _removed, ...rest }) => rest);
       }
       return next;
     });

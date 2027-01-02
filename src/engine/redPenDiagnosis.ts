@@ -116,8 +116,7 @@ export function computeLockedSavingsView(
 
 function allocateOptimalByBrand(
   result: OptimizeResult,
-  fxRate: number,
-  catalog: CatalogLedger,
+  paidByBrand: Map<string, number>,
 ): Map<string, number> {
   const allocated = new Map<string, number>();
   for (const id of result.selectedBrandIds) {
@@ -134,7 +133,7 @@ function allocateOptimalByBrand(
     }
 
     const weights = covered.map((id) =>
-      Math.max(1, getBrandDirectPriceKrw(id, fxRate, catalog)),
+      Math.max(1, paidByBrand.get(id) ?? 0),
     );
     const weightSum = weights.reduce((sum, w) => sum + w, 0);
     let distributed = 0;
@@ -228,7 +227,17 @@ export function buildRedPenDiagnosis(args: {
   const iosSet = new Set(args.detectedIosBrandIds);
   const topSwapFromId = swaps[0]?.fromBrandId ?? null;
 
-  const allocatedMap = allocateOptimalByBrand(result, fxRate, catalog);
+  // 명세서에서 읽은 금액이 있으면 그 금액이 실제 지출이다. 없으면 정가(iOS는 인앱 정가)로 본다.
+  const paidByBrand = new Map(
+    result.selectedBrandIds.map((id) => {
+      const directPriceKrw = getBrandDirectPriceKrw(id, fxRate, catalog);
+      const listedKrw = iosSet.has(id)
+        ? Math.max(directPriceKrw, brandById[id]?.iosPriceKrw ?? 0)
+        : directPriceKrw;
+      return [id, args.pastedAmountsByBrand?.[id] ?? listedKrw] as const;
+    }),
+  );
+  const allocatedMap = allocateOptimalByBrand(result, paidByBrand);
 
   let confirmedAppStoreTaxKrw = 0;
   let potentialAppStoreTaxKrw = 0;
@@ -244,13 +253,10 @@ export function buildRedPenDiagnosis(args: {
 
     const directPriceKrw = getBrandDirectPriceKrw(brandId, fxRate, catalog);
     const isIosDetected = iosSet.has(brandId);
-    const pastedAmount = args.pastedAmountsByBrand?.[brandId];
+    const paidKrw = paidByBrand.get(brandId) ?? directPriceKrw;
 
-    let paidKrw = directPriceKrw;
     if (isIosDetected) {
-      const candidateIos = pastedAmount ?? brand.iosPriceKrw ?? directPriceKrw;
-      paidKrw = Math.max(directPriceKrw, candidateIos);
-      confirmedAppStoreTaxKrw += paidKrw - directPriceKrw;
+      confirmedAppStoreTaxKrw += Math.max(0, paidKrw - directPriceKrw);
     } else if (brand.iosPriceKrw !== undefined && brand.iosPriceKrw > directPriceKrw) {
       potentialAppStoreTaxKrw += brand.iosPriceKrw - directPriceKrw;
     }
@@ -283,12 +289,12 @@ export function buildRedPenDiagnosis(args: {
     });
   }
 
-  const bundleMissTaxKrw = Math.max(0, result.savingsVsDirectKrw);
   const aiPopularityTaxKrw = swaps[0]?.extraSavingsKrw ?? 0;
-  const originalPaidTotalKrw = result.directTotalKrw + confirmedAppStoreTaxKrw;
+  const originalPaidTotalKrw = lineItems.reduce((sum, item) => sum + item.paidKrw, 0);
   const optimalTotalKrw = result.optimalTotalKrw;
   const afterSwapTotalKrw = swaps[0]?.afterTotalKrw ?? optimalTotalKrw;
-  const totalHeadlineCutKrw = bundleMissTaxKrw + confirmedAppStoreTaxKrw;
+  const totalHeadlineCutKrw = Math.max(0, originalPaidTotalKrw - optimalTotalKrw);
+  const bundleMissTaxKrw = Math.max(0, totalHeadlineCutKrw - confirmedAppStoreTaxKrw);
   const totalWithSwapCutKrw = totalHeadlineCutKrw + aiPopularityTaxKrw;
 
   const persona = classifyPersona({

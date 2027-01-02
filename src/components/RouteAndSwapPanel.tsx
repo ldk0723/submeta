@@ -173,7 +173,9 @@ export function RouteAndSwapPanel({
                     </div>
                     <div className="mt-2.5 flex flex-nowrap items-center justify-between gap-2 text-[13px] text-[#6B4B2E]">
                       <span className="shrink-0 whitespace-nowrap tabular-nums">
-                        확인일 {item.offer.checkedAt}
+                        {item.offer.isCurrentPayment
+                          ? '입력한 결제 금액 기준'
+                          : `확인일 ${item.offer.checkedAt}`}
                       </span>
                       <a
                         href={item.offer.sourceUrl}

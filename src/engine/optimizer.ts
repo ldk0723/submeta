@@ -359,6 +359,40 @@ export function getBrandDirectPriceKrw(
   return b.directPriceKrw;
 }
 
+/** 정가보다 싸게 내고 있는 구독은 '지금 결제 유지'를 후보로 넣어, 더 비싼 조합을 권하지 않게 한다. */
+function buildCurrentPaymentOffers(
+  brandIds: string[],
+  constraints: UserConstraints,
+  catalog: CatalogLedger,
+  brandById: Record<string, BrandDef>,
+  fxRate: number,
+): OfferDef[] {
+  return brandIds.flatMap((id) => {
+    const paidKrw = constraints.currentPaymentsKrw?.[id];
+    if (paidKrw === undefined || paidKrw >= getBrandDirectPriceKrw(id, fxRate, catalog)) {
+      return [];
+    }
+    return [
+      {
+        id: `current-${id}`,
+        name: `${brandById[id].name} 지금 결제 그대로`,
+        hubName: '현재 결제',
+        covers: [id],
+        priceKrw: paidKrw,
+        priceType: 'fixed' as const,
+        hasAds: false,
+        requiresContract: false,
+        requiresAnnual: false,
+        requiresStudent: false,
+        sourceUrl: brandById[id].officialUrl,
+        checkedAt: catalog.catalogCheckedAt,
+        steps: [],
+        isCurrentPayment: true,
+      },
+    ];
+  });
+}
+
 export function optimizeBundle(
   rawBrandIds: string[],
   constraints: UserConstraints,
@@ -368,7 +402,7 @@ export function optimizeBundle(
   const catalog = Array.isArray(catalogOrOffers)
     ? DEFAULT_CATALOG
     : catalogOrOffers;
-  const offers = Array.isArray(catalogOrOffers)
+  const baseOffers = Array.isArray(catalogOrOffers)
     ? catalogOrOffers
     : catalog.offers;
   const { brandById } = buildCatalogIndex(catalog);
@@ -378,6 +412,11 @@ export function optimizeBundle(
   );
   const referenceDate = constraints.referenceDate ?? getTodayIso();
   const fxRate = constraints.fxRate ?? DEFAULT_FX_RATE;
+  // 금액이 같으면 바꿀 필요가 없는 쪽이 이기도록 현재 결제를 앞에 둔다.
+  const offers = [
+    ...buildCurrentPaymentOffers(brandIds, constraints, catalog, brandById, fxRate),
+    ...baseOffers,
+  ];
 
   const directTotalKrw = brandIds.reduce(
     (sum, id) => sum + getBrandDirectPriceKrw(id, fxRate, catalog),
@@ -473,9 +512,14 @@ export function optimizeBundle(
   // Build ordered cancel -> subscribe -> check checklist
   const steps: OptimizeResult['steps'] = [];
   let order = 1;
+  const keptBrandIds = new Set(
+    chosenOffers
+      .filter((resolved) => resolved.offer.isCurrentPayment)
+      .flatMap((resolved) => resolved.coveredBrands),
+  );
   for (const id of brandIds) {
     const b = brandById[id];
-    if (!b) continue;
+    if (!b || keptBrandIds.has(id)) continue;
     steps.push({
       order: order++,
       kind: 'cancel',
@@ -484,6 +528,14 @@ export function optimizeBundle(
     });
   }
   for (const resolved of chosenOffers) {
+    if (resolved.offer.isCurrentPayment) {
+      steps.push({
+        order: order++,
+        kind: 'check',
+        label: `${resolved.offer.name} 유지 (${resolved.effectivePriceKrw.toLocaleString('ko-KR')}원/월)`,
+      });
+      continue;
+    }
     steps.push({
       order: order++,
       kind: 'subscribe',
@@ -491,7 +543,7 @@ export function optimizeBundle(
       url: resolved.offer.sourceUrl,
     });
   }
-  if (chosenOffers.length > 0) {
+  if (chosenOffers.some((resolved) => !resolved.offer.isCurrentPayment)) {
     steps.push({
       order: order++,
       kind: 'check',
