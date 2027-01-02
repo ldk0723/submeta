@@ -1,7 +1,8 @@
+import { applyAiPlans } from './aiPlans';
 import { calcDynamicKrw, DEFAULT_CATALOG, DEFAULT_FX_RATE } from './catalog';
 import { buildCatalogIndex } from './catalogSchema';
 import { getBrandDirectPriceKrw } from './optimizer';
-import type { CatalogLedger } from './types';
+import type { AiPlans, BrandDef, CatalogLedger, HigherPlanDef } from './types';
 
 export interface ParsedStatementItem {
   brandId: string;
@@ -26,6 +27,8 @@ export interface ParsedStatementResult {
   pastedAmountsByBrand: Record<string, number>;
   unrecognizedLines: string[];
   totalDetectedKrw: number;
+  /** 금액이나 이름으로 알아본 상위 AI 요금제 */
+  aiPlans?: AiPlans;
 }
 
 export interface SampleStatementDef {
@@ -150,6 +153,9 @@ function findAlias(segment: string): CompiledAlias | undefined {
   return SORTED_ALIASES.find((entry) => lower.includes(entry.alias));
 }
 
+/** 가장 비싼 구독(앱스토어의 최상위 AI 요금제)까지 읽는 상한 */
+const MAX_PAYMENT_KRW = 500000;
+
 function extractAmount(
   segment: string,
   fxRate: number,
@@ -172,7 +178,7 @@ function extractAmount(
     segment.match(/(\d{1,3}(?:,\d{3})+|\d{3,6})\s*원/);
   if (krwExplicit) {
     const val = Number(krwExplicit[1].replace(/,/g, ''));
-    if (Number.isFinite(val) && val >= 100 && val <= 200000) {
+    if (Number.isFinite(val) && val >= 100 && val <= MAX_PAYMENT_KRW) {
       return { amountKrw: val, currency: 'KRW' };
     }
     return { amountKrw: null, currency: 'UNKNOWN' };
@@ -182,7 +188,7 @@ function extractAmount(
   const bareMatch = segment.match(/(?:^|\s)(\d{1,3}(?:,\d{3})+|\d{4,6})(?:\s|$)/);
   if (bareMatch) {
     const val = Number(bareMatch[1].replace(/,/g, ''));
-    if (Number.isFinite(val) && val >= 100 && val <= 200000) {
+    if (Number.isFinite(val) && val >= 100 && val <= MAX_PAYMENT_KRW) {
       return { amountKrw: val, currency: 'KRW' };
     }
   }
@@ -202,6 +208,28 @@ function detectIosKeyword(lowerSegment: string, matchedBrandId: string): boolean
     return true;
   }
   return false;
+}
+
+/**
+ * 결제 줄에서 상위 AI 요금제를 알아본다. 30만원대는 기본 요금제의 1년 결제액과 겹치므로
+ * 금액만으로 정하지 않고 요금제 이름이 있을 때만 인정한다.
+ */
+function detectHigherPlan(
+  brand: BrandDef,
+  text: string,
+  amountKrw: number | null,
+  fxRate: number,
+): HigherPlanDef | undefined {
+  const priceOf = (plan: HigherPlanDef) =>
+    plan.usdPrice === undefined ? plan.directPriceKrw : calcDynamicKrw(plan.usdPrice, fxRate);
+  const plans = brand.higherPlans ?? [];
+  const named = plans.filter((plan) => plan.keywords.some((word) => text.includes(word)));
+  if (amountKrw === null) return named[0];
+  const gap = (plan: HigherPlanDef) => Math.abs(amountKrw - priceOf(plan)) / priceOf(plan);
+  // 앱스토어 결제는 웹보다 훨씬 비쌀 수 있어서, 이름이 있으면 가장 가까운 요금제로 본다.
+  const [closestNamed] = [...named].sort((a, b) => gap(a) - gap(b));
+  if (closestNamed && gap(closestNamed) < 0.6) return closestNamed;
+  return plans.find((plan) => plan.level === 'high' && gap(plan) <= 0.12);
 }
 
 export function parseBillingStatement(
@@ -251,6 +279,7 @@ export function parseBillingStatement(
   });
 
   const byBrand = new Map<string, ParsedStatementItem>();
+  const aiPlans: AiPlans = {};
   const unrecognizedLines: string[] = [];
 
   for (const { segment, brand, amount } of lines) {
@@ -261,7 +290,13 @@ export function parseBillingStatement(
     }
 
     const lower = segment.toLowerCase();
-    const directPriceKrw = getBrandDirectPriceKrw(brand.id, fxRate, catalog);
+    const higherPlan = detectHigherPlan(brand, lower, amount.amountKrw, fxRate);
+    if (higherPlan) aiPlans[brand.id] = higherPlan.level;
+    const directPriceKrw = getBrandDirectPriceKrw(
+      brand.id,
+      fxRate,
+      applyAiPlans(catalog, aiPlans),
+    );
     const isNotMonthly =
       amount.amountKrw !== null && amount.amountKrw > directPriceKrw * MAX_MONTHLY_MULTIPLE;
     const amountKrw = isNotMonthly ? null : amount.amountKrw;
@@ -274,6 +309,7 @@ export function parseBillingStatement(
     const hasKeyword = detectIosKeyword(lower, brand.id);
     const hasAmountMatch =
       amountKrw !== null &&
+      !aiPlans[brand.id] &&
       brand.iosPriceKrw !== undefined &&
       amountKrw >= brand.iosPriceKrw - 500;
     const isIosInApp = hasKeyword || hasAmountMatch;
@@ -312,10 +348,11 @@ export function parseBillingStatement(
     }
   }
 
+  const plannedCatalog = applyAiPlans(catalog, aiPlans);
   const items = Array.from(byBrand.values()).map((item) =>
     item.detectedAmountKrw !== null &&
     !item.isIosInApp &&
-    item.detectedAmountKrw > getBrandDirectPriceKrw(item.brandId, fxRate, catalog)
+    item.detectedAmountKrw > getBrandDirectPriceKrw(item.brandId, fxRate, plannedCatalog)
       ? { ...item, amountNote: 'above-list' as const }
       : item,
   );
@@ -340,5 +377,6 @@ export function parseBillingStatement(
     pastedAmountsByBrand,
     unrecognizedLines,
     totalDetectedKrw,
+    ...(Object.keys(aiPlans).length > 0 ? { aiPlans } : {}),
   };
 }

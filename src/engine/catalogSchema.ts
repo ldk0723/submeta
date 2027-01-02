@@ -100,6 +100,20 @@ export function validateCatalogLedger(raw: unknown): CatalogValidationResult {
     if (b.usdPrice !== undefined && !isNonNegativeFinite(b.usdPrice)) {
       errors.push(`invalid brand usdPrice: ${id}`);
     }
+    if (
+      b.higherPlans !== undefined &&
+      (!Array.isArray(b.higherPlans) ||
+        b.higherPlans.some(
+          (plan) =>
+            (plan?.level !== 'high' && plan?.level !== 'top') ||
+            typeof plan.label !== 'string' ||
+            !isNonNegativeFinite(plan.directPriceKrw) ||
+            !Array.isArray(plan.keywords) ||
+            !isValidIsoDate(plan.checkedAt),
+        ))
+    ) {
+      errors.push(`invalid brand higherPlans: ${id}`);
+    }
   }
 
   const offerIds = new Set<string>();

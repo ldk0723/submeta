@@ -3,7 +3,7 @@ import { BudgetRoom } from '../components/BudgetRoom';
 import { HiddenBenefitsRoom } from '../components/HiddenBenefitsRoom';
 import { SplitRoom } from '../components/SplitRoom';
 import { genrankCategoryUrl } from '../engine/aiTax';
-import type { CatalogLedger, SnapshotData, UserConstraints } from '../engine/types';
+import type { AiPlans, CatalogLedger, SnapshotData, UserConstraints } from '../engine/types';
 import { buildToolPath, type ToolKey } from '../router';
 
 export interface ToolPageProps {
@@ -13,7 +13,7 @@ export interface ToolPageProps {
   selectedBrandIds: string[];
   constraints: UserConstraints;
   ownedCardIds: string[];
-  onApplyBudgetCombo: (brandIds: string[]) => void;
+  onApplyBudgetCombo: (brandIds: string[], aiPlans?: AiPlans) => void;
   onUpdateConstraints: (patch: Partial<UserConstraints>) => void;
   onToggleOwnedCard: (cardId: string) => void;
   onAddBrandAndGoHome: (brandId: string) => void;

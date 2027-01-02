@@ -26,6 +26,7 @@ import {
 import type { RotationPlan } from '../engine/rotation';
 import type { ParsedStatementResult } from '../engine/statementParser';
 import type {
+  AiPlanLevel,
   CatalogLedger,
   FlexibilityScore,
   OptimizeResult,
@@ -70,6 +71,7 @@ export interface HomePageProps {
   onToggleBrand: (brandId: string) => void;
   constraints: UserConstraints;
   onUpdateConstraints: (patch: Partial<UserConstraints>) => void;
+  onChangeAiPlan: (brandId: string, level: AiPlanLevel | null) => void;
   flexMap: Map<string, FlexibilityScore>;
   onApplyPreset: (preset: PresetDef) => void;
   onApplyDefaultPreset: () => void;
@@ -156,6 +158,7 @@ export function HomePage({
   onToggleBrand,
   constraints,
   onUpdateConstraints,
+  onChangeAiPlan,
   flexMap,
   onApplyPreset,
   onApplyDefaultPreset,
@@ -335,6 +338,9 @@ export function HomePage({
             filter={pickerFilter}
             onFilterChange={onPickerFilterChange}
             brands={catalog.brands}
+            aiPlans={constraints.aiPlans}
+            onChangeAiPlan={onChangeAiPlan}
+            fxRate={fxRate}
             presets={resolvePresets(snapshot, catalog)}
             naverClub={Boolean(constraints.naverClub)}
             onToggleNaverClub={(on) => onUpdateConstraints({ naverClub: on })}

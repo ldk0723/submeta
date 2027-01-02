@@ -1,8 +1,11 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { genrankEntityUrl, genrankQuestionUrl } from '../engine/aiTax';
-import { BRANDS, CATEGORY_META } from '../engine/catalog';
+import { findHigherPlan } from '../engine/aiPlans';
+import { BRANDS, calcDynamicKrw, CATEGORY_META, DEFAULT_FX_RATE } from '../engine/catalog';
 import type { ResolvedPreset } from '../engine/presets';
 import type {
+  AiPlanLevel,
+  AiPlans,
   BrandDef,
   FlexibilityScore,
   PresetDef,
@@ -22,6 +25,9 @@ export interface SubscriptionPickerProps {
   onApplyPreset: (preset: PresetDef) => void;
   naverClub?: boolean;
   onToggleNaverClub?: (on: boolean) => void;
+  aiPlans?: AiPlans;
+  onChangeAiPlan?: (brandId: string, level: AiPlanLevel | null) => void;
+  fxRate?: number;
   /** 지금 조건으로 다 깎았을 때 금액 */
   peeledTotalKrw?: number;
   filter?: 'all' | UiCategory;
@@ -85,6 +91,9 @@ export function SubscriptionPicker({
   onApplyPreset,
   naverClub = false,
   onToggleNaverClub,
+  aiPlans,
+  onChangeAiPlan,
+  fxRate = DEFAULT_FX_RATE,
   peeledTotalKrw,
   filter = 'all',
   onFilterChange,
@@ -139,6 +148,12 @@ export function SubscriptionPicker({
     setSearchQuery('');
     onFilterChange?.('all');
   };
+
+  const planPriceKrw = (plan: { directPriceKrw: number; usdPrice?: number }) =>
+    plan.usdPrice === undefined ? plan.directPriceKrw : calcDynamicKrw(plan.usdPrice, fxRate);
+  const pickedAi = brands.filter(
+    (brand) => brand.higherPlans?.length && selectedBrandIds.includes(brand.id),
+  );
 
   const replantAll = () => selectedBrandIds.forEach(onToggleBrand);
 
@@ -210,6 +225,7 @@ export function SubscriptionPicker({
         {ordered.map((brand) => {
           const picked = selectedBrandIds.includes(brand.id);
           const flex = flexMap.get(brand.id);
+          const plan = findHigherPlan(brand, aiPlans?.[brand.id]);
           const brandHref = buildBrandPath(brand.id);
           return (
             <li key={brand.id} className={isVisible(brand) ? 'min-w-0' : 'hidden'}>
@@ -231,7 +247,8 @@ export function SubscriptionPicker({
                   {describeRankMove(flex?.rank, flex?.previousRank)}
                 </span>
                 <span className="block text-[13px] tabular-nums">
-                  월 {won(flex?.directPriceKrw ?? brand.directPriceKrw)}원
+                  월{' '}
+                  {won(plan ? planPriceKrw(plan) : (flex?.directPriceKrw ?? brand.directPriceKrw))}원
                 </span>
               </button>
               <div className="flex items-center justify-center gap-2.5 text-[13px] whitespace-nowrap">
@@ -293,6 +310,30 @@ export function SubscriptionPicker({
           </a>
         )}
       </div>
+
+      {onChangeAiPlan && pickedAi.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
+          {pickedAi.map((brand) => (
+            <label key={brand.id} className="flex max-w-full items-center gap-2.5">
+              <span className="shrink-0 font-semibold">{brand.name} 요금제</span>
+              <select
+                value={aiPlans?.[brand.id] ?? ''}
+                onChange={(event) =>
+                  onChangeAiPlan(brand.id, (event.target.value || null) as AiPlanLevel | null)
+                }
+                className="tap-target min-w-0 cursor-pointer rounded-full bg-[#FCF5E3] px-4 text-base text-[#3A2415] tabular-nums"
+              >
+                <option value="">기본 {won(planPriceKrw(brand))}원</option>
+                {brand.higherPlans?.map((plan) => (
+                  <option key={plan.level} value={plan.level}>
+                    {plan.label} {won(planPriceKrw(plan))}원
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2 text-[14px]">
         <span className="mr-1">한 번에 캐기</span>

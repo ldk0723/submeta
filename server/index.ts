@@ -5,6 +5,7 @@ import express from 'express';
 import { buildCatalogIndex } from '../src/engine/catalogSchema';
 import { computeFlexibilityScores } from '../src/engine/flexibility';
 import { generateBillingIcs } from '../src/engine/ics';
+import { sanitizeAiPlans } from '../src/engine/aiPlans';
 import { optimizeBundle } from '../src/engine/optimizer';
 import { findSwapSuggestions } from '../src/engine/swap';
 import type { Carrier, UserConstraints } from '../src/engine/types';
@@ -222,6 +223,7 @@ export function createApp(deps: AppDependencies = {}) {
         referenceDate: rawConstraints.referenceDate,
         fxRate: rawConstraints.fxRate ?? fxRate,
         uplusVip: rawConstraints.uplusVip ?? false,
+        aiPlans: sanitizeAiPlans(rawConstraints.aiPlans, catalog.ledger.brands),
       };
 
       let swaps = findSwapSuggestions(
@@ -233,6 +235,7 @@ export function createApp(deps: AppDependencies = {}) {
       let activeBrands = brandIds;
       if (body.applySwap && swaps.length > 0) {
         activeBrands = swaps[0].nextBrandIds;
+        constraints.aiPlans = swaps[0].nextAiPlans;
       }
 
       const result = optimizeBundle(

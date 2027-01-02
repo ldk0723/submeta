@@ -3,6 +3,7 @@ import {
   DEFAULT_FX_RATE,
   calcDynamicKrw,
 } from './catalog';
+import { applyAiPlans } from './aiPlans';
 import { buildCatalogIndex } from './catalogSchema';
 import type {
   BrandDef,
@@ -404,7 +405,7 @@ export function optimizeBundle(
 ): OptimizeResult {
   const catalog = Array.isArray(catalogOrOffers)
     ? DEFAULT_CATALOG
-    : catalogOrOffers;
+    : applyAiPlans(catalogOrOffers, constraints.aiPlans);
   const baseOffers = Array.isArray(catalogOrOffers)
     ? catalogOrOffers
     : catalog.offers;

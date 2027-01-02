@@ -261,7 +261,33 @@
         "legalSharingAndWeb": 10
       },
       "officialUrl": "https://chatgpt.com/pricing",
-      "cancelUrl": "https://chatgpt.com/#settings/Subscription"
+      "cancelUrl": "https://chatgpt.com/#settings/Subscription",
+      "higherPlans": [
+        {
+          "level": "high",
+          "label": "Pro 100",
+          "directPriceKrw": 159000,
+          "keywords": [
+            "pro 100",
+            "프로 100",
+            "chatgpt pro",
+            "gpt pro"
+          ],
+          "checkedAt": "2027-01-02"
+        },
+        {
+          "level": "top",
+          "label": "Pro 200",
+          "directPriceKrw": 299000,
+          "keywords": [
+            "pro 200",
+            "프로 200",
+            "gpt pro",
+            "chatgpt pro"
+          ],
+          "checkedAt": "2027-01-02"
+        }
+      ]
     },
     {
       "id": "claude",
@@ -279,7 +305,33 @@
         "legalSharingAndWeb": 10
       },
       "officialUrl": "https://claude.ai/upgrade",
-      "cancelUrl": "https://claude.ai/settings/billing"
+      "cancelUrl": "https://claude.ai/settings/billing",
+      "higherPlans": [
+        {
+          "level": "high",
+          "label": "Max",
+          "directPriceKrw": 159500,
+          "usdPrice": 100,
+          "keywords": [
+            "max",
+            "맥스"
+          ],
+          "checkedAt": "2027-01-02"
+        },
+        {
+          "level": "top",
+          "label": "Ultra",
+          "directPriceKrw": 319000,
+          "usdPrice": 200,
+          "keywords": [
+            "ultra",
+            "울트라",
+            "max",
+            "맥스"
+          ],
+          "checkedAt": "2027-01-02"
+        }
+      ]
     },
     {
       "id": "gemini",
@@ -295,7 +347,29 @@
         "legalSharingAndWeb": 14
       },
       "officialUrl": "https://one.google.com/about/plans",
-      "cancelUrl": "https://one.google.com/settings"
+      "cancelUrl": "https://one.google.com/settings",
+      "higherPlans": [
+        {
+          "level": "high",
+          "label": "AI Ultra 5배",
+          "directPriceKrw": 119000,
+          "keywords": [
+            "ultra",
+            "울트라"
+          ],
+          "checkedAt": "2027-01-02"
+        },
+        {
+          "level": "top",
+          "label": "AI Ultra 20배",
+          "directPriceKrw": 300000,
+          "keywords": [
+            "ultra",
+            "울트라"
+          ],
+          "checkedAt": "2027-01-02"
+        }
+      ]
     },
     {
       "id": "perplexity",
@@ -312,7 +386,20 @@
         "legalSharingAndWeb": 10
       },
       "officialUrl": "https://www.perplexity.ai/pro",
-      "cancelUrl": "https://www.perplexity.ai/settings/account"
+      "cancelUrl": "https://www.perplexity.ai/settings/account",
+      "higherPlans": [
+        {
+          "level": "top",
+          "label": "Max",
+          "directPriceKrw": 319000,
+          "usdPrice": 200,
+          "keywords": [
+            "max",
+            "맥스"
+          ],
+          "checkedAt": "2027-01-02"
+        }
+      ]
     },
     {
       "id": "naver-membership",

@@ -10,6 +10,7 @@ import {
   type AiModelProfile,
 } from './engine/aiTax';
 import { computeFlexibilityScores } from './engine/flexibility';
+import { applyAiPlans, sanitizeAiPlans } from './engine/aiPlans';
 import { optimizeBundle } from './engine/optimizer';
 import { getDefaultBrandIds } from './engine/presets';
 import {
@@ -24,6 +25,8 @@ import {
 } from './engine/statementParser';
 import { findSwapSuggestions } from './engine/swap';
 import type {
+  AiPlanLevel,
+  AiPlans,
   CatalogLedger,
   PresetDef,
   SnapshotData,
@@ -97,6 +100,7 @@ function buildInitialSelection(
           naverClub: fromQuery.naverClub,
           ownedMemberships: fromQuery.ownedMemberships,
           uplusVip: fromQuery.uplusVip,
+          aiPlans: fromQuery.aiPlans,
         },
         iosBrandIds: sanitizeBrandIds(fromQuery.iosBrandIds ?? [], catalog),
       };
@@ -256,6 +260,7 @@ export default function App({ initialState }: AppProps) {
                 ? sc.ownedMemberships.filter((m): m is string => typeof m === 'string')
                 : [],
               uplusVip: typeof sc.uplusVip === 'boolean' ? sc.uplusVip : false,
+              aiPlans: sanitizeAiPlans(sc.aiPlans, initialState.catalog.brands),
             });
           }
         }
@@ -314,6 +319,7 @@ export default function App({ initialState }: AppProps) {
             naverClub: parsed.naverClub,
             ownedMemberships: parsed.ownedMemberships,
             uplusVip: parsed.uplusVip,
+            aiPlans: parsed.aiPlans,
           });
         } else {
           hasUserInteractedRef.current = false;
@@ -345,6 +351,7 @@ export default function App({ initialState }: AppProps) {
       naverClub: constraints.naverClub,
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
+      aiPlans: constraints.aiPlans,
       swapApplied: Boolean(swapAppliedBanner),
       iosBrandIds: detectedIosBrandIds,
     });
@@ -408,6 +415,7 @@ export default function App({ initialState }: AppProps) {
               naverClub: parsed.naverClub,
               ownedMemberships: parsed.ownedMemberships,
               uplusVip: parsed.uplusVip,
+              aiPlans: parsed.aiPlans,
             });
           }
         }
@@ -432,16 +440,25 @@ export default function App({ initialState }: AppProps) {
   const effectiveConstraints = useMemo<UserConstraints>(
     () => ({
       ...constraints,
+      aiPlans: undefined,
       fxRate,
       referenceDate,
     }),
     [constraints, fxRate, referenceDate],
   );
 
-  // 명세서 금액은 내 조합 계산에만 쓴다. AI 모델 비교나 구독별 시세에는 섞지 않는다.
+  // 명세서 금액과 내가 고른 AI 요금제는 내 조합 계산에만 쓴다. AI 모델 비교나 구독별 시세에는 섞지 않는다.
   const myConstraints = useMemo<UserConstraints>(
-    () => ({ ...effectiveConstraints, currentPaymentsKrw: pastedAmountsByBrand }),
-    [effectiveConstraints, pastedAmountsByBrand],
+    () => ({
+      ...effectiveConstraints,
+      aiPlans: constraints.aiPlans,
+      currentPaymentsKrw: pastedAmountsByBrand,
+    }),
+    [effectiveConstraints, constraints.aiPlans, pastedAmountsByBrand],
+  );
+  const myCatalog = useMemo(
+    () => applyAiPlans(catalog, constraints.aiPlans),
+    [catalog, constraints.aiPlans],
   );
 
   const aiModelProfiles = useMemo(
@@ -477,7 +494,7 @@ export default function App({ initialState }: AppProps) {
         detectedIosBrandIds,
         pastedAmountsByBrand,
         snapshot,
-        catalog,
+        catalog: myCatalog,
         fxRate,
       }),
     [
@@ -486,7 +503,7 @@ export default function App({ initialState }: AppProps) {
       detectedIosBrandIds,
       pastedAmountsByBrand,
       snapshot,
-      catalog,
+      myCatalog,
       fxRate,
     ],
   );
@@ -532,6 +549,7 @@ export default function App({ initialState }: AppProps) {
       setSelectedBrandIds(parsed.brandIds);
       setDetectedIosBrandIds(parsed.detectedIosBrandIds);
       setPastedAmountsByBrand(parsed.pastedAmountsByBrand);
+      setConstraints((prev) => ({ ...prev, aiPlans: parsed.aiPlans }));
       setSwapAppliedBanner(null);
       setPreSwapBaseline(null);
       showToast(`${parsed.brandIds.length}개 구독의 껍질을 계산했습니다.`);
@@ -555,6 +573,7 @@ export default function App({ initialState }: AppProps) {
     setSelectedBrandIds(brandIds);
     setDetectedIosBrandIds([]);
     setPastedAmountsByBrand({});
+    setConstraints((prev) => ({ ...prev, aiPlans: undefined }));
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
     showToast('선택한 결합 세트를 영수증에 적용했습니다.');
@@ -586,6 +605,19 @@ export default function App({ initialState }: AppProps) {
     setConstraints((prev) => ({ ...prev, ...patch }));
   };
 
+  const handleChangeAiPlan = (brandId: string, level: AiPlanLevel | null) => {
+    hasUserInteractedRef.current = true;
+    setActiveModelId(null);
+    setConstraints((prev) => {
+      const { [brandId]: _removed, ...rest } = prev.aiPlans ?? {};
+      return { ...prev, aiPlans: level ? { ...rest, [brandId]: level } : rest };
+    });
+    // 붙여넣은 금액은 바꾸기 전 요금제의 것이다.
+    setPastedAmountsByBrand(({ [brandId]: _removed, ...rest }) => rest);
+    setSwapAppliedBanner(null);
+    setPreSwapBaseline(null);
+  };
+
   const handleToggleOwnedCard = (cardId: string) => {
     setOwnedCardIds((prev) => {
       const next = prev.includes(cardId)
@@ -603,6 +635,7 @@ export default function App({ initialState }: AppProps) {
   const handleFillAiRank1 = () => {
     hasUserInteractedRef.current = true;
     setSelectedBrandIds(getDefaultConsensusBrandIds(snapshot, catalog));
+    setConstraints((prev) => ({ ...prev, aiPlans: undefined }));
     setDetectedIosBrandIds([]);
     setPastedAmountsByBrand({});
     setSwapAppliedBanner(null);
@@ -660,6 +693,7 @@ export default function App({ initialState }: AppProps) {
           }
         : {
             brandIds: [...selectedBrandIds],
+            aiPlans: constraints.aiPlans,
             originalPaidTotalKrw: diagnosis.originalPaidTotalKrw,
             directTotalKrw: result.directTotalKrw,
             optimalBeforeSwapKrw: result.optimalTotalKrw,
@@ -673,6 +707,7 @@ export default function App({ initialState }: AppProps) {
           },
     );
     setSelectedBrandIds([...swap.nextBrandIds]);
+    setConstraints((prev) => ({ ...prev, aiPlans: swap.nextAiPlans }));
     setSwapAppliedBanner(
       `${swap.fromBrandName} → ${swap.toBrandName} 적용 (월 ${swap.extraSavingsKrw.toLocaleString('ko-KR')}원 추가 절감)`,
     );
@@ -683,6 +718,7 @@ export default function App({ initialState }: AppProps) {
     if (!preSwapBaseline) return;
     hasUserInteractedRef.current = true;
     setSelectedBrandIds(preSwapBaseline.brandIds);
+    setConstraints((prev) => ({ ...prev, aiPlans: preSwapBaseline.aiPlans }));
     setPreSwapBaseline(null);
     setSwapAppliedBanner(null);
     showToast('이전 조합으로 되돌렸습니다.');
@@ -743,6 +779,7 @@ export default function App({ initialState }: AppProps) {
       naverClub: constraints.naverClub,
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
+      aiPlans: constraints.aiPlans,
       swapApplied: false,
       iosBrandIds: detectedIosBrandIds,
     });
@@ -751,9 +788,11 @@ export default function App({ initialState }: AppProps) {
     navigate(`/${query}#receipt-panel`);
   };
 
-  const handleApplyBudgetCombo = (brandIds: string[]) => {
+  const handleApplyBudgetCombo = (brandIds: string[], aiPlans?: AiPlans) => {
     hasUserInteractedRef.current = true;
     setSelectedBrandIds(brandIds);
+    setPastedAmountsByBrand({});
+    setConstraints((prev) => ({ ...prev, aiPlans }));
     setSwapAppliedBanner(null);
     setPreSwapBaseline(null);
     const query = serializeShareQuery({
@@ -766,6 +805,7 @@ export default function App({ initialState }: AppProps) {
       naverClub: constraints.naverClub,
       ownedMemberships: constraints.ownedMemberships,
       uplusVip: Boolean(constraints.uplusVip),
+      aiPlans,
       swapApplied: false,
       iosBrandIds: detectedIosBrandIds,
     });
@@ -777,6 +817,7 @@ export default function App({ initialState }: AppProps) {
     hasUserInteractedRef.current = true;
     setActiveModelId(profile.id);
     setSelectedBrandIds([...profile.brandIds]);
+    setConstraints((prev) => ({ ...prev, aiPlans: undefined }));
     setDetectedIosBrandIds([]);
     setPastedAmountsByBrand({});
     setSwapAppliedBanner(null);
@@ -864,6 +905,7 @@ export default function App({ initialState }: AppProps) {
             }}
             constraints={constraints}
             onUpdateConstraints={handleUpdateConstraints}
+            onChangeAiPlan={handleChangeAiPlan}
             flexMap={flexMap}
             onApplyPreset={(preset) => {
               setActiveModelId(null);

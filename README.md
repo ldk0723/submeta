@@ -18,7 +18,7 @@ npm run build
 # 3. SSR 서버 실행 (기본 http://localhost:8080)
 npm start
 
-# 4. 오프라인 원장 감사 + 전체 테스트 (22파일 · 143테스트)
+# 4. 오프라인 원장 감사 + 전체 테스트 (23파일 · 149테스트)
 npm run check-catalog -- --offline-audit && npm test
 
 # 5. GenRank 스냅샷 갱신 (서버 환경변수 GENRANK_API_KEY 필요)
@@ -58,7 +58,7 @@ npm run refresh-snapshot
 | `/brands/chatgpt` | 브랜드별 4통신사 최저가·iOS 차액·AI 지지 | `/og/brand/chatgpt.png` |
 | `/questions` | GenRank 질문 36개 응답 감사 목록 | `/og/questions.png` |
 | `/questions/ai-assistants-best-general` | 질문별 공식 경유·인앱 경고 감사 결과 | `/og/question/ai-assistants-best-general.png` |
-| `/tools/budget`, `/tools/benefits`, `/tools/split` | 예산 설계·숨은 혜택·공식 공동 정산 도구 | `/og/tool/{budget,benefits,split}.png` |
+| `/tools/budget`, `/tools/benefits`, `/tools/split` | 예산 설계(월 20만원까지, AI Ultra·Pro·Max 요금제 선택)·숨은 혜택·공식 공동 정산 도구 | `/og/tool/{budget,benefits,split}.png` |
 
 ## GenRank.com API v2 호출 경로 (1회 갱신 = 42콜)
 

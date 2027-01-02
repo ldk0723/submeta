@@ -182,7 +182,8 @@ function findGraphRotationCandidate(
 } | null {
   const { brandById } = buildCatalogIndex(catalog);
   const brand = brandById[brandId];
-  if (!brand) return null;
+  // 상위 AI 요금제를 기본 요금제와 번갈아 쓰는 것은 같은 급의 교대가 아니다.
+  if (!brand || constraints.aiPlans?.[brandId]) return null;
 
   const cat = snapshot.categories?.[brand.genrankCategoryKey];
   if (!cat?.graph?.nodes || !cat?.graph?.edges) return null;

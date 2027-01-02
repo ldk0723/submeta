@@ -1,20 +1,24 @@
 import { useMemo, useState, type MouseEvent } from 'react';
+import { sanitizeAiPlans } from '../engine/aiPlans';
 import {
   recommendByBudget,
   type BudgetCategory,
 } from '../engine/budgetRecommender';
-import type { CatalogLedger, SnapshotData, UserConstraints } from '../engine/types';
+import type { AiPlans, CatalogLedger, SnapshotData, UserConstraints } from '../engine/types';
 import { buildBrandPath } from '../router';
 
 interface BudgetRoomProps {
   constraints: UserConstraints;
   snapshot: SnapshotData | null;
   catalog: CatalogLedger;
-  onApplyCombo: (brandIds: string[]) => void;
+  onApplyCombo: (brandIds: string[], aiPlans?: AiPlans) => void;
   onNavigate?: (href: string) => void;
 }
 
-const BUDGET_PRESETS = [15000, 25000, 35000, 50000];
+const MAX_BUDGET_KRW = 200000;
+/** 상위 AI 요금제에 OTT 하나를 더해도 넉넉한 금액 */
+const HIGH_AI_BUDGET_KRW = 150000;
+const BUDGET_PRESETS = [15000, 25000, 50000, 100000, 150000, 200000];
 const CATEGORY_OPTIONS: Array<{ key: BudgetCategory; label: string }> = [
   { key: 'ai', label: 'AI 어시스턴트' },
   { key: 'ott', label: 'OTT' },
@@ -49,7 +53,9 @@ export function BudgetRoom({
   onApplyCombo,
   onNavigate,
 }: BudgetRoomProps) {
-  const [budgetKrw, setBudgetKrw] = useState(25000);
+  const startsHigh = Object.values(constraints.aiPlans ?? {}).length > 0;
+  const [usesHighAi, setUsesHighAi] = useState(startsHigh);
+  const [budgetKrw, setBudgetKrw] = useState(startsHigh ? HIGH_AI_BUDGET_KRW : 25000);
   const [categories, setCategories] = useState<BudgetCategory[]>(['ai', 'ott']);
 
   const toggleCategory = (key: BudgetCategory) => {
@@ -61,6 +67,8 @@ export function BudgetRoom({
     });
   };
 
+  const aiLevel = usesHighAi && categories.includes('ai') ? ('high' as const) : undefined;
+
   const output = useMemo(
     () =>
       recommendByBudget({
@@ -69,14 +77,15 @@ export function BudgetRoom({
         constraints,
         snapshot,
         catalog,
+        aiLevel,
       }),
-    [budgetKrw, categories, constraints, snapshot, catalog],
+    [budgetKrw, categories, constraints, snapshot, catalog, aiLevel],
   );
 
   const minimumBudgetKrw = output.cheapestFallback
     ? Math.ceil(output.cheapestFallback.result.optimalTotalKrw / 5000) * 5000
     : 25000;
-  const sliderMax = Math.max(60000, minimumBudgetKrw);
+  const sliderMax = Math.max(MAX_BUDGET_KRW, minimumBudgetKrw);
 
   return (
     <section
@@ -160,6 +169,41 @@ export function BudgetRoom({
               );
             })}
           </div>
+          {categories.includes('ai') && (
+            <fieldset className="mt-4">
+              <legend className="text-[13px] font-bold text-[#3A2415]">AI 요금제</legend>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {[
+                  { high: false, label: '기본', price: '월 3만원 안팎' },
+                  { high: true, label: 'Ultra·Pro·Max', price: '월 12만원부터' },
+                ].map((option) => (
+                  <button
+                    key={option.label}
+                    type="button"
+                    aria-pressed={usesHighAi === option.high}
+                    onClick={() => {
+                      setUsesHighAi(option.high);
+                      if (option.high) setBudgetKrw((prev) => Math.max(prev, HIGH_AI_BUDGET_KRW));
+                    }}
+                    className={`tap-target cursor-pointer rounded-xl border px-3 py-2 text-[13px] leading-snug font-bold ${
+                      usesHighAi === option.high
+                        ? 'border-[#3A2415] bg-[#3A2415] text-[#FCF5E3]'
+                        : 'border-[#E6D6B8] bg-[#FFFDF7] text-[#6B4B2E] hover:border-[#80603F] hover:text-[#3A2415]'
+                    }`}
+                  >
+                    {option.label}
+                    <span className="block font-medium">{option.price}</span>
+                  </button>
+                ))}
+              </div>
+              {usesHighAi && (
+                <p className="mt-2 text-[13px] text-[#6B4B2E] break-keep">
+                  기본보다 사용량이 약 5배인 요금제로 찾아요. 월 30만원 안팎의 최상위 요금제는 홈
+                  감자밭에서 고를 수 있어요. AI 추천 순위는 요금제가 아니라 서비스 기준이에요.
+                </p>
+              )}
+            </fieldset>
+          )}
           <p className="mt-2 text-[13px] text-[#6B4B2E]">
             멤버십(네이버 플러스·쿠팡 와우)은 총액이 더 싸질 때 자동으로 결합됩니다.
           </p>
@@ -218,6 +262,7 @@ export function BudgetRoom({
                 type="button"
                 onClick={() => {
                   setBudgetKrw(25000);
+                  setUsesHighAi(false);
                   setCategories(['ai', 'ott']);
                 }}
                 className="tap-target cursor-pointer rounded-xl bg-[#3A2415] px-4 py-2 text-[13px] font-bold text-[#FCF5E3] transition-colors hover:bg-[#573620]"
@@ -292,7 +337,16 @@ export function BudgetRoom({
               </div>
               <button
                 type="button"
-                onClick={() => onApplyCombo(rec.brandIds)}
+                onClick={() =>
+                  onApplyCombo(
+                    rec.brandIds,
+                    aiLevel &&
+                      sanitizeAiPlans(
+                        Object.fromEntries(rec.brandIds.map((id) => [id, aiLevel])),
+                        catalog.brands,
+                      ),
+                  )
+                }
                 className="tap-target mt-5 w-full cursor-pointer rounded-xl bg-[#3A2415] px-4 py-2.5 text-[13px] font-bold text-[#FCF5E3] transition hover:bg-[#573620]"
               >
                 이 조합 적용하고 영수증 보기

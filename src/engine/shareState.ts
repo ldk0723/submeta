@@ -1,4 +1,5 @@
-import { BRAND_BY_ID } from './catalog';
+import { sanitizeAiPlans } from './aiPlans';
+import { BRAND_BY_ID, BRANDS } from './catalog';
 import type { Carrier, ShareState } from './types';
 
 const VALID_CARRIERS = new Set<Carrier>(['MVNO', 'SKT', 'KT', 'LGU']);
@@ -18,6 +19,10 @@ export function serializeShareQuery(state: ShareState): string {
   params.set('stu', state.isStudent ? '1' : '0');
   if (state.naverClub) {
     params.set('nvc', '1');
+  }
+  const plans = Object.entries(state.aiPlans ?? {}).filter(([id]) => state.brandIds.includes(id));
+  if (plans.length > 0) {
+    params.set('plan', plans.map((entry) => entry.join('.')).join(','));
   }
   if (state.ownedMemberships.length > 0) {
     params.set('own', state.ownedMemberships.join(','));
@@ -90,6 +95,11 @@ export function parseShareQuery(search: string): ShareState | null {
     uplusVip: parseBool('vip', false),
     swapApplied: parseBool('swap', false),
   };
+  const aiPlans = sanitizeAiPlans(
+    Object.fromEntries((params.get('plan') ?? '').split(',').map((entry) => entry.split('.'))),
+    BRANDS,
+  );
+  if (aiPlans) state.aiPlans = aiPlans;
   const rawModelId = params.get('m')?.trim();
   if (rawModelId) {
     state.modelId = rawModelId;

@@ -2,6 +2,7 @@ import { DEFAULT_CATALOG } from './catalog';
 import { buildCatalogIndex } from './catalogSchema';
 import { getBrandDirectPriceKrw } from './optimizer';
 import type {
+  AiPlans,
   CatalogLedger,
   OptimizeResult,
   SnapshotData,
@@ -60,6 +61,7 @@ export interface SwapBaselineSnapshot {
   directTotalKrw: number;
   optimalBeforeSwapKrw: number;
   swapsApplied: AppliedSwapRecord[];
+  aiPlans?: AiPlans;
 }
 
 export interface LockedSavingsView {

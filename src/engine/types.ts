@@ -18,6 +18,19 @@ export interface StructuralFlex {
   legalSharingAndWeb: number;
 }
 
+/** high: 월 12~16만원대(사용량 약 5배), top: 월 30만원 안팎 */
+export type AiPlanLevel = 'high' | 'top';
+
+export interface HigherPlanDef {
+  level: AiPlanLevel;
+  label: string;
+  directPriceKrw: number;
+  usdPrice?: number;
+  /** 결제 문자에서 이 요금제를 알아보는 말 */
+  keywords: string[];
+  checkedAt: string;
+}
+
 export interface BrandDef {
   id: string;
   name: string;
@@ -31,6 +44,7 @@ export interface BrandDef {
   structuralFlex: StructuralFlex;
   officialUrl: string;
   cancelUrl?: string;
+  higherPlans?: HigherPlanDef[];
 }
 
 export interface OfferDef {
@@ -70,6 +84,8 @@ export interface OfferDef {
   isCurrentPayment?: boolean;
 }
 
+export type AiPlans = Record<string, AiPlanLevel>;
+
 export interface UserConstraints {
   carrier: Carrier;
   allowAds: boolean;
@@ -81,6 +97,8 @@ export interface UserConstraints {
   referenceDate?: string;
   fxRate?: number;
   uplusVip?: boolean;
+  /** 기본이 아닌 AI 요금제를 쓰는 구독. 없으면 월 3만원 안팎의 기본 요금제다. */
+  aiPlans?: AiPlans;
   /** 명세서에서 읽은 구독별 실제 월 결제액. 정가보다 싸면 '그대로 유지'도 후보가 된다. */
   currentPaymentsKrw?: Record<string, number>;
 }
@@ -308,6 +326,7 @@ export interface SwapSuggestion {
   extraSavingsKrw: number;
   unlockedOfferName: string;
   nextBrandIds: string[];
+  nextAiPlans?: AiPlans;
 }
 
 export type FlexibilityGrade = 'S' | 'A' | 'B' | 'C' | 'D';
@@ -347,6 +366,7 @@ export interface ShareState {
   swapApplied?: boolean;
   modelId?: string;
   iosBrandIds?: string[];
+  aiPlans?: AiPlans;
 }
 
 export interface ReceiptPayload {
