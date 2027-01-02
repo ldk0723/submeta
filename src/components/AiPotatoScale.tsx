@@ -2,7 +2,6 @@ import type { MouseEvent } from 'react';
 import {
   genrankCategoryUrl,
   genrankEntityUrl,
-  genrankQuestionUrl,
   type AiModelProfile,
 } from '../engine/aiTax';
 import type { SnapshotData } from '../engine/types';
@@ -11,7 +10,6 @@ import { buildBrandPath } from '../router';
 export interface AiPotatoScaleProps {
   profiles: AiModelProfile[];
   globalAudit: SnapshotData['globalAudit'];
-  sampleQuestionSlug: string | null;
   weekStart: string;
   methodologyVersion: string;
   activeModelId: string | null;
@@ -42,7 +40,6 @@ function handleNavClick(
 export function AiPotatoScale({
   profiles,
   globalAudit,
-  sampleQuestionSlug,
   weekStart,
   methodologyVersion,
   activeModelId,
@@ -50,17 +47,6 @@ export function AiPotatoScale({
   onNavigate,
 }: AiPotatoScaleProps) {
   const totalResp = globalAudit.totalAuditedResponses;
-  const missedOfficialCount = Math.max(
-    0,
-    totalResp - globalAudit.officialRouteMentions,
-  );
-  const missedOfficialPct = Math.max(0, 100 - globalAudit.officialRouteRatePct);
-  const missedInAppCount = Math.max(
-    0,
-    totalResp - globalAudit.inAppWarningMentions,
-  );
-  const missedInAppPct = Math.max(0, 100 - globalAudit.inAppWarningRatePct);
-
   // Show consensus + all individual AI model surfaces sorted by annual waste descending
   const sortedProfiles = [...profiles].sort((a, b) => {
     if (a.id === 'consensus') return -1;
@@ -79,75 +65,38 @@ export function AiPotatoScale({
       aria-labelledby="ai-scale-heading"
       className="scroll-mt-20 space-y-4 text-[#3A2415]"
     >
-      {/* Top News-Worthy GenRank Audit Headline */}
-      <div className="rounded-xl border border-[#E9BFAE] bg-[#FBE6DC] p-4 text-[#4A2016]">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-bold">
-          <span className="text-[#80603F]">6모델 응답 감사</span>
-          <span className="tabular-nums text-[#6B4B2E]">
-            측정 주: {weekStart} (GenRank v{methodologyVersion})
-          </span>
-        </div>
-
-        <h2
-          id="ai-scale-heading"
-          className="font-serif-kr mt-1.5 text-lg font-bold leading-snug text-[#3A2415] break-keep sm:text-xl"
-        >
-          한국 AI 6모델 응답 {totalResp}건 중 {missedOfficialPct}%({missedOfficialCount}건)가
-          공식 결합을 누락했고, {missedInAppPct}%({missedInAppCount}건)가 인앱 통행세를
-          경고하지 않았습니다
-        </h2>
-
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
-          <p className="font-semibold text-[#6B4B2E] tabular-nums break-keep">
-            멤버십 상위 25위 내 통신사 공식 허브{' '}
-            <strong className="text-[#3A2415]">
-              {globalAudit.hubInMembershipTop25}건
-            </strong>{' '}
-            · 비공식 계정공유(
-            {globalAudit.unofficialDomains.join(', ') || '없음'}) 인용{' '}
-            <strong className="text-[#A9311D]">
-              {globalAudit.unofficialCitationCount}건
-            </strong>
-          </p>
-          <div className="flex flex-wrap items-center gap-3 whitespace-nowrap font-bold">
-            <a
-              href="/questions"
-              onClick={(e) => handleNavClick(e, '/questions', onNavigate)}
-              className="text-[#3A2415] underline underline-offset-2 hover:text-[#80603F]"
-            >
-              질문 감사 전체 →
-            </a>
-            {sampleQuestionSlug && (
-              <a
-                href={genrankQuestionUrl(sampleQuestionSlug)}
-                target="_blank"
-                rel="noreferrer"
-                className="text-[#3A2415] underline underline-offset-2 hover:text-[#80603F]"
-              >
-                GenRank 표본 질문 ↗
-              </a>
-            )}
-            <a
-              href={genrankCategoryUrl('services-subscription')}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[#3A2415] underline underline-offset-2 hover:text-[#80603F]"
-            >
-              GenRank 멤버십 원문 ↗
-            </a>
-          </div>
-        </div>
-      </div>
-
-      {/* Model-by-Model Potato Weight Comparison */}
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h3 className="text-base font-bold text-[#3A2415]">
-            AI 모델별 추천 감자 무게 비교
-          </h3>
-          <p className="text-[13px] text-[#6B4B2E]">
-            각 모델의 GenRank 1위 추천을 그대로 결제했을 때(통감자) vs 공식 결합·대안 적용 후(알감자)
-          </p>
+      <div>
+        <h3 id="ai-scale-heading" className="font-serif-kr text-lg">
+          AI 모델별 추천 감자 무게 비교
+        </h3>
+        <p className="mt-1 text-[15px] text-[#6B4B2E] break-keep">
+          1위 추천을 그대로 결제할 때와 공식 결합·대안을 쓸 때의 차이예요.
+        </p>
+        <p className="mt-2 text-[15px] text-[#6B4B2E] break-keep tabular-nums">
+          앱스토어 결제 주의는 답변 {totalResp}개 중 {globalAudit.inAppWarningMentions}개에만
+          있었어요. 비공식 계정공유 사이트(
+          {globalAudit.unofficialDomains.join(', ') || '없음'})는 {globalAudit.unofficialCitationCount}번
+          인용됐어요.
+        </p>
+        <p className="mt-2 text-[13px] text-[#80603F] tabular-nums">
+          측정 주: {weekStart} (GenRank v{methodologyVersion})
+        </p>
+        <div className="flex flex-wrap items-center gap-x-4 text-[13px] font-bold">
+          <a
+            href="/questions"
+            onClick={(e) => handleNavClick(e, '/questions', onNavigate)}
+            className="tap-target inline-flex items-center underline underline-offset-2 hover:text-[#80603F]"
+          >
+            질문별 결과 전체
+          </a>
+          <a
+            href={genrankCategoryUrl('services-subscription')}
+            target="_blank"
+            rel="noreferrer"
+            className="tap-target inline-flex items-center underline underline-offset-2 hover:text-[#80603F]"
+          >
+            GenRank 멤버십 원문 ↗
+          </a>
         </div>
       </div>
 
@@ -244,9 +193,8 @@ export function AiPotatoScale({
                       </strong>
                     </span>
                     <span aria-hidden="true">·</span>
-                    {profile.picks.map((pick, idx) => (
+                    {profile.picks.map((pick) => (
                       <span key={`${profile.id}-${pick.brandId}`} className="inline-flex items-center gap-0.5 whitespace-nowrap">
-                        {idx > 0 ? ', ' : ''}
                         <a
                           href={buildBrandPath(pick.brandId)}
                           onClick={(e) =>

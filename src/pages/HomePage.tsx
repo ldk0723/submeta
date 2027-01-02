@@ -1,4 +1,5 @@
 import { useEffect, useState, type MouseEvent } from 'react';
+import { AiMissedFacts } from '../components/AiMissedFacts';
 import { AiPotatoScale } from '../components/AiPotatoScale';
 import { CrossDataDiscoveries } from '../components/CrossDataDiscoveries';
 import { DataStatusBanner, type FetchStatus } from '../components/DataStatusBanner';
@@ -200,7 +201,6 @@ export function HomePage({
 
   const bannerSource = editionSource === 'fallback' ? 'snapshot' : editionSource;
   const categoryList = Object.values(snapshot.categories);
-  const sampleQuestion = crossDiscoveries.citationBlindSpot.sampleQuestionSlug;
   const activeModelLabel =
     activeModelId && activeModelId !== 'consensus'
       ? aiModelProfiles.find((p) => p.id === activeModelId)?.label ?? null
@@ -220,10 +220,6 @@ export function HomePage({
     catalog.brands.find((b) => b.id === id),
   ).filter((b): b is NonNullable<typeof b> => Boolean(b));
 
-  const missedOfficialPct = Math.max(
-    0,
-    100 - snapshot.globalAudit.officialRouteRatePct,
-  );
   const topMoversSummary = movers
     .slice(0, 2)
     .map((m) => `${m.brandName} ${m.delta > 0 ? `↑${m.delta}` : `↓${Math.abs(m.delta)}`}`)
@@ -306,6 +302,24 @@ export function HomePage({
           상세 근거
         </a>
       </nav>
+
+      <AiMissedFacts snapshot={snapshot}>
+        <EvidenceDisclosure
+          eyebrow="AUDIT"
+          title="AI 모델별로 비교하기"
+          summaryLine="1위 추천을 그대로 결제하면 얼마일까"
+        >
+          <AiPotatoScale
+            profiles={aiModelProfiles}
+            globalAudit={snapshot.globalAudit}
+            weekStart={snapshot.weekStart}
+            methodologyVersion={snapshot.methodologyVersion}
+            activeModelId={activeModelId}
+            onSelectModelPotato={onSelectModelPotato}
+            onNavigate={onNavigate}
+          />
+        </EvidenceDisclosure>
+      </AiMissedFacts>
 
       {/* 감자밭에서 구독 고르기 → 할인 조건 → 결제 경로와 영수증 */}
       <div
@@ -406,25 +420,6 @@ export function HomePage({
             weekStart={snapshot.weekStart}
             methodologyVersion={snapshot.methodologyVersion}
             onFillAiRank1={onFillAiRank1}
-          />
-        </EvidenceDisclosure>
-
-        <EvidenceDisclosure
-          eyebrow="AUDIT"
-          title="AI 6모델 감자 무게 비교"
-          summaryLine={`${snapshot.globalAudit.totalAuditedResponses}건 응답 감사`}
-          badgeText={`결합 누락 ${missedOfficialPct}%`}
-          badgeTone="red"
-        >
-          <AiPotatoScale
-            profiles={aiModelProfiles}
-            globalAudit={snapshot.globalAudit}
-            sampleQuestionSlug={sampleQuestion}
-            weekStart={snapshot.weekStart}
-            methodologyVersion={snapshot.methodologyVersion}
-            activeModelId={activeModelId}
-            onSelectModelPotato={onSelectModelPotato}
-            onNavigate={onNavigate}
           />
         </EvidenceDisclosure>
 

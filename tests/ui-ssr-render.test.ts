@@ -15,6 +15,7 @@ import { buildRedPenDiagnosis } from '../src/engine/redPenDiagnosis';
 import { buildRotationPlan } from '../src/engine/rotation';
 import { findSwapSuggestions } from '../src/engine/swap';
 import type { SnapshotData, UserConstraints } from '../src/engine/types';
+import { AiMissedFacts } from '../src/components/AiMissedFacts';
 import { AiPotatoScale } from '../src/components/AiPotatoScale';
 import { CrossDataDiscoveries } from '../src/components/CrossDataDiscoveries';
 import {
@@ -534,29 +535,35 @@ describe('v5.0 SSR-safe core UI components', () => {
       DEFAULT_CATALOG,
     );
     const movers = extractWeeklyMovers(snapshot, DEFAULT_CATALOG);
-    const discoveries = extractCrossDataDiscoveries(
-      snapshot,
-      baseConstraints,
-      DEFAULT_CATALOG,
-    );
 
     const scaleHtml = renderToStaticMarkup(
       React.createElement(AiPotatoScale, {
         profiles,
         globalAudit: snapshot.globalAudit,
-        sampleQuestionSlug: discoveries.citationBlindSpot.sampleQuestionSlug,
         weekStart: snapshot.weekStart,
         methodologyVersion: snapshot.methodologyVersion,
         activeModelId: 'consensus',
         onSelectModelPotato: () => {},
       }),
     );
-    expect(scaleHtml).toContain('60건');
-    expect(scaleHtml).toContain('75%');
+    expect(scaleHtml).toContain('답변 60개 중');
     expect(scaleHtml).toContain('pickle.plus');
     expect(scaleHtml).toContain('네이버 AI 모드');
     expect(scaleHtml).toContain('GenRank ↗');
     expect(scaleHtml).not.toMatch(EMOJI_PATTERN);
+
+    const factsHtml = renderToStaticMarkup(
+      React.createElement(AiMissedFacts, { snapshot }),
+    );
+    expect(factsHtml).toContain('AI 답변 60개 중 45개는');
+    expect(factsHtml).toContain('48개 중');
+    expect(factsHtml.match(/fill="#F3CF6B"/g)).toHaveLength(15);
+    expect(factsHtml.match(/fill="#8A5A33"/g)).toHaveLength(45);
+    expect(factsHtml.match(/genrank\.com\/ko-kr\/q\//g)).toHaveLength(10);
+    expect(factsHtml).not.toMatch(EMOJI_PATTERN);
+    for (const word of BANNED_WORDS) {
+      expect(factsHtml).not.toContain(word);
+    }
 
     const sproutHtml = renderToStaticMarkup(
       React.createElement(WeeklySproutAlert, {

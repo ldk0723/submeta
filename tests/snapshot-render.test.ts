@@ -105,8 +105,11 @@ describe('App SSR rendering across all 9 routes with real data/snapshot.json', (
     expect(html.indexOf('id="potato-board"')).toBeLessThan(
       html.indexOf('id="diagnostic-workspace"'),
     );
-    expect(html.indexOf('id="diagnostic-workspace"')).toBeLessThan(
-      html.indexOf('id="sec-ai-scale"'),
+    expect(html.indexOf('id="potato-board"')).toBeLessThan(
+      html.indexOf('id="ai-missed-facts"'),
+    );
+    expect(html.indexOf('id="ai-missed-facts"')).toBeLessThan(
+      html.indexOf('id="diagnostic-workspace"'),
     );
     expect(html.indexOf('id="diagnostic-workspace"')).toBeLessThan(
       html.indexOf('id="cross-discoveries"'),
