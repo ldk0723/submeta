@@ -46,7 +46,7 @@ export function RotationTimelinePanel({
     const ics = generateRotationIcs(plan, billingDay);
     triggerDownload(
       new Blob([ics], { type: 'text/calendar;charset=utf-8' }),
-      'submeta-rotation-3m.ics',
+      'gamja-peel-rotation-3m.ics',
     );
     setIcsSaved(true);
     window.setTimeout(() => setIcsSaved(false), 2600);
@@ -169,9 +169,9 @@ export function RotationTimelinePanel({
                           href={action.genrankUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="shrink-0 whitespace-nowrap font-bold text-[#146B4A] hover:underline"
+                          className="shrink-0 whitespace-nowrap font-bold text-[#235D3A] underline underline-offset-2 hover:underline"
                         >
-                          근거 ↗
+                          GenRank 근거 ↗
                         </a>
                       )}
                     </li>

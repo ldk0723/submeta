@@ -121,7 +121,7 @@ export function buildPriceReportUrl(payload: {
     `- **표시된 공식 경로:** ${payload.offerNames.join(' / ') || '미지정'}`,
     `- **메모/확인 내용:** ${payload.note ?? '(변동된 가격이나 종료된 프로모션 링크를 적어주세요)'}`,
     '',
-    '제보 기준: 빨간 펜 2026-12-28 원장',
+    '제보 기준: 감자 깎기 2026-12-28 원장',
   ];
   return `${base}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
 }

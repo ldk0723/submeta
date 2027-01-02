@@ -19,11 +19,11 @@ function truncateText(text: string, maxLen: number): string {
 }
 
 /**
- * 영수증 공유용 SVG 생성 (1080×1440 비율, 모든 사용자/외부 문자열 XML 이스케이프)
+ * 감자 깎기 알감자 영수증 공유용 SVG 생성 (1080×1440 비율, 모든 사용자/외부 문자열 XML 이스케이프)
  */
 export function generateReceiptSvg(data: ReceiptPayload): string {
   const width = 540;
-  const title = escapeXml(data.title ?? '빨간 펜 절약 영수증');
+  const title = escapeXml(data.title ?? '감자 깎기 알감자 영수증');
   const weekStart = escapeXml(data.weekStart);
   const methodVer = escapeXml(data.methodologyVersion);
   const catalogDate = escapeXml(data.catalogCheckedAt);
@@ -48,14 +48,14 @@ export function generateReceiptSvg(data: ReceiptPayload): string {
   const shownOffers = data.offers.slice(0, 8);
   const offerRowsSvg = shownOffers
     .map((o, idx) => {
-      const y = 300 + idx * 46;
+      const y = 304 + idx * 46;
       const name = escapeXml(truncateText(o.name, 26));
       const hub = escapeXml(truncateText(o.hubName, 18));
       const price = escapeXml(formatWon(o.priceKrw));
       return `
-  <text x="48" y="${y}" font-size="14" font-weight="600" fill="#191715">${name}</text>
-  <text x="48" y="${y + 18}" font-size="11" fill="#59534B">${hub}</text>
-  <text x="492" y="${y + 6}" text-anchor="end" font-size="14" font-weight="700" fill="#191715">${price}</text>`;
+  <text x="48" y="${y}" font-size="14" font-weight="600" fill="#1F1A16">${name}</text>
+  <text x="48" y="${y + 18}" font-size="11" fill="#5E5348">${hub}</text>
+  <text x="492" y="${y + 6}" text-anchor="end" font-size="14" font-weight="700" fill="#1F1A16">${price}</text>`;
     })
     .join('\n');
 
@@ -67,10 +67,10 @@ export function generateReceiptSvg(data: ReceiptPayload): string {
       data.confirmedAppStoreTaxKrw !== undefined,
   );
 
-  const summaryTop = 300 + shownOffers.length * 46 + 24;
+  const summaryTop = 304 + shownOffers.length * 46 + 24;
   const personaSvg = data.personaTitle
-    ? `<rect x="330" y="54" width="162" height="28" rx="4" fill="#FAEAE7" stroke="#C43A24" stroke-width="1.5"/>
-  <text x="411" y="73" text-anchor="middle" font-size="12" font-weight="800" fill="#C43A24">${escapeXml(truncateText(data.personaTitle, 14))}</text>`
+    ? `<rect x="330" y="50" width="162" height="28" rx="4" fill="#F3E5D5" stroke="#7A4B2A" stroke-width="1.5"/>
+  <text x="411" y="69" text-anchor="middle" font-size="11.5" font-weight="800" fill="#4A2C17">${escapeXml(truncateText(data.personaTitle, 14))}</text>`
     : '';
 
   const origTotal = data.originalPaidTotalKrw ?? data.directTotalKrw;
@@ -80,22 +80,22 @@ export function generateReceiptSvg(data: ReceiptPayload): string {
   if (hasV5Fields) {
     if ((data.bundleMissTaxKrw ?? 0) > 0) {
       taxBreakdownRows.push(
-        `<text x="48" y="${cursorY}" font-size="12" fill="#59534B">· 결합 누락세 절감</text>
-  <text x="492" y="${cursorY}" text-anchor="end" font-size="12" font-weight="700" fill="#C43A24">-${escapeXml(formatWon(data.bundleMissTaxKrw ?? 0))}</text>`,
+        `<text x="48" y="${cursorY}" font-size="12" fill="#5E5348">· 결합 누락 껍질</text>
+  <text x="492" y="${cursorY}" text-anchor="end" font-size="12" font-weight="700" fill="#B83B22">-${escapeXml(formatWon(data.bundleMissTaxKrw ?? 0))}</text>`,
       );
       cursorY += 20;
     }
     if ((data.aiPopularityTaxKrw ?? 0) > 0) {
       taxBreakdownRows.push(
-        `<text x="48" y="${cursorY}" font-size="12" fill="#59534B">· AI 1위 인기세 (교체 시)</text>
-  <text x="492" y="${cursorY}" text-anchor="end" font-size="12" font-weight="700" fill="#C43A24">-${escapeXml(formatWon(data.aiPopularityTaxKrw ?? 0))}</text>`,
+        `<text x="48" y="${cursorY}" font-size="12" fill="#5E5348">· AI 1위 인기 껍질 (교체 시)</text>
+  <text x="492" y="${cursorY}" text-anchor="end" font-size="12" font-weight="700" fill="#B83B22">-${escapeXml(formatWon(data.aiPopularityTaxKrw ?? 0))}</text>`,
       );
       cursorY += 20;
     }
     if ((data.confirmedAppStoreTaxKrw ?? 0) > 0) {
       taxBreakdownRows.push(
-        `<text x="48" y="${cursorY}" font-size="12" fill="#59534B">· 앱스토어 통행세 절감</text>
-  <text x="492" y="${cursorY}" text-anchor="end" font-size="12" font-weight="700" fill="#C43A24">-${escapeXml(formatWon(data.confirmedAppStoreTaxKrw ?? 0))}</text>`,
+        `<text x="48" y="${cursorY}" font-size="12" fill="#5E5348">· 앱스토어 통행 껍질</text>
+  <text x="492" y="${cursorY}" text-anchor="end" font-size="12" font-weight="700" fill="#B83B22">-${escapeXml(formatWon(data.confirmedAppStoreTaxKrw ?? 0))}</text>`,
       );
       cursorY += 20;
     }
@@ -110,7 +110,7 @@ export function generateReceiptSvg(data: ReceiptPayload): string {
     origTotal - data.optimalTotalKrw,
   );
   const stampTitle =
-    headlineCut > 0 ? `월 ${formatWon(headlineCut)} 절약` : '현재 최저가 조합';
+    headlineCut > 0 ? `월 ${formatWon(headlineCut)} 깎음` : '매끈한 알감자 완성';
   const stampSub =
     headlineCut > 0
       ? `연간 ${formatWon(headlineCut * 12)} 절감`
@@ -119,43 +119,50 @@ export function generateReceiptSvg(data: ReceiptPayload): string {
         : '공식 경로 검증 완료';
 
   const summaryCompareRow = hasV5Fields
-    ? `<text x="48" y="${summaryTop + 32}" font-size="13" fill="#59534B">교정 전 청구 합계</text>
-  <text x="492" y="${summaryTop + 32}" text-anchor="end" font-size="13" text-decoration="line-through" fill="#C43A24">${escapeXml(formatWon(origTotal))}</text>
-  <text x="48" y="${summaryTop + 58}" font-size="13" fill="#59534B">내 선택 웹 직구독 합계</text>
-  <text x="492" y="${summaryTop + 58}" text-anchor="end" font-size="13" fill="#59534B">${escapeXml(formatWon(data.directTotalKrw))}</text>`
-    : `<text x="48" y="${summaryTop + 32}" font-size="13" fill="#59534B">AI 1위 그대로 (정가 기준)</text>
-  <text x="492" y="${summaryTop + 32}" text-anchor="end" font-size="13" fill="#59534B">${escapeXml(formatWon(data.aiRank1TotalKrw))}</text>
-  <text x="48" y="${summaryTop + 58}" font-size="13" fill="#59534B">내 선택 직구독 합계</text>
-  <text x="492" y="${summaryTop + 58}" text-anchor="end" font-size="13" fill="#59534B">${escapeXml(formatWon(data.directTotalKrw))}</text>`;
+    ? `<text x="48" y="${summaryTop + 32}" font-size="13" fill="#5E5348">껍질 깎기 전 통감자</text>
+  <text x="492" y="${summaryTop + 32}" text-anchor="end" font-size="13" text-decoration="line-through" fill="#B83B22">${escapeXml(formatWon(origTotal))}</text>
+  <text x="48" y="${summaryTop + 58}" font-size="13" fill="#5E5348">내 선택 웹 직구독 합계</text>
+  <text x="492" y="${summaryTop + 58}" text-anchor="end" font-size="13" fill="#5E5348">${escapeXml(formatWon(data.directTotalKrw))}</text>`
+    : `<text x="48" y="${summaryTop + 32}" font-size="13" fill="#5E5348">AI 1위 그대로 (정가 기준)</text>
+  <text x="492" y="${summaryTop + 32}" text-anchor="end" font-size="13" fill="#5E5348">${escapeXml(formatWon(data.aiRank1TotalKrw))}</text>
+  <text x="48" y="${summaryTop + 58}" font-size="13" fill="#5E5348">내 선택 직구독 합계</text>
+  <text x="492" y="${summaryTop + 58}" text-anchor="end" font-size="13" fill="#5E5348">${escapeXml(formatWon(data.directTotalKrw))}</text>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <rect width="${width}" height="${height}" fill="#EDE6DA"/>
-  <rect x="24" y="24" width="${width - 48}" height="${height - 48}" rx="4" fill="#F7F3EC" stroke="#D7CEC0" stroke-width="1.5"/>
-  <text x="48" y="72" font-size="11" font-weight="700" letter-spacing="2" fill="#C43A24">RED PEN OFFICIAL ROUTE RECEIPT</text>
-  ${personaSvg}
-  <text x="48" y="106" font-size="28" font-weight="800" fill="#191715">${title}</text>
-  <text x="48" y="132" font-size="12" fill="#59534B">출처: GenRank.com (${weekStart} · v${methodVer})</text>
-  <text x="48" y="150" font-size="12" fill="#59534B">요금 확인: ${catalogDate} · ${escapeXml(fxText)} · ${carrierLabel}</text>
-  <line x1="48" y1="170" x2="492" y2="170" stroke="#191715" stroke-width="1.5" stroke-dasharray="4 4"/>
-  <text x="48" y="198" font-size="12" font-weight="700" fill="#59534B">선택 구독</text>
-  <text x="48" y="220" font-size="14" font-weight="600" fill="#191715">${brandLine}</text>
-  <line x1="48" y1="242" x2="492" y2="242" stroke="#D7CEC0" stroke-width="1"/>
-  <text x="48" y="268" font-size="12" font-weight="700" fill="#59534B">추천 공식 결제 경로</text>
-  <text x="492" y="268" text-anchor="end" font-size="12" font-weight="700" fill="#59534B">월 실부담</text>
-${offerRowsSvg}
-  <line x1="48" y1="${summaryTop}" x2="492" y2="${summaryTop}" stroke="#191715" stroke-width="1.5" stroke-dasharray="4 4"/>
-  ${summaryCompareRow}
-  <text x="48" y="${summaryTop + 94}" font-size="17" font-weight="800" fill="#146B4A">빨간 펜 공식 최적가</text>
-  <text x="492" y="${summaryTop + 94}" text-anchor="end" font-size="22" font-weight="800" fill="#146B4A">${escapeXml(formatWon(data.optimalTotalKrw))}</text>
-  ${taxBreakdownRows.join('\n  ')}
-  <g transform="translate(270, ${stampY}) rotate(-3)">
-    <rect x="-155" y="-28" width="310" height="58" rx="6" fill="none" stroke="#C43A24" stroke-width="2.5"/>
-    <text x="0" y="-2" text-anchor="middle" font-size="18" font-weight="800" fill="#C43A24">${escapeXml(stampTitle)}</text>
-    <text x="0" y="19" text-anchor="middle" font-size="12" font-weight="600" fill="#C43A24">${escapeXml(stampSub)}</text>
+  <rect width="${width}" height="${height}" fill="#EFE7D3"/>
+  <rect x="24" y="24" width="${width - 48}" height="${height - 48}" rx="6" fill="#FFFDF7" stroke="#D8CCB6" stroke-width="1.5"/>
+  <rect x="24" y="24" width="${width - 48}" height="8" rx="3" fill="#7A4B2A"/>
+  <g transform="translate(48, 52)">
+    <rect x="0" y="0" width="24" height="24" rx="5" fill="#F6F1E3" stroke="#7A4B2A" stroke-width="1.5"/>
+    <path d="M6.5 14.5c-1-3.1.9-6.6 4.1-7 3.5-.5 6.2 2.4 5.6 6-.5 3.2-3.1 4.9-5.9 4.7-1.9-.1-3.2-1.6-3.8-3.7Z" fill="#7A4B2A"/>
+    <path d="M8.6 14.7c-.6-2 .6-4.3 2.6-4.6 2.1-.3 3.8 1.5 3.4 3.7-.3 1.9-1.8 3-3.6 2.9-1.2-.1-2-.8-2.4-2Z" fill="#F4D37E"/>
+    <path d="M12.2 7.5c0-1.9 1.1-3.1 2.7-3.3-.1 1.6-1 2.9-2.7 3.3Z" fill="#235D3A"/>
   </g>
-  <line x1="48" y1="${footerY - 34}" x2="492" y2="${footerY - 34}" stroke="#D7CEC0" stroke-width="1"/>
-  <text x="48" y="${footerY - 12}" font-size="10" fill="#59534B">${disclaimerLine1}</text>
-  <text x="48" y="${footerY + 6}" font-size="10" fill="#59534B">${disclaimerLine2}</text>
+  <text x="80" y="69" font-size="11" font-weight="700" letter-spacing="1.6" fill="#7A4B2A">GAMJA PEEL · OFFICIAL POTATO RECEIPT</text>
+  ${personaSvg}
+  <text x="48" y="110" font-size="27" font-weight="800" fill="#1F1A16">${title}</text>
+  <text x="48" y="136" font-size="12" fill="#5E5348">출처: GenRank.com (${weekStart} · v${methodVer})</text>
+  <text x="48" y="154" font-size="12" fill="#5E5348">요금 확인: ${catalogDate} · ${escapeXml(fxText)} · ${carrierLabel}</text>
+  <line x1="48" y1="174" x2="492" y2="174" stroke="#1F1A16" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text x="48" y="202" font-size="12" font-weight="700" fill="#5E5348">도마에 오른 구독</text>
+  <text x="48" y="224" font-size="14" font-weight="600" fill="#1F1A16">${brandLine}</text>
+  <line x1="48" y1="246" x2="492" y2="246" stroke="#D8CCB6" stroke-width="1"/>
+  <text x="48" y="272" font-size="12" font-weight="700" fill="#5E5348">알감자 공식 결제 경로</text>
+  <text x="492" y="272" text-anchor="end" font-size="12" font-weight="700" fill="#5E5348">월 실부담</text>
+${offerRowsSvg}
+  <line x1="48" y1="${summaryTop}" x2="492" y2="${summaryTop}" stroke="#1F1A16" stroke-width="1.5" stroke-dasharray="4 4"/>
+  ${summaryCompareRow}
+  <text x="48" y="${summaryTop + 94}" font-size="17" font-weight="800" fill="#235D3A">감자 깎기 알감자 최적가</text>
+  <text x="492" y="${summaryTop + 94}" text-anchor="end" font-size="22" font-weight="800" fill="#235D3A">${escapeXml(formatWon(data.optimalTotalKrw))}</text>
+  ${taxBreakdownRows.join('\n  ')}
+  <g transform="translate(270, ${stampY}) rotate(-2.5)">
+    <rect x="-155" y="-28" width="310" height="58" rx="6" fill="#F3E5D5" stroke="#7A4B2A" stroke-width="2.5"/>
+    <text x="0" y="-2" text-anchor="middle" font-size="18" font-weight="800" fill="#4A2C17">${escapeXml(stampTitle)}</text>
+    <text x="0" y="19" text-anchor="middle" font-size="12" font-weight="600" fill="#7A4B2A">${escapeXml(stampSub)}</text>
+  </g>
+  <line x1="48" y1="${footerY - 34}" x2="492" y2="${footerY - 34}" stroke="#D8CCB6" stroke-width="1"/>
+  <text x="48" y="${footerY - 12}" font-size="10" fill="#5E5348">${disclaimerLine1}</text>
+  <text x="48" y="${footerY + 6}" font-size="10" fill="#5E5348">${disclaimerLine2}</text>
 </svg>`;
 }
 
@@ -182,7 +189,7 @@ export async function svgToPngBlob(
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 컨텍스트 생성 실패');
-    ctx.fillStyle = '#EDE6DA';
+    ctx.fillStyle = '#EFE7D3';
     ctx.fillRect(0, 0, width, height);
     const scale = Math.min(width / img.naturalWidth, height / img.naturalHeight);
     const drawW = img.naturalWidth * scale;

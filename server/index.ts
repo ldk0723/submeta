@@ -270,7 +270,7 @@ export function createApp(deps: AppDependencies = {}) {
     const title =
       typeof req.query.title === 'string' && req.query.title.trim()
         ? req.query.title.trim().slice(0, 80)
-        : '빨간 펜 결제·혜택 점검일';
+        : '감자 깎기 결제·혜택 점검일';
     const rawDay = Number(req.query.day ?? 1);
     const dayOfMonth = Number.isFinite(rawDay) ? Math.floor(rawDay) : 1;
     const now = new Date();
@@ -358,6 +358,40 @@ export function createApp(deps: AppDependencies = {}) {
       res.status(500).send('OG image generation failed');
     }
   });
+
+  // Dedicated index OG images so every index route has its own unique og:image
+  for (const indexKind of ['categories', 'brands', 'questions'] as const) {
+    app.get(`/og/${indexKind}.png`, async (_req, res) => {
+      try {
+        const [edition, catalog, fxRate] = await Promise.all([
+          editionStore.getEdition(),
+          catalogStore.getCatalog(),
+          fxRateProvider(),
+        ]);
+        const referenceDate = getKstDateString();
+        const png = ogRenderer.renderPng({
+          kind: indexKind,
+          snapshot: edition.snapshot,
+          catalog: catalog.ledger,
+          fxRate,
+          referenceDate,
+        });
+        if (!png) {
+          res.status(404).send('Not found');
+          return;
+        }
+        res.setHeader('Content-Type', 'image/png');
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        res.send(png);
+      } catch (err) {
+        console.error(
+          `[submeta] og/${indexKind}.png generation failed:`,
+          err instanceof Error ? err.message : 'unknown error',
+        );
+        res.status(500).send('OG image generation failed');
+      }
+    });
+  }
 
   // Handle /og/:kind/:slug.png via req.path to avoid Express param decoding throwing URIError on malformed percent-encoding
   app.use('/og', async (req, res, next) => {

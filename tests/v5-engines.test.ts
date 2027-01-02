@@ -6,7 +6,7 @@ import {
   extractCrossDataDiscoveries,
 } from '../src/engine/aiTax';
 import { calcDynamicKrw, DEFAULT_CATALOG } from '../src/engine/catalog';
-import { generateRotationIcs } from '../src/engine/ics';
+import { generateRotationIcs, generateWeeklyCheckIcs } from '../src/engine/ics';
 import { optimizeBundle } from '../src/engine/optimizer';
 import { generateReceiptSvg } from '../src/engine/receipt';
 import { buildRedPenDiagnosis } from '../src/engine/redPenDiagnosis';
@@ -144,7 +144,7 @@ describe('Task 1: statementParser, shareState ios, redPenDiagnosis, receipt SVG'
     expect(defaultDiag.originalPaidTotalKrw).toBe(69200);
     expect(defaultDiag.optimalTotalKrw).toBe(54600);
     expect(defaultDiag.persona.code).toBe('bundle-missed');
-    expect(defaultDiag.persona.title).toBe('결합 경로 누락형');
+    expect(defaultDiag.persona.title).toBe('결합 껍질 두꺼운 감자');
 
     const allocSum = defaultDiag.lineItems.reduce(
       (sum, item) => sum + item.optimalAllocatedKrw,
@@ -244,16 +244,16 @@ describe('Task 1: statementParser, shareState ios, redPenDiagnosis, receipt SVG'
       optimalTotalKrw: 54600,
       savingsVsDirectKrw: 14600,
       annualSavingsKrw: 175200,
-      personaTitle: '결합 경로 누락형',
+      personaTitle: '결합 껍질 두꺼운 감자',
       bundleMissTaxKrw: 14600,
       aiPopularityTaxKrw: 12100,
       confirmedAppStoreTaxKrw: 0,
       originalPaidTotalKrw: 69200,
     });
 
-    expect(svg).toContain('결합 경로 누락형');
-    expect(svg).toContain('결합 누락세');
-    expect(svg).toContain('AI 1위 인기세');
+    expect(svg).toContain('결합 껍질 두꺼운 감자');
+    expect(svg).toContain('결합 누락 껍질');
+    expect(svg).toContain('AI 1위 인기 껍질');
     expect(svg).toContain('69,200원');
     expect(svg).toContain('54,600원');
     expect(svg).toContain('line-through');
@@ -422,5 +422,19 @@ describe('Task 2: rotation, multi-event ICS, cross-data discoveries, weekly impa
         (e) => e.offerId === 'wavve-yearend-annual' && e.daysLeft === 1,
       ),
     ).toBe(true);
+  });
+
+  it('generates valid CRLF weekly Monday check-in ICS with RRULE:FREQ=WEEKLY;BYDAY=MO', () => {
+    const ics = generateWeeklyCheckIcs({
+      weekStart: '2026-12-27',
+      headlineMover: 'Spotify #2→#1',
+      now: new Date(Date.UTC(2027, 0, 2, 4, 0, 0)),
+    });
+    expect(ics).toContain('BEGIN:VCALENDAR\r\n');
+    expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=MO\r\n');
+    expect(ics).toContain('[감자 깎기] 주간 AI 구독 시세·순위 변동 점검');
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270104');
+    expect(ics).toContain('Spotify #2→#1');
+    expect(ics).toContain('END:VCALENDAR');
   });
 });

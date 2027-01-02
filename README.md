@@ -1,6 +1,6 @@
-# 빨간 펜 (Red Pen)
+# 감자 깎기 (GAMJA PEEL)
 
-월말 카드 명세서나 구독 목록을 넣으면 3초 만에 빨간펜으로 영수증을 깎아주고, GenRank 주간 데이터로 다음 달 갈아탈 3개월 구독 로테이션까지 짜주는 한국 공식 구독 절약 도구입니다.
+월말 카드 명세서나 AI 추천 구독 조합을 원목 도마에 올려 **3겹 껍질(결합 누락 · AI 1위 인기세 · 인앱 통행세)**을 직접 깎아내고, GenRank 주간 데이터로 알감자 요금과 3개월 구독 로테이션까지 짜주는 한국 공식 구독 절약 도구입니다.
 
 - 배포 주소: https://submeta-kr.cloud.run
 - 시연 영상: https://www.youtube.com/watch?v=u-3eGNY3moU
@@ -8,7 +8,7 @@
 
 | 데스크톱 (`1440×900`) | 모바일 (`375×812`) |
 | :---: | :---: |
-| ![빨간 펜 데스크톱 첫 화면](docs/screenshots/desktop-home.png) | ![빨간 펜 모바일 첫 화면](docs/screenshots/mobile-home.png) |
+| ![감자 깎기 데스크톱 첫 화면](docs/screenshots/desktop-home.png) | ![감자 깎기 모바일 첫 화면](docs/screenshots/mobile-home.png) |
 
 ## 실행 및 검증 방법
 
@@ -22,7 +22,7 @@ npm run build
 # 3. SSR 서버 실행 (기본 http://localhost:8080)
 npm start
 
-# 4. 오프라인 원장 감사 + 전체 테스트 (14파일 · 99테스트)
+# 4. 오프라인 원장 감사 + 전체 테스트 (14파일 · 102테스트)
 npm run check-catalog -- --offline-audit && npm test
 
 # 5. GenRank 스냅샷 갱신 (서버 환경변수 GENRANK_API_KEY 필요)
@@ -31,11 +31,26 @@ npm run refresh-snapshot
 
 개발 모드: `npm run dev:client` (클라이언트 HMR), `npm run dev:server` (서버 watch).
 
-## 핵심 기능 3가지
+## 핵심 경험 3가지
 
-1. **명세서 빨간펜 교정** (`statementParser.ts`, `redPenDiagnosis.ts`): 카드 결제 문자(한글/영문/USD, `Apple.com/bill` 자동 감지)를 로컬 파싱해 `결합 누락세 · AI 인기세 · 앱스토어 통행세`로 분해하고 진단명 도장 PNG/SVG 영수증을 만듭니다.
-2. **3개월 로테이션 & `.ics`** (`rotation.ts`, `ics.ts`): GenRank `/graph`, 주간 순위 변동, 네이버 슬롯 배타 제약, 만료 임박(`D-14`)을 결합해 3개월 교체표와 `VEVENT` 3건 `.ics`를 생성합니다.
-3. **교차 데이터 3대 발견** (`aiTax.ts`, `CrossDataDiscoveries.tsx`): 세트 결합 절벽(`TVING+넷플릭스 -67.4%` 등 반값 이상), 순위 vs 실체감가 역전(`1.7~4.1배`), 공식 허브 `0건` vs `pickle.plus` 인용 `3건`을 원문 링크와 함께 공개합니다.
+1. **도마 위 인터랙티브 감자 깎기** (`PotatoPeelBoard.tsx`, `statementParser.ts`, `redPenDiagnosis.ts`): 카드 결제 문자(한글/영문/USD, `Apple.com/bill` 자동 감지)를 붙여넣어 통감자로 올린 뒤, 드래그·탭·키보드로 3겹 껍질을 깎아 알감자 최적가와 PNG/SVG 영수증을 만듭니다. 미인식 입력·검색 결과 0건·빈 응답 상태(`empty`) 복구 안내도 포함합니다.
+2. **GenRank 6모델 감자 저울 & 60건 응답 감사** (`AiPotatoScale.tsx`, `aiTax.ts`): 한국 AI 6모델 응답 `60건` 중 `75%(45건)`가 공식 결합을 누락하고 `90%(54건)`가 인앱 통행세를 경고하지 않으며, 멤버십 상위 25위 내 공식 허브 `0건` vs 비공식(`pickle.plus`) 인용 `3건`임을 원문 링크와 함께 공개합니다. 각 모델의 1위 추천 조합을 버튼 한 번으로 도마에 올려 무게를 비교합니다.
+3. **이번 주 싹 난 감자 경보 & 3개월 로테이션** (`WeeklySproutAlert.tsx`, `RotationTimelinePanel.tsx`, `ics.ts`): 전주 대비 순위 변동(`Spotify ↑1`, `Claude ↑1`, `쿠팡 와우 ↓2` 등), 내 바구니 영향 배지, 만료 임박 혜택, 매주 월요일 점검 `.ics`(`RRULE:FREQ=WEEKLY;BYDAY=MO`), 3개월 교체표 `.ics`를 제공합니다.
+
+## 개별 주소(SEO · 69 URL) & 고유 OG PNG
+
+모든 페이지에 고유 `<title>`, `<meta name="description">`, `<link rel="canonical">`, JSON-LD, 고유 `og:image`(1200×630 PNG)를 SSR HTML에 담아 제공합니다.
+
+| 경로 | 용도 | 고유 OG 이미지 |
+| --- | --- | --- |
+| `/` | 감자 깎기 메인 도마 · 6모델 저울 · 주간 경보 | `/og.png` |
+| `/categories` | 구독 분야 5개 감사 색인 | `/og/categories.png` |
+| `/categories/software-ai-assistants` | 분야별 AI 추천 순위·매트릭스·인용 감사 | `/og/category/software-ai-assistants.png` |
+| `/brands` | 한국 구독 브랜드 21종 비교 색인 | `/og/brands.png` |
+| `/brands/chatgpt` | 브랜드별 4통신사 최저가·iOS 차액·AI 지지 | `/og/brand/chatgpt.png` |
+| `/questions` | GenRank 질문 36개 응답 감사 목록 | `/og/questions.png` |
+| `/questions/ai-assistants-best-general` | 질문별 공식 경유·인앱 경고 감사 결과 | `/og/question/ai-assistants-best-general.png` |
+| `/tools/budget`, `/tools/benefits`, `/tools/split` | 예산 설계·숨은 혜택·공식 공동 정산 도구 | `/og/tool/{budget,benefits,split}.png` |
 
 ## GenRank.com API v2 호출 경로 (1회 갱신 = 36콜)
 
@@ -50,12 +65,4 @@ npm run refresh-snapshot
 | `GET /questions/{slug}/results?language=ko` | 10 | 문항별 공식 경로 언급 집계(원문 미저장) |
 
 - **캐싱·보안:** 콜드스타트 시 `data/snapshot.json` 즉시 응답 + 6시간 TTL SWR 갱신. `GENRANK_API_KEY`는 런타임 중 **`server/genrank.ts`에서만** 읽습니다.
-
-## 핵심 근거 파일 지도
-
-- **SSR · SEO(69 URL) · OG PNG:** `server/seo.ts`, `src/router.ts`, `server/og.ts`, `server/index.ts`
-- **API 지연(800ms)·오류·폴백·재시도:** `src/hooks/useEditionData.ts`, `src/components/DataStatusBanner.tsx`
-- **엔진:** `src/engine/statementParser.ts`, `src/engine/redPenDiagnosis.ts`, `src/engine/rotation.ts`
-- **모바일(`375×812`) 반응형:** `src/styles/theme.css`, `src/pages/HomePage.tsx`
-- **환경 변수:** `GENRANK_API_KEY`(서버), `PUBLIC_ORIGIN`, `CATALOG_REMOTE_URL`, `PORT`(기본 `8080`)
-- AI 추천 순위는 추천 빈도 측정치이며 GenRank.com이 보증하지 않습니다. Antigravity AI 코딩 에이전트로 구현·검증했습니다.
+- AI 추천 순위는 추천 빈도 측정치이며 GenRank.com이 보증하지 않습니다.

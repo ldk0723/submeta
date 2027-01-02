@@ -1,47 +1,62 @@
 @import "tailwindcss";
 
 :root {
-  /* Hanji Editorial Paper Palette */
-  --museum-paper: #efece7;
-  --museum-paper-deep: #e5dfd6;
-  --museum-ink: #191715;
-  --museum-sub: #59534b;
-  --museum-divider: #dcd5c9;
-  --ease-gogung: cubic-bezier(0.22, 1, 0.36, 1);
+  /* 감자 깎기 (GAMJA PEEL) Cutting-Board & Potato-Skin Palette */
+  --surface-canvas: #f6f1e3;
+  --surface-board: #efe7d3;
+  --surface-card: #fffdf7;
+  --peel-russet: #7a4b2a;
+  --peel-dark: #4a2c17;
+  --peel-soft: #f3e5d5;
+  --sprout-green: #235d3a;
+  --sprout-bright: #34d399;
+  --sprout-soft: #e3f1e8;
+  --alert-rust: #b83b22;
+  --alert-soft: #fcece8;
+  --ink-primary: #1f1a16;
+  --ink-secondary: #5e5348;
+  --ink-muted: #5e5348;
+  --border-subtle: #d8ccb6;
+  --border-strong: #1f1a16;
 
-  /* Obsidian Accents */
-  --studio-bg: #1c1b19;
-  --studio-surface: #252320;
-  --studio-ink: #f5f2ec;
-  --studio-muted: #b5aea3;
+  /* Shared Motion Tokens (emil-design-eng) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-  /* Editorial Workspace Light */
-  --bg-canvas: #efece7;
-  --bg-card: #f7f3ec;
-  --bg-subtle: #f5f1ea;
-  --border-subtle: #dcd5c9;
-  --border-strong: #191715;
+  /* Legacy alias mapping so sub-pages stay visually unified */
+  --museum-paper: var(--surface-canvas);
+  --museum-paper-deep: var(--surface-board);
+  --museum-ink: var(--ink-primary);
+  --museum-sub: var(--ink-secondary);
+  --museum-divider: var(--border-subtle);
+  --ease-gogung: var(--ease-out);
 
-  /* Physical Receipt & Vermilion Palette */
-  --bg-paper: #f7f3ec;
-  --ink-primary: #191715;
-  --ink-secondary: #59534b;
-  --ink-muted: #59534b;
+  /* Roasted Potato-Skin Dark Accents */
+  --studio-bg: #231c17;
+  --studio-surface: #312821;
+  --studio-ink: #f6f1e3;
+  --studio-muted: #c2b6a6;
 
-  --brand-primary: #191715;
-  --brand-primary-hover: #2c2925;
-  --brand-primary-soft: #f5f1ea;
+  --bg-canvas: var(--surface-canvas);
+  --bg-card: var(--surface-card);
+  --bg-subtle: var(--surface-board);
+  --bg-paper: var(--surface-card);
 
-  --stamp-red: #c43a24;
-  --stamp-red-bright: #f26449;
-  --stamp-red-soft: #faeae7;
+  --brand-primary: var(--ink-primary);
+  --brand-primary-hover: var(--peel-dark);
+  --brand-primary-soft: var(--peel-soft);
 
-  --save-emerald: #146b4a;
-  --save-emerald-bright: #34d399;
-  --save-emerald-soft: #e6f3ed;
+  --stamp-red: var(--alert-rust);
+  --stamp-red-bright: #e06a4d;
+  --stamp-red-soft: var(--alert-soft);
 
-  --warn-amber: #9a5200;
-  --warn-amber-soft: #fdf2e0;
+  --save-emerald: var(--sprout-green);
+  --save-emerald-bright: var(--sprout-bright);
+  --save-emerald-soft: var(--sprout-soft);
+
+  --warn-amber: #8a4b00;
+  --warn-amber-soft: #fdf2dc;
 }
 
 * {
@@ -52,7 +67,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--museum-paper);
+  background-color: var(--surface-canvas);
   color: var(--ink-primary);
   font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
     "Apple SD Gothic Neo", "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
@@ -63,19 +78,22 @@ body {
   word-break: keep-all;
 }
 
-/* Subtle hanji paper fiber texture */
+/* Subtle warm cutting-board & cotton-paper grain */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -2;
   pointer-events: none;
-  background-color: var(--museum-paper);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
+  background-color: var(--surface-canvas);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(122, 75, 42, 0.045) 0%, transparent 40%),
+    radial-gradient(circle at 88% 92%, rgba(35, 93, 58, 0.04) 0%, transparent 38%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 180px 180px;
 }
 
-/* Clean modern Korean heading typography (unified on Pretendard Variable) */
+/* Typography helpers */
 .font-serif-kr {
   font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
     "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
@@ -85,7 +103,7 @@ body::before {
 .font-en-sub {
   font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
     sans-serif;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
@@ -111,19 +129,35 @@ body::before {
   overflow-wrap: break-word;
 }
 
-/* Solid paper panels for editorial sections */
+/* Solid editorial panels */
 .gogung-panel {
-  background-color: var(--bg-paper);
+  background-color: var(--surface-card);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 2px 12px -8px rgba(25, 23, 21, 0.14);
+  box-shadow: 0 2px 12px -8px rgba(31, 26, 22, 0.14);
+}
+
+/* Cutting board surface with subtle wood-grain lines */
+.cutting-board-surface {
+  background-color: var(--surface-board);
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(122, 75, 42, 0.03) 0px,
+    rgba(122, 75, 42, 0.03) 1px,
+    transparent 1px,
+    transparent 26px
+  );
+  border: 1.5px solid #cbb99b;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 253, 247, 0.72),
+    0 14px 30px -22px rgba(74, 44, 23, 0.42);
 }
 
 .gogung-arrow {
   opacity: 0;
   transform: translateX(-6px);
   transition:
-    opacity 240ms var(--ease-gogung),
-    transform 240ms var(--ease-gogung);
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
 }
 
 .gogung-row:hover .gogung-arrow,
@@ -135,7 +169,39 @@ body::before {
 }
 
 .gogung-visual-inner {
-  transition: transform 320ms var(--ease-gogung);
+  transition: transform 240ms var(--ease-out);
+}
+
+/* Tactile press feedback (emil-design-eng) */
+.peel-press {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.peel-press:active {
+  transform: scale(0.97);
+}
+
+/* Card hover feedback gated to fine pointers */
+.studio-card-hover {
+  transition:
+    transform 180ms var(--ease-out),
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .studio-card-hover:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.studio-card-hover:active {
+  transform: scale(0.985);
 }
 
 /* 2-stage hamburger-to-X morph button (44px touch target) */
@@ -174,18 +240,16 @@ body::before {
   top: 14px;
   transform: translateY(0) rotate(0deg);
   transition:
-    transform 0.32s ease,
-    width 0s 0.32s,
-    top 0.32s 0.32s ease;
+    transform 220ms var(--ease-out),
+    top 220ms var(--ease-out);
 }
 
 .nav-morph-btn::after {
   top: 28px;
   transform: translateY(0) rotate(0deg);
   transition:
-    transform 0.32s ease,
-    width 0s 0.32s,
-    top 0.32s 0.32s ease;
+    transform 220ms var(--ease-out),
+    top 220ms var(--ease-out);
 }
 
 .nav-morph-mid {
@@ -197,7 +261,7 @@ body::before {
   height: 1.75px;
   gap: 4px;
   opacity: 1;
-  transition: opacity 0s 0.32s;
+  transition: opacity 150ms ease;
 }
 
 .nav-morph-mid::before {
@@ -221,24 +285,15 @@ body::before {
 .nav-morph-btn.is-open::before {
   top: 21px;
   transform: rotate(45deg);
-  transition:
-    top 0.32s ease,
-    width 0s 0.32s,
-    transform 0.32s 0.32s ease;
 }
 
 .nav-morph-btn.is-open::after {
   top: 21px;
   transform: rotate(-45deg);
-  transition:
-    top 0.32s ease,
-    width 0s 0.32s,
-    transform 0.32s 0.32s ease;
 }
 
 .nav-morph-btn.is-open .nav-morph-mid {
   opacity: 0;
-  transition: opacity 0s 0.32s;
 }
 
 /* Right-hand Sitemap Drawer overlay */
@@ -249,13 +304,13 @@ body::before {
   bottom: 0;
   left: 0;
   z-index: 60;
-  background-color: rgba(25, 23, 21, 0.45);
+  background-color: rgba(31, 26, 22, 0.45);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition:
-    opacity 320ms var(--ease-gogung),
-    visibility 0s 320ms;
+    opacity 250ms var(--ease-out),
+    visibility 0s 250ms;
 }
 
 @media (min-width: 640px) {
@@ -269,7 +324,7 @@ body::before {
   visibility: visible;
   pointer-events: auto;
   transition:
-    opacity 320ms var(--ease-gogung),
+    opacity 250ms var(--ease-out),
     visibility 0s 0s;
 }
 
@@ -282,46 +337,15 @@ body::before {
   flex-direction: column;
   justify-content: space-between;
   width: min(440px, 88vw);
-  background-color: var(--bg-paper);
+  background-color: var(--surface-card);
   border-top: 1px solid var(--border-subtle);
-  box-shadow: -12px 0 32px rgba(25, 23, 21, 0.16);
+  box-shadow: -12px 0 32px rgba(31, 26, 22, 0.18);
   transform: translateX(100%);
-  transition: transform 320ms var(--ease-gogung);
+  transition: transform 320ms var(--ease-drawer);
 }
 
 .sitemap-backdrop.is-open .sitemap-panel {
   transform: translateX(0);
-}
-
-/* Non-blocking curatorial mount veil */
-.curatorial-veil {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--museum-paper);
-  pointer-events: none;
-  opacity: 1;
-  visibility: visible;
-  transition:
-    opacity 380ms var(--ease-gogung),
-    visibility 380ms var(--ease-gogung);
-}
-
-.curatorial-veil.is-ready {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.curatorial-veil-ring {
-  width: 44px;
-  height: 44px;
-  border-radius: 9999px;
-  border: 2px solid rgba(30, 30, 30, 0.14);
-  border-top-color: #1e1e1e;
-  animation: gogungSpin 1s ease-in-out infinite;
 }
 
 /* Soft bottom scroll veil */
@@ -331,61 +355,51 @@ body::before {
   right: 0;
   bottom: 0;
   z-index: 15;
-  height: 56px;
+  height: 52px;
   pointer-events: none;
   background: linear-gradient(
     to top,
-    rgba(239, 236, 231, 0.94) 0%,
-    rgba(239, 236, 231, 0) 100%
+    rgba(246, 241, 227, 0.94) 0%,
+    rgba(246, 241, 227, 0) 100%
   );
   opacity: 1;
-  transition:
-    opacity 320ms var(--ease-gogung),
-    height 320ms var(--ease-gogung);
+  transition: opacity 220ms var(--ease-out);
 }
 
 .scr-end-veil.is-end {
-  height: 12px;
   opacity: 0;
 }
 
-/* Micro-interactions */
-.studio-card-hover {
-  transition:
-    transform 200ms var(--ease-gogung),
-    border-color 200ms ease,
-    box-shadow 200ms ease,
-    background-color 200ms ease;
-}
-
-.studio-card-hover:hover {
-  transform: translateY(-1px);
-}
-
+/* Entrances & tactile peel ribbon (compositor transform + opacity only) */
 .animate-gallery-fade {
-  animation: galleryFadeIn 320ms var(--ease-gogung) both;
+  animation: galleryFadeIn 220ms var(--ease-out) backwards;
 }
 
-/* Downward glide entrance when opening a dedicated room from the gallery */
 .animate-room-drop {
-  animation: roomSlideDown 360ms var(--ease-gogung) both;
+  animation: roomSlideDown 260ms var(--ease-out) backwards;
 }
 
 .animate-gogung-reveal {
-  animation: gogungReveal 420ms var(--ease-gogung) both;
+  animation: gogungReveal 260ms var(--ease-out) backwards;
 }
 
 .stamp-press {
-  animation: stampPress 400ms var(--ease-gogung);
+  animation: stampPress 320ms var(--ease-out);
 }
 
 .animate-check-pop {
-  animation: checkPop 240ms var(--ease-gogung);
+  animation: checkPop 200ms var(--ease-out);
 }
 
 .animate-segment-grow {
   transform-origin: left center;
-  animation: segmentGrow 380ms var(--ease-gogung) both;
+  animation: segmentGrow 280ms var(--ease-out) backwards;
+}
+
+.peel-curl-fly {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: peelCurlFly 520ms var(--ease-out) forwards;
 }
 
 .scroll-reveal-section {
@@ -401,7 +415,7 @@ body::before {
 @keyframes roomSlideDown {
   0% {
     opacity: 0;
-    transform: translateY(-28px);
+    transform: translateY(-16px);
   }
   100% {
     opacity: 1;
@@ -409,19 +423,10 @@ body::before {
   }
 }
 
-@keyframes gogungSpin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
 @keyframes galleryFadeIn {
   0% {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   100% {
     opacity: 1;
@@ -432,7 +437,7 @@ body::before {
 @keyframes gogungReveal {
   0% {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(10px);
   }
   100% {
     opacity: 1;
@@ -445,10 +450,10 @@ body::before {
     transform: rotate(-1.4deg) scale(1);
   }
   38% {
-    transform: rotate(-2.4deg) scale(0.95);
+    transform: rotate(-2.2deg) scale(0.96);
   }
   72% {
-    transform: rotate(-1.1deg) scale(1.03);
+    transform: rotate(-1.1deg) scale(1.02);
   }
   100% {
     transform: rotate(-1.4deg) scale(1);
@@ -457,10 +462,10 @@ body::before {
 
 @keyframes checkPop {
   0% {
-    transform: scale(0.76);
+    transform: scale(0.85);
   }
   60% {
-    transform: scale(1.1);
+    transform: scale(1.08);
   }
   100% {
     transform: scale(1);
@@ -469,12 +474,27 @@ body::before {
 
 @keyframes segmentGrow {
   0% {
-    opacity: 0.25;
-    transform: scaleX(0);
+    opacity: 0.35;
+    transform: scaleX(0.08);
   }
   100% {
     opacity: 1;
     transform: scaleX(1);
+  }
+}
+
+@keyframes peelCurlFly {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  40% {
+    opacity: 1;
+    transform: translate3d(28px, -14px, 0) rotate(18deg) scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(58px, 42px, 0) rotate(48deg) scale(0.86);
   }
 }
 
@@ -487,14 +507,14 @@ body::before {
   display: none;
 }
 
-/* Physical printed receipt paper + serrated perforation edges */
+/* Physical printed farm-market receipt paper + serrated perforation edges */
 .receipt-surface {
   position: relative;
-  background-color: var(--bg-paper);
-  border: 1px solid #d4cab8;
+  background-color: var(--surface-card);
+  border: 1px solid #d5c5ab;
   box-shadow:
-    0 20px 44px -18px rgba(11, 12, 15, 0.22),
-    0 4px 12px -4px rgba(11, 12, 15, 0.1);
+    0 18px 36px -18px rgba(31, 26, 22, 0.2),
+    0 4px 12px -4px rgba(31, 26, 22, 0.08);
 }
 
 .receipt-surface::before,
@@ -512,7 +532,7 @@ body::before {
   background: radial-gradient(
       circle at 7px 0px,
       transparent 5.5px,
-      var(--bg-paper) 6px
+      var(--surface-card) 6px
     )
     0 0 / 14px 8px repeat-x;
 }
@@ -522,14 +542,14 @@ body::before {
   background: radial-gradient(
       circle at 7px 8px,
       transparent 5.5px,
-      var(--bg-paper) 6px
+      var(--surface-card) 6px
     )
     0 0 / 14px 8px repeat-x;
 }
 
 .receipt-divider {
   border: 0;
-  border-top: 1px dashed #c9beac;
+  border-top: 1px dashed #cabba2;
 }
 
 .receipt-divider-strong {
@@ -538,18 +558,18 @@ body::before {
 }
 
 .stamp-badge {
-  border: 2px solid var(--stamp-red);
-  color: var(--stamp-red);
-  background: var(--stamp-red-soft);
-  box-shadow: inset 0 0 0 2px rgba(196, 58, 36, 0.14);
-  transform: rotate(-1.4deg);
+  border: 2px solid var(--peel-russet);
+  color: var(--peel-dark);
+  background: var(--peel-soft);
+  box-shadow: inset 0 0 0 2px rgba(122, 75, 42, 0.14);
+  transform: rotate(-1.2deg);
 }
 
 .tap-target {
   min-height: 44px;
 }
 
-/* v5.0 Red-Pen Strikethrough & Diagnosis Stamp */
+/* Strikethrough & Potato Stamp */
 .redpen-strike {
   position: relative;
   display: inline-block;
@@ -563,7 +583,7 @@ body::before {
   right: -3px;
   top: 52%;
   height: 2px;
-  background-color: var(--stamp-red);
+  background-color: var(--alert-rust);
   transform: rotate(-4deg);
   border-radius: 1px;
   pointer-events: none;
@@ -573,19 +593,19 @@ body::before {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  border: 2px solid var(--stamp-red);
-  color: #a9311d;
-  background-color: var(--stamp-red-soft);
-  box-shadow: inset 0 0 0 1.5px rgba(196, 58, 36, 0.16);
-  transform: rotate(-1.6deg);
+  border: 2px solid var(--peel-russet);
+  color: var(--peel-dark);
+  background-color: var(--peel-soft);
+  box-shadow: inset 0 0 0 1.5px rgba(122, 75, 42, 0.14);
+  transform: rotate(-1.4deg);
 }
 
 .mobile-tab-bar {
   position: sticky;
   top: 56px;
   z-index: 20;
-  background-color: var(--museum-paper);
-  border-bottom: 1px solid var(--museum-divider);
+  background-color: var(--surface-canvas);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .mobile-sticky-bar {
@@ -594,7 +614,7 @@ body::before {
 
 .studio-select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23191715' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231F1A16' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
   background-size: 16px;
@@ -605,9 +625,9 @@ body::before {
 }
 
 @media (max-width: 767px) {
-  .redpen-hero-title {
-    font-size: 1.5rem;
-    line-height: 1.24;
+  .potato-hero-title {
+    font-size: 1.375rem;
+    line-height: 1.28;
   }
 
   .gogung-panel {
@@ -620,7 +640,7 @@ body::before {
     background: radial-gradient(
         circle at 6px 0px,
         transparent 4.5px,
-        var(--bg-paper) 5px
+        var(--surface-card) 5px
       )
       0 0 / 12px 6px repeat-x;
   }
@@ -631,7 +651,7 @@ body::before {
     background: radial-gradient(
         circle at 6px 6px,
         transparent 4.5px,
-        var(--bg-paper) 5px
+        var(--surface-card) 5px
       )
       0 0 / 12px 6px repeat-x;
   }
@@ -645,13 +665,47 @@ body::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .animate-gallery-fade,
+  .animate-room-drop,
+  .animate-gogung-reveal,
+  .stamp-press,
+  .animate-check-pop,
+  .animate-segment-grow {
+    animation-name: peelReducedFade !important;
+    animation-duration: 180ms !important;
+    animation-timing-function: ease !important;
+  }
+
+  .peel-curl-fly {
+    display: none !important;
+  }
+
+  .studio-card-hover,
+  .peel-press,
+  .sitemap-panel,
+  .nav-morph-btn::before,
+  .nav-morph-btn::after {
+    transition-property: opacity, background-color, border-color, color !important;
+    transition-duration: 150ms !important;
+    transform: none !important;
+  }
+
+  .studio-card-hover:active,
+  .peel-press:active {
+    transform: none !important;
+  }
+
+  html {
     scroll-behavior: auto !important;
+  }
+}
+
+@keyframes peelReducedFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -660,6 +714,6 @@ a:focus-visible,
 select:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--stamp-red);
+  outline: 2px solid var(--peel-russet);
   outline-offset: 2px;
 }

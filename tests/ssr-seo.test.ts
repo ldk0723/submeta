@@ -216,8 +216,15 @@ describe('Express SSR pipeline, SEO endpoints, OG PNG routes, and security', () 
     expect(xml).toContain(`<loc>${TEST_ORIGIN}/</loc>`);
   });
 
-  it('serves PNG bytes with Cache-Control on /og.png and /og/:kind/:slug.png and 404 on invalid/missing/malformed OG paths', async () => {
-    for (const ogPath of ['/og.png', '/og/brand/chatgpt.png', '/og/tool/budget.png']) {
+  it('serves PNG bytes with Cache-Control on /og.png, index OG routes, and /og/:kind/:slug.png and 404 on invalid/missing/malformed OG paths', async () => {
+    for (const ogPath of [
+      '/og.png',
+      '/og/categories.png',
+      '/og/brands.png',
+      '/og/questions.png',
+      '/og/brand/chatgpt.png',
+      '/og/tool/budget.png',
+    ]) {
       const res = await fetch(`${baseUrl}${ogPath}`);
       expect(res.status).toBe(200);
       expect(res.headers.get('content-type')).toBe('image/png');

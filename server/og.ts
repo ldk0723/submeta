@@ -16,7 +16,15 @@ import type {
 } from '../src/engine/types';
 import type { ToolKey } from '../src/router';
 
-export type OgKind = 'home' | 'brand' | 'category' | 'question' | 'tool';
+export type OgKind =
+  | 'home'
+  | 'categories'
+  | 'brands'
+  | 'questions'
+  | 'brand'
+  | 'category'
+  | 'question'
+  | 'tool';
 
 export interface OgPayload {
   eyebrow: string;
@@ -185,10 +193,41 @@ function buildOgPayload(args: {
       ...cross.coMentionBundleCliffs.map((c) => c.savingsPct),
     );
     return {
-      eyebrow: `빨간펜 구독 교정 · 3개월 로테이션`,
-      title: '카드 명세서 넣으면 3초 만에 공식 최저가 교정',
+      eyebrow: '감자 깎기 · 구독료 도마',
+      title: '구독 명세서 올려 껍질 깎고 알감자 요금만',
       metric: `월 -${formatKrw(consensus.monthlyAiTaxKrw)}`,
-      metricSub: `직구독 ${formatKrw(consensus.directTotalKrw)} → 공식 최저 ${formatKrw(consensus.optimalResult.optimalTotalKrw)} · 동반추천 최대 -${maxCliffPct}%`,
+      metricSub: `직구독 ${formatKrw(consensus.directTotalKrw)} → 알감자 ${formatKrw(consensus.optimalResult.optimalTotalKrw)} · 동반추천 최대 -${maxCliffPct}%`,
+      footerLine,
+    };
+  }
+
+  if (kind === 'categories') {
+    const catCount = Object.keys(snapshot.categories).length;
+    return {
+      eyebrow: `분야 감사 색인 · ${catCount}개 분야`,
+      title: `구독 분야 ${catCount}개 AI 추천 순위 감사`,
+      metric: `질문 ${snapshot.totalQuestions}개`,
+      metricSub: `감사 응답 ${snapshot.globalAudit.totalAuditedResponses}건 · 공식 언급률 ${snapshot.globalAudit.officialRouteRatePct}%`,
+      footerLine,
+    };
+  }
+
+  if (kind === 'brands') {
+    return {
+      eyebrow: `브랜드 비교 색인 · ${catalog.brands.length}종`,
+      title: `한국 구독 브랜드 ${catalog.brands.length}종 최저가 비교`,
+      metric: `공식 경로 ${catalog.offers.length}개`,
+      metricSub: `직구독 정가 대비 결합·통신사 할인 경로 대조`,
+      footerLine,
+    };
+  }
+
+  if (kind === 'questions') {
+    return {
+      eyebrow: `질문 응답 감사 · ${snapshot.totalQuestions}개 문항`,
+      title: 'AI 6모델 구독 질문 응답 감사 목록',
+      metric: `공식 누락 ${Math.max(0, 100 - snapshot.globalAudit.officialRouteRatePct)}%`,
+      metricSub: `응답 ${snapshot.globalAudit.totalAuditedResponses}건 · 인앱 경고 ${snapshot.globalAudit.inAppWarningRatePct}% · 비공식 인용 ${snapshot.globalAudit.unofficialCitationCount}건`,
       footerLine,
     };
   }
@@ -325,21 +364,24 @@ export function buildOgSvg(payload: OgPayload): string {
 
   return [
     '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">',
-    '  <rect width="1200" height="630" fill="#EFECE7" />',
-    '  <rect x="44" y="40" width="1112" height="550" fill="#F7F3EC" stroke="#DCD5C9" stroke-width="2" />',
-    '  <rect x="44" y="40" width="1112" height="8" fill="#191715" />',
-    '  <rect x="100" y="96" width="38" height="38" fill="#F4F0E8" stroke="#C43A24" stroke-width="2" />',
-    '  <rect x="128" y="124" width="7" height="7" fill="#C43A24" />',
-    `  <text x="119" y="124" text-anchor="middle" font-family="${fontFamily}" font-size="24" font-weight="700" fill="#C43A24">R</text>`,
-    `  <text x="152" y="125" font-family="${fontFamily}" font-size="26" font-weight="700" fill="#191715">빨간 펜</text>`,
-    `  <text x="1100" y="124" text-anchor="end" font-family="${fontFamily}" font-size="20" font-weight="500" fill="#59534B">${escapeXml(payload.eyebrow)}</text>`,
-    '  <line x1="100" y1="158" x2="1100" y2="158" stroke="#DCD5C9" stroke-width="2" />',
-    `  <text x="100" y="236" font-family="${fontFamily}" font-size="${titleSize}" font-weight="700" fill="#191715">${titleBlock}</text>`,
-    `  <rect x="100" y="${metricBoxY}" width="1000" height="142" fill="#FAEAE7" stroke="#C43A24" stroke-width="2" />`,
-    `  <text x="132" y="${metricTextY}" font-family="${fontFamily}" font-size="58" font-weight="700" fill="#C43A24">${escapeXml(payload.metric)}</text>`,
-    `  <text x="132" y="${metricSubY}" font-family="${fontFamily}" font-size="24" font-weight="500" fill="#146B4A">${escapeXml(payload.metricSub)}</text>`,
-    '  <line x1="100" y1="518" x2="1100" y2="518" stroke="#DCD5C9" stroke-width="1.5" />',
-    `  <text x="100" y="556" font-family="${fontFamily}" font-size="20" font-weight="500" fill="#59534B">${escapeXml(payload.footerLine)}</text>`,
+    '  <rect width="1200" height="630" fill="#EFE7D3" />',
+    '  <rect x="44" y="40" width="1112" height="550" rx="8" fill="#FFFDF7" stroke="#D8CCB6" stroke-width="2" />',
+    '  <rect x="44" y="40" width="1112" height="10" fill="#7A4B2A" />',
+    '  <g transform="translate(100, 94)">',
+    '    <rect x="0" y="0" width="40" height="40" rx="8" fill="#F6F1E3" stroke="#7A4B2A" stroke-width="2" />',
+    '    <path d="M10.5 24c-1.8-5.3 1.5-11 7-11.8 5.9-.8 10.4 4.1 9.4 10.3-.9 5.5-5.2 8.4-10 8.1-3.2-.2-5.4-2.8-6.4-6.6Z" fill="#7A4B2A" />',
+    '    <path d="M14.2 24.4c-1-3.4 1.1-7.2 4.5-7.7 3.7-.5 6.5 2.5 5.9 6.3-.6 3.2-3.1 5-6 4.8-2-.1-3.5-1.3-4.4-3.4Z" fill="#F4D37E" />',
+    '    <path d="M20.2 12.2c0-3.2 2-5.2 4.9-5.5-.2 2.7-1.9 4.8-4.9 5.5Z" fill="#235D3A" />',
+    '  </g>',
+    `  <text x="156" y="125" font-family="${fontFamily}" font-size="28" font-weight="700" fill="#1F1A16">감자 깎기</text>`,
+    `  <text x="1100" y="124" text-anchor="end" font-family="${fontFamily}" font-size="20" font-weight="500" fill="#5E5348">${escapeXml(payload.eyebrow)}</text>`,
+    '  <line x1="100" y1="158" x2="1100" y2="158" stroke="#D8CCB6" stroke-width="2" />',
+    `  <text x="100" y="236" font-family="${fontFamily}" font-size="${titleSize}" font-weight="700" fill="#1F1A16">${titleBlock}</text>`,
+    `  <rect x="100" y="${metricBoxY}" width="1000" height="142" rx="8" fill="#F3E5D5" stroke="#7A4B2A" stroke-width="2" />`,
+    `  <text x="132" y="${metricTextY}" font-family="${fontFamily}" font-size="58" font-weight="700" fill="#4A2C17">${escapeXml(payload.metric)}</text>`,
+    `  <text x="132" y="${metricSubY}" font-family="${fontFamily}" font-size="24" font-weight="500" fill="#235D3A">${escapeXml(payload.metricSub)}</text>`,
+    '  <line x1="100" y1="518" x2="1100" y2="518" stroke="#D8CCB6" stroke-width="1.5" />',
+    `  <text x="100" y="556" font-family="${fontFamily}" font-size="20" font-weight="500" fill="#5E5348">${escapeXml(payload.footerLine)}</text>`,
     '</svg>',
   ].join('\n');
 }

@@ -15,7 +15,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { href: '/', label: '홈', shortLabel: '홈' },
+  { href: '/', label: '도마 홈', shortLabel: '도마' },
   { href: '/categories', label: '분야별 순위', shortLabel: '분야' },
   { href: '/brands', label: '브랜드', shortLabel: '브랜드' },
   { href: '/questions', label: '질문·근거', shortLabel: '근거' },
@@ -72,22 +72,35 @@ export function SiteHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[#DCD5C9] bg-[#EFECE7] text-[#191715]">
+      <header className="sticky top-0 z-40 border-b border-[#D8CCB6] bg-[#F6F1E3] text-[#1F1A16]">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-4 sm:h-16 sm:px-6 lg:px-8">
           <a
             href="/"
             onClick={(e) => handleClientNav(e, '/', onNavigate, () => setDrawerOpen(false))}
             className="tap-target flex min-w-0 shrink-0 items-center gap-2.5 text-left"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-[#C43A24] bg-[#F7F3EC] font-serif-kr text-sm font-bold text-[#C43A24]">
-              R
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#7A4B2A] bg-[#FFFDF7]">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+                <path
+                  d="M5.5 14.5c-1.1-3.4 1-7.1 4.5-7.6 3.8-.5 6.8 2.6 6.1 6.6-.6 3.5-3.4 5.4-6.5 5.2-2.1-.1-3.5-1.8-4.1-4.2Z"
+                  fill="#7A4B2A"
+                />
+                <path
+                  d="M7.8 14.8c-.6-2.2.7-4.7 2.9-5 2.4-.3 4.2 1.6 3.8 4-.4 2.1-2 3.3-3.9 3.2-1.3-.1-2.3-.9-2.8-2.2Z"
+                  fill="#F4D37E"
+                />
+                <path
+                  d="M11.6 7c0-2.1 1.3-3.5 3.2-3.7-.1 1.9-1.2 3.2-3.2 3.7Z"
+                  fill="#235D3A"
+                />
+              </svg>
             </span>
             <span className="flex flex-col leading-none">
-              <span className="font-serif-kr text-[17px] font-bold tracking-tight text-[#191715] sm:text-[18px]">
-                빨간 펜
+              <span className="font-serif-kr text-[17px] font-bold tracking-tight text-[#1F1A16] sm:text-[18px]">
+                감자 깎기
               </span>
-              <span className="font-en-sub mt-0.5 text-[9px] font-semibold text-[#59534B]">
-                Red Pen
+              <span className="font-en-sub mt-0.5 text-[9px] font-semibold text-[#7A4B2A]">
+                GAMJA PEEL
               </span>
             </span>
           </a>
@@ -106,8 +119,8 @@ export function SiteHeader({
                   onClick={(e) => handleClientNav(e, item.href, onNavigate)}
                   className={`tap-target flex items-center border-b-2 px-2.5 text-[13px] whitespace-nowrap transition-colors xl:px-3 ${
                     active
-                      ? 'border-[#C43A24] font-extrabold text-[#191715]'
-                      : 'border-transparent font-semibold text-[#59534B] hover:border-[#DCD5C9] hover:text-[#191715]'
+                      ? 'border-[#7A4B2A] font-extrabold text-[#1F1A16]'
+                      : 'border-transparent font-semibold text-[#5E5348] hover:border-[#D8CCB6] hover:text-[#1F1A16]'
                   }`}
                 >
                   {item.label}
@@ -117,7 +130,7 @@ export function SiteHeader({
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden rounded-full border border-[#DCD5C9] bg-[#F7F3EC] px-2.5 py-1 text-[11px] font-semibold text-[#59534B] tabular-nums xl:inline-flex">
+            <span className="hidden rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-semibold text-[#5E5348] tabular-nums xl:inline-flex">
               측정 주: {weekStart}
             </span>
 
@@ -127,7 +140,7 @@ export function SiteHeader({
                 onClick={onRefresh}
                 disabled={refreshing}
                 aria-label={refreshing ? '최신 데이터 확인 중' : '최신 데이터 새로고침'}
-                className="tap-target inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#DCD5C9] bg-[#F7F3EC] px-3 py-1.5 text-xs font-bold text-[#191715] transition-colors hover:border-[#191715] disabled:cursor-wait disabled:opacity-60"
+                className="tap-target peel-press inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#D8CCB6] bg-[#FFFDF7] px-3 py-1.5 text-xs font-bold text-[#1F1A16] hover:border-[#7A4B2A] disabled:cursor-wait disabled:opacity-60"
               >
                 <svg
                   className={`h-3.5 w-3.5 shrink-0 ${refreshing ? 'animate-spin' : ''}`}
@@ -170,14 +183,14 @@ export function SiteHeader({
           if (event.target === event.currentTarget) setDrawerOpen(false);
         }}
       >
-        <div className="sitemap-panel overflow-y-auto bg-[#F7F3EC] p-5">
+        <div className="sitemap-panel overflow-y-auto bg-[#FFFDF7] p-5">
           <div>
-            <div className="flex items-center justify-between border-b border-[#DCD5C9] pb-4">
+            <div className="flex items-center justify-between border-b border-[#D8CCB6] pb-4">
               <div>
-                <p className="font-mono-label text-[10px] font-bold text-[#C43A24]">
-                  RED PEN INDEX
+                <p className="font-mono-label text-[10px] font-bold text-[#7A4B2A]">
+                  GAMJA PEEL INDEX
                 </p>
-                <p className="font-serif-kr mt-0.5 text-lg font-bold text-[#191715]">
+                <p className="font-serif-kr mt-0.5 text-lg font-bold text-[#1F1A16]">
                   전체 메뉴
                 </p>
               </div>

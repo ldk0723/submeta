@@ -138,6 +138,25 @@ export function useEditionData(
           throw new Error('측정 데이터 형식이 올바르지 않습니다.');
         }
 
+        const categoryValues = Object.values(editionData.categories);
+        const totalRankings = categoryValues.reduce(
+          (sum, cat) => sum + (cat?.rankings?.length ?? 0),
+          0,
+        );
+        const totalQuestions = categoryValues.reduce(
+          (sum, cat) => sum + (cat?.questions?.length ?? 0),
+          0,
+        );
+        if (categoryValues.length === 0 || (totalRankings === 0 && totalQuestions === 0)) {
+          if (slowTimerRef.current !== null) {
+            window.clearTimeout(slowTimerRef.current);
+            slowTimerRef.current = null;
+          }
+          setFetchStatus('empty');
+          setFetchError('불러온 측정 회차에 표시할 브랜드·질문 데이터가 없습니다.');
+          return;
+        }
+
         setSnapshot(editionData);
         if (typeof editionData.fxRate === 'number' && editionData.fxRate > 0) {
           setFxRate(editionData.fxRate);

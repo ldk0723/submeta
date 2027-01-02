@@ -2,7 +2,7 @@ import type { MouseEvent } from 'react';
 import type { WeeklyMover, WeeklyReceiptImpact } from '../engine/aiTax';
 import { buildBrandPath } from '../router';
 
-export type FetchStatus = 'idle' | 'loading' | 'slow' | 'ready' | 'error' | 'fallback';
+export type FetchStatus = 'idle' | 'loading' | 'slow' | 'ready' | 'error' | 'fallback' | 'empty';
 
 export interface DataStatusBannerProps {
   status: FetchStatus;
@@ -55,6 +55,7 @@ export function DataStatusBanner({
 }: DataStatusBannerProps) {
   const sourceLabel = SOURCE_LABELS[editionSource] ?? '저장본';
   const showAlert = status === 'error' || status === 'fallback';
+  const showEmpty = status === 'empty';
   const showSlow = status === 'slow';
   const showLoading = status === 'loading';
   const topMovers = movers.slice(0, 4);
@@ -68,8 +69,8 @@ export function DataStatusBanner({
           role="alert"
           className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs sm:text-[13px] ${
             status === 'error'
-              ? 'border-[#E5B0A8] bg-[#FAEAE7] text-[#8C2818]'
-              : 'border-[#E5C18A] bg-[#FDF2E0] text-[#7A4100]'
+              ? 'border-[#E2C2B9] bg-[#FCECE8] text-[#8C2818]'
+              : 'border-[#E5C18A] bg-[#FDF2DC] text-[#7A4100]'
           }`}
         >
           <div className="min-w-0 flex-1 break-keep">
@@ -86,7 +87,27 @@ export function DataStatusBanner({
             <button
               type="button"
               onClick={onRetry}
-              className="tap-target shrink-0 cursor-pointer rounded-lg border border-current bg-white px-3.5 py-2 text-xs font-bold transition-colors hover:bg-[#F7F3EC]"
+              className="tap-target peel-press shrink-0 cursor-pointer rounded-lg border border-current bg-[#FFFDF7] px-3.5 py-2 text-xs font-bold hover:bg-[#F6F1E3]"
+            >
+              다시 시도
+            </button>
+          )}
+        </div>
+      )}
+
+      {showEmpty && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D8CCB6] bg-[#FFFDF7] px-4 py-3 text-xs text-[#4A2C17] sm:text-[13px]"
+        >
+          <p className="font-semibold break-keep">
+            불러온 측정 회차에 표시할 브랜드·질문 데이터가 없습니다. 잠시 후 다시 시도해 주세요.
+          </p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="tap-target peel-press shrink-0 cursor-pointer rounded-lg border border-[#7A4B2A] bg-[#F3E5D5] px-3.5 py-2 text-xs font-bold text-[#4A2C17] hover:bg-[#E8D5BF]"
             >
               다시 시도
             </button>
@@ -97,7 +118,7 @@ export function DataStatusBanner({
       {showSlow && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5C18A] bg-[#FDF2E0] px-4 py-3 text-xs text-[#7A4100] sm:text-[13px]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5C18A] bg-[#FDF2DC] px-4 py-3 text-xs text-[#7A4100] sm:text-[13px]"
         >
           <p className="font-semibold break-keep">
             최신 측정 데이터를 확인하는 응답이 지연되고 있습니다. 현재 저장본을 먼저 보여드립니다.
@@ -106,7 +127,7 @@ export function DataStatusBanner({
             <button
               type="button"
               onClick={onRetry}
-              className="tap-target shrink-0 cursor-pointer rounded-lg border border-[#9A5200] bg-white px-3.5 py-2 text-xs font-bold text-[#9A5200] hover:bg-[#F7F3EC]"
+              className="tap-target peel-press shrink-0 cursor-pointer rounded-lg border border-[#8A4B00] bg-[#FFFDF7] px-3.5 py-2 text-xs font-bold text-[#8A4B00] hover:bg-[#F6F1E3]"
             >
               다시 시도
             </button>
@@ -117,7 +138,7 @@ export function DataStatusBanner({
       {showLoading && (
         <div
           role="status"
-          className="rounded-xl border border-[#DCD5C9] bg-[#F7F3EC] px-4 py-2 text-xs font-semibold text-[#59534B]"
+          className="rounded-xl border border-[#D8CCB6] bg-[#FFFDF7] px-4 py-2 text-xs font-semibold text-[#5E5348]"
         >
           최신 측정 데이터를 확인하는 중입니다.
         </div>

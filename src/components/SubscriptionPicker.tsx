@@ -1,4 +1,5 @@
 import { useRef, useState, type MouseEvent } from 'react';
+import { genrankEntityUrl } from '../engine/aiTax';
 import {
   BRANDS,
   CARRIER_LABELS,
@@ -44,10 +45,10 @@ const FILTER_TABS: Array<{ key: 'all' | UiCategory; label: string }> = [
 
 const GRADE_STYLES: Record<string, string> = {
   S: 'bg-[var(--save-emerald-soft)] text-[var(--save-emerald)] border-[#A5D1BE]',
-  A: 'bg-[#F3EFE6] text-[#191715] border-[#C9BEAC]',
-  B: 'bg-[#EFECE7] text-[#59534B] border-[#D7CEC0]',
+  A: 'bg-[#F3E5D5] text-[#4A2C17] border-[#D0B496]',
+  B: 'bg-[#EFE7D3] text-[#5E5348] border-[#D8CCB6]',
   C: 'bg-[var(--warn-amber-soft)] text-[var(--warn-amber)] border-[#E5C18A]',
-  D: 'bg-[var(--stamp-red-soft)] text-[var(--stamp-red)] border-[#E5B0A8]',
+  D: 'bg-[var(--stamp-red-soft)] text-[var(--stamp-red)] border-[#E2C2B9]',
 };
 
 const CARRIERS: Carrier[] = ['MVNO', 'SKT', 'KT', 'LGU'];
@@ -88,6 +89,7 @@ export function SubscriptionPicker({
   onNavigate,
 }: SubscriptionPickerProps) {
   const [internalFilter, setInternalFilter] = useState<'all' | UiCategory>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const activeFilter = controlledFilter ?? internalFilter;
   const setFilter = (next: 'all' | UiCategory) => {
     if (onFilterChange) {
@@ -101,11 +103,20 @@ export function SubscriptionPicker({
   const tabIndicator = useSlidingIndicator(tablistRef, activeFilter);
   const carrierIdx = Math.max(0, CARRIERS.indexOf(constraints.carrier));
   const selectedSet = new Set(selectedBrandIds);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
 
-  const visibleBrands =
+  const categoryFiltered =
     activeFilter === 'all'
       ? brands
       : brands.filter((b) => b.uiCategory === activeFilter);
+  const visibleBrands = normalizedQuery
+    ? categoryFiltered.filter(
+        (b) =>
+          b.name.toLowerCase().includes(normalizedQuery) ||
+          b.tierLabel.toLowerCase().includes(normalizedQuery) ||
+          b.id.toLowerCase().includes(normalizedQuery),
+      )
+    : categoryFiltered;
 
   const toggleOwned = (id: string) => {
     const exists = constraints.ownedMemberships.includes(id);
@@ -134,10 +145,10 @@ export function SubscriptionPicker({
               key={preset.id}
               type="button"
               onClick={() => onApplyPreset(preset)}
-              className={`tap-target studio-card-hover shrink-0 cursor-pointer rounded-full border px-3.5 py-2 text-[11.5px] font-bold whitespace-nowrap sm:text-xs ${
+              className={`tap-target peel-press shrink-0 cursor-pointer rounded-full border px-3.5 py-2 text-[11.5px] font-bold whitespace-nowrap sm:text-xs ${
                 active
-                  ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
-                  : 'border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--ink-primary)]'
+                  ? 'border-[#7A4B2A] bg-[#7A4B2A] text-[#FFFDF7]'
+                  : 'border-[var(--border-subtle)] bg-[#FFFDF7] text-[var(--ink-primary)] hover:border-[#7A4B2A]'
               }`}
             >
               {active ? '• ' : ''}
@@ -148,7 +159,7 @@ export function SubscriptionPicker({
         <button
           type="button"
           onClick={onReset}
-          className="tap-target shrink-0 cursor-pointer whitespace-nowrap px-2.5 text-xs font-semibold text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+          className="tap-target peel-press shrink-0 cursor-pointer whitespace-nowrap px-2.5 text-xs font-semibold text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
         >
           초기화
         </button>
@@ -157,30 +168,43 @@ export function SubscriptionPicker({
       {/* Editorial Section Header */}
       <div className="flex flex-wrap items-end justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
         <div>
-          <p className="font-mono-label text-[10px] font-bold text-[var(--stamp-red)]">
+          <p className="font-mono-label text-[10px] font-bold text-[#7A4B2A]">
             01 / SUBSCRIPTIONS
           </p>
           <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-[var(--ink-primary)]">
-            내 구독 고르기
+            도마에 올릴 구독 고르기
           </h2>
           <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-            선택 즉시 영수증이 갱신됩니다 · 현재{' '}
+            선택 즉시 감자와 영수증이 갱신됩니다 · 현재{' '}
             <strong className="text-[var(--ink-primary)] tabular-nums">
               {selectedBrandIds.length}종
             </strong>{' '}
             선택
           </p>
         </div>
-        {activeFilter !== 'all' && (
-          <a
-            href={CATEGORY_META[activeFilter].genrankUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="shrink-0 whitespace-nowrap text-xs font-bold text-[var(--save-emerald)] underline underline-offset-2"
-          >
-            GenRank 순위 근거 ↗
-          </a>
-        )}
+        <div className="flex items-center gap-2">
+          <label htmlFor="brand-picker-search" className="sr-only">
+            구독 브랜드 검색
+          </label>
+          <input
+            id="brand-picker-search"
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="브랜드 검색 (예: 넷플릭스)"
+            className="min-h-[38px] w-44 rounded-lg border border-[#D8CCB6] bg-[#FFFDF7] px-3 text-base text-[#1F1A16] placeholder:text-[#786D61] focus:border-[#7A4B2A] sm:w-52 sm:text-xs"
+          />
+          {activeFilter !== 'all' && (
+            <a
+              href={CATEGORY_META[activeFilter].genrankUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="shrink-0 whitespace-nowrap text-xs font-bold text-[var(--save-emerald)] underline underline-offset-2"
+            >
+              GenRank 순위 근거 ↗
+            </a>
+          )}
+        </div>
       </div>
 
       {/* Single-Row Sliding Underline Category Tabs */}
@@ -212,19 +236,42 @@ export function SubscriptionPicker({
         })}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 h-[2px] bg-[var(--ink-primary)] transition-[transform,width,opacity] duration-300"
+          className="pointer-events-none absolute bottom-0 left-0 h-[2px] bg-[#7A4B2A] transition-[transform,width,opacity] duration-200"
           style={{
             width: tabIndicator.ready ? `${tabIndicator.width}px` : '0px',
             transform: `translateX(${tabIndicator.left}px)`,
             opacity: tabIndicator.ready ? 1 : 0,
-            transitionTimingFunction: 'var(--ease-gogung)',
+            transitionTimingFunction: 'var(--ease-out)',
           }}
         />
       </div>
 
-      {/* Compact Responsive Grid (2-col mobile, 3-col tablet/desktop left col, 4-col 1536px+) */}
+      {/* Empty Search Result State */}
+      {visibleBrands.length === 0 ? (
+        <div
+          role="status"
+          className="mt-4 flex flex-col items-start justify-between gap-3 rounded-xl border border-[#D8CCB6] bg-[#F6F1E3] p-4 text-xs text-[#5E5348] sm:flex-row sm:items-center"
+        >
+          <p className="font-semibold break-keep">
+            {searchQuery.trim()
+              ? `검색어 '${searchQuery.trim()}'와 일치하는 구독이 없습니다.`
+              : '선택한 분류에 표시할 구독이 없습니다.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setFilter('all');
+            }}
+            className="tap-target peel-press shrink-0 cursor-pointer rounded-lg border border-[#7A4B2A] bg-[#FFFDF7] px-3.5 py-2 font-bold text-[#4A2C17] hover:bg-[#F3E5D5]"
+          >
+            검색·필터 초기화
+          </button>
+        </div>
+      ) : (
+      /* Compact Responsive Grid (2-col mobile, 3-col tablet/desktop left col, 4-col 1536px+) */
       <div
-        key={activeFilter}
+        key={`${activeFilter}-${normalizedQuery}`}
         className="animate-gallery-fade mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-3 2xl:grid-cols-4 2xl:gap-3"
       >
         {visibleBrands.map((brand) => {
@@ -235,10 +282,10 @@ export function SubscriptionPicker({
           return (
             <div
               key={brand.id}
-              className={`studio-card-hover flex flex-col justify-between rounded-xl border transition-colors ${
+              className={`studio-card-hover flex flex-col justify-between rounded-xl border ${
                 checked
-                  ? 'border-[var(--ink-primary)] bg-[#EFECE7] shadow-[inset_0_0_0_1px_var(--ink-primary)]'
-                  : 'border-[var(--border-subtle)] bg-white hover:border-[#9E9486]'
+                  ? 'border-[#7A4B2A] bg-[#F3E5D5]/55 shadow-[inset_0_0_0_1px_#7A4B2A]'
+                  : 'border-[var(--border-subtle)] bg-[#FFFDF7] hover:border-[#7A4B2A]/60'
               }`}
             >
               <button
@@ -251,8 +298,8 @@ export function SubscriptionPicker({
                   <span
                     className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border text-[10px] font-bold transition-colors ${
                       checked
-                        ? 'animate-check-pop border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#F7F3EC]'
-                        : 'border-[#B8AEA0] bg-white text-transparent'
+                        ? 'animate-check-pop border-[#7A4B2A] bg-[#7A4B2A] text-[#FFFDF7]'
+                        : 'border-[#CBB99B] bg-[#FFFDF7] text-transparent'
                     }`}
                     aria-hidden="true"
                   >
@@ -267,8 +314,8 @@ export function SubscriptionPicker({
                 </span>
               </button>
 
-              <div className="flex flex-nowrap items-center justify-between gap-1 border-t border-[var(--border-subtle)]/70 px-2.5 text-[10.5px] sm:px-3">
-                <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+              <div className="flex flex-nowrap items-center justify-between gap-1 border-t border-[var(--border-subtle)]/70 px-2.5 text-[10px] sm:px-3 sm:text-[10.5px]">
+                <span className="flex min-w-0 shrink-0 items-center gap-1 whitespace-nowrap">
                   <span
                     className={`rounded border px-1 py-0.5 text-[9.5px] font-extrabold leading-none tabular-nums sm:text-[10px] ${
                       GRADE_STYLES[grade]
@@ -277,25 +324,29 @@ export function SubscriptionPicker({
                   >
                     {grade}
                   </span>
-                  {flex?.rank && (
-                    <span className="whitespace-nowrap font-semibold tabular-nums text-[var(--ink-secondary)]">
-                      #{flex.rank}
-                    </span>
-                  )}
+                  <a
+                    href={genrankEntityUrl(brand.genrankSlug)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="whitespace-nowrap font-bold tabular-nums text-[#235D3A] hover:underline"
+                  >
+                    {flex?.rank ? `GenRank #${flex.rank} ↗` : 'GenRank ↗'}
+                  </a>
                 </span>
                 <a
                   href={brandHref}
                   onClick={(e) => handleNavClick(e, brandHref, onNavigate)}
                   aria-label={`${brand.name} 상세 보기`}
-                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap px-1 font-bold text-[var(--ink-secondary)] hover:text-[#A9311D] hover:underline hover:underline-offset-2"
+                  className="tap-target inline-flex shrink-0 items-center whitespace-nowrap px-1 font-bold text-[var(--ink-secondary)] hover:text-[#7A4B2A] hover:underline hover:underline-offset-2"
                 >
-                  상세 ↗
+                  상세 →
                 </a>
               </div>
             </div>
           );
         })}
       </div>
+      )}
 
       {/* Preferences Panel */}
       <div className="mt-5 border-t border-[var(--border-subtle)] pt-5">

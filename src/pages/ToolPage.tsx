@@ -98,7 +98,7 @@ export function ToolPage({
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="font-mono-label text-[10px] font-bold text-[#A9311D]">
-              RED PEN TOOLKIT
+              GAMJA PEEL TOOLKIT
             </p>
             <h1 className="font-serif-kr mt-1 text-2xl font-bold tracking-tight text-[#191715] sm:text-3xl">
               {meta.title}

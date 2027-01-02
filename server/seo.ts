@@ -145,8 +145,8 @@ function buildNotFoundMeta(
 ): PageMeta {
   const safePath = pathname.startsWith('/') ? pathname : `/${pathname}`;
   return {
-    title: '페이지를 찾을 수 없습니다 | 빨간 펜',
-    description: `요청한 경로가 존재하지 않습니다. 측정 주 ${snapshot.weekStart} 기준 ${catalog.brands.length}개 브랜드와 ${snapshot.totalQuestions}개 질문 감사 결과를 메인 진단 화면에서 확인할 수 있습니다.`,
+    title: '페이지를 찾을 수 없습니다 | 감자 깎기',
+    description: `요청한 경로가 존재하지 않습니다. 측정 주 ${snapshot.weekStart} 기준 ${catalog.brands.length}개 브랜드와 ${snapshot.totalQuestions}개 질문 감사 결과를 메인 도마 화면에서 확인할 수 있습니다.`,
     canonicalUrl: `${cleanOrigin}${safePath}`,
     ogImageUrl: `${cleanOrigin}/og.png`,
     ogType: 'website',
@@ -256,10 +256,10 @@ export function buildPageMeta(args: {
       const cliffPhrase = topCliff
         ? ` 동반추천 ${topCliff.brandAName}+${topCliff.brandBName}는 공식 결합 시 -${topCliff.savingsPct}%입니다.`
         : '';
-      const description = `측정 주 ${snapshot.weekStart} 기준 AI 1위 4분야 직구독 ${directKrw}을 빨간펜 교정으로 공식 최저 ${optimalKrw}(결합 누락세 ${taxKrw}/월)로 줄이고 3개월 구독 로테이션을 설계합니다.${cliffPhrase}`;
+      const description = `측정 주 ${snapshot.weekStart} 기준 AI 1위 4분야 직구독 ${directKrw}을 도마 위에서 깎아 알감자 최적 ${optimalKrw}(결합 누락 껍질 ${taxKrw}/월)로 줄이고 6개 AI 모델 추천과 3개월 구독 로테이션을 비교합니다.${cliffPhrase}`;
 
       return {
-        title: `빨간 펜 — ${directKrw} → 공식 최저 ${optimalKrw} 구독 영수증 교정`,
+        title: `감자 깎기 — ${directKrw} → 알감자 최적 ${optimalKrw} 구독료 깎기`,
         description,
         canonicalUrl: `${cleanOrigin}/`,
         ogImageUrl: `${cleanOrigin}/og.png`,
@@ -268,7 +268,7 @@ export function buildPageMeta(args: {
           {
             '@context': 'https://schema.org',
             '@type': 'WebApplication',
-            name: '빨간 펜',
+            name: '감자 깎기',
             url: `${cleanOrigin}/`,
             description,
             applicationCategory: 'FinanceApplication',
@@ -292,10 +292,10 @@ export function buildPageMeta(args: {
       const canonicalUrl = `${cleanOrigin}/categories`;
 
       return {
-        title: `구독 분야 ${categoryCount}개 · 질문 ${snapshot.totalQuestions}개 AI 추천 감사 | 빨간 펜`,
+        title: `구독 분야 ${categoryCount}개 · 질문 ${snapshot.totalQuestions}개 AI 추천 감사 | 감자 깎기`,
         description,
         canonicalUrl,
-        ogImageUrl: `${cleanOrigin}/og.png`,
+        ogImageUrl: `${cleanOrigin}/og/categories.png`,
         ogType: 'website',
         jsonLd: [
           {
@@ -307,7 +307,7 @@ export function buildPageMeta(args: {
             inLanguage: 'ko-KR',
           },
           buildBreadcrumbList([
-            { name: '빨간 펜', url: `${cleanOrigin}/` },
+            { name: '감자 깎기', url: `${cleanOrigin}/` },
             { name: '분야', url: canonicalUrl },
           ]),
         ],
@@ -340,7 +340,7 @@ export function buildPageMeta(args: {
       const ogImageUrl = `${cleanOrigin}/og/category/${encodeURIComponent(route.categoryKey)}.png`;
 
       return {
-        title: `${category.nameKo} AI 추천 순위·공식 할인 감사 (${snapshot.weekStart}) | 빨간 펜`,
+        title: `${category.nameKo} AI 추천 순위·공식 할인 감사 (${snapshot.weekStart}) | 감자 깎기`,
         description,
         canonicalUrl,
         ogImageUrl,
@@ -356,7 +356,7 @@ export function buildPageMeta(args: {
             isBasedOn: genrankCategoryUrl(route.categoryKey),
           },
           buildBreadcrumbList([
-            { name: '빨간 펜', url: `${cleanOrigin}/` },
+            { name: '감자 깎기', url: `${cleanOrigin}/` },
             { name: '분야', url: `${cleanOrigin}/categories` },
             { name: category.nameKo, url: canonicalUrl },
           ]),
@@ -369,7 +369,7 @@ export function buildPageMeta(args: {
       const description = `측정 주 ${snapshot.weekStart} 기준 한국 구독 브랜드 ${catalog.brands.length}종의 직구독 정가와 공식 할인 경로 ${catalog.offers.length}개, GenRank 주간 순위 변동을 대조합니다.`;
 
       return {
-        title: `구독 브랜드 ${catalog.brands.length}종 공식 최저가·AI 순위 비교 | 빨간 펜`,
+        title: `구독 브랜드 ${catalog.brands.length}종 공식 최저가·AI 순위 비교 | 감자 깎기`,
         description,
         canonicalUrl,
         ogImageUrl: `${cleanOrigin}/og.png`,
@@ -384,7 +384,7 @@ export function buildPageMeta(args: {
             inLanguage: 'ko-KR',
           },
           buildBreadcrumbList([
-            { name: '빨간 펜', url: `${cleanOrigin}/` },
+            { name: '감자 깎기', url: `${cleanOrigin}/` },
             { name: '브랜드', url: canonicalUrl },
           ]),
         ],
@@ -431,7 +431,7 @@ export function buildPageMeta(args: {
       const ogImageUrl = `${cleanOrigin}/og/brand/${encodeURIComponent(brand.id)}.png`;
 
       return {
-        title: `${brand.name} 구독 최저가 ${formatKrw(optimalPriceKrw)} · ${rankPhrase} | 빨간 펜`,
+        title: `${brand.name} 구독 최저가 ${formatKrw(optimalPriceKrw)} · ${rankPhrase} | 감자 깎기`,
         description,
         canonicalUrl,
         ogImageUrl,
@@ -454,7 +454,7 @@ export function buildPageMeta(args: {
             },
           },
           buildBreadcrumbList([
-            { name: '빨간 펜', url: `${cleanOrigin}/` },
+            { name: '감자 깎기', url: `${cleanOrigin}/` },
             { name: '브랜드', url: `${cleanOrigin}/brands` },
             { name: brand.name, url: canonicalUrl },
           ]),
@@ -468,10 +468,10 @@ export function buildPageMeta(args: {
       const description = `측정 주 ${snapshot.weekStart} 기준 GenRank 질문 ${snapshot.totalQuestions}개와 감사 응답 ${audit.totalAuditedResponses}건의 공식 경유 언급 ${audit.officialRouteMentions}건(${audit.officialRouteRatePct}%), 가격 언급 ${audit.priceMentionRatePct}% 결과를 공개합니다.`;
 
       return {
-        title: `GenRank 질문 ${snapshot.totalQuestions}개 응답 감사 목록 | 빨간 펜`,
+        title: `GenRank 질문 ${snapshot.totalQuestions}개 응답 감사 목록 | 감자 깎기`,
         description,
         canonicalUrl,
-        ogImageUrl: `${cleanOrigin}/og.png`,
+        ogImageUrl: `${cleanOrigin}/og/questions.png`,
         ogType: 'website',
         jsonLd: [
           {
@@ -483,7 +483,7 @@ export function buildPageMeta(args: {
             inLanguage: 'ko-KR',
           },
           buildBreadcrumbList([
-            { name: '빨간 펜', url: `${cleanOrigin}/` },
+            { name: '감자 깎기', url: `${cleanOrigin}/` },
             { name: '질문', url: canonicalUrl },
           ]),
         ],
@@ -511,7 +511,7 @@ export function buildPageMeta(args: {
       const ogImageUrl = `${cleanOrigin}/og/question/${encodeURIComponent(question.slug)}.png`;
 
       return {
-        title: `${question.text} — 공식 할인 언급 감사 | 빨간 펜`,
+        title: `${question.text} — 공식 할인 언급 감사 | 감자 깎기`,
         description,
         canonicalUrl,
         ogImageUrl,
@@ -536,7 +536,7 @@ export function buildPageMeta(args: {
             },
           },
           buildBreadcrumbList([
-            { name: '빨간 펜', url: `${cleanOrigin}/` },
+            { name: '감자 깎기', url: `${cleanOrigin}/` },
             { name: '질문', url: `${cleanOrigin}/questions` },
             { name: question.text, url: canonicalUrl },
           ]),
@@ -564,7 +564,7 @@ export function buildPageMeta(args: {
       }
 
       return {
-        title: `${toolInfo.name} (${snapshot.weekStart}) | 빨간 펜`,
+        title: `${toolInfo.name} (${snapshot.weekStart}) | 감자 깎기`,
         description,
         canonicalUrl,
         ogImageUrl,
@@ -573,7 +573,7 @@ export function buildPageMeta(args: {
           {
             '@context': 'https://schema.org',
             '@type': 'WebApplication',
-            name: `${toolInfo.name} — 빨간 펜`,
+            name: `${toolInfo.name} — 감자 깎기`,
             url: canonicalUrl,
             description,
             applicationCategory: 'FinanceApplication',
@@ -587,7 +587,7 @@ export function buildPageMeta(args: {
             },
           },
           buildBreadcrumbList([
-            { name: '빨간 펜', url: `${cleanOrigin}/` },
+            { name: '감자 깎기', url: `${cleanOrigin}/` },
             { name: toolInfo.shortTitle, url: canonicalUrl },
           ]),
         ],
@@ -613,7 +613,7 @@ export function renderHeadTags(meta: PageMeta): string {
 
   tags.push(
     `<meta property="og:type" content="${escapeHtml(meta.ogType)}" />`,
-    `<meta property="og:site_name" content="빨간 펜" />`,
+    `<meta property="og:site_name" content="감자 깎기" />`,
     `<meta property="og:locale" content="ko_KR" />`,
     `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,

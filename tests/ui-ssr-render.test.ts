@@ -4,6 +4,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
+  computeAiModelProfiles,
   extractCrossDataDiscoveries,
   extractWeeklyMovers,
 } from '../src/engine/aiTax';
@@ -14,11 +15,13 @@ import { buildRedPenDiagnosis } from '../src/engine/redPenDiagnosis';
 import { buildRotationPlan } from '../src/engine/rotation';
 import { findSwapSuggestions } from '../src/engine/swap';
 import type { SnapshotData, UserConstraints } from '../src/engine/types';
+import { AiPotatoScale } from '../src/components/AiPotatoScale';
 import { CrossDataDiscoveries } from '../src/components/CrossDataDiscoveries';
 import {
   DataStatusBanner,
   type FetchStatus,
 } from '../src/components/DataStatusBanner';
+import { PotatoPeelBoard } from '../src/components/PotatoPeelBoard';
 import { ReceiptSidebar } from '../src/components/ReceiptSidebar';
 import { RedPenHero } from '../src/components/RedPenHero';
 import { RotationTimelinePanel } from '../src/components/RotationTimelinePanel';
@@ -26,6 +29,7 @@ import { RouteAndSwapPanel } from '../src/components/RouteAndSwapPanel';
 import { SiteFooter } from '../src/components/SiteFooter';
 import { SiteHeader } from '../src/components/SiteHeader';
 import { SubscriptionPicker } from '../src/components/SubscriptionPicker';
+import { WeeklySproutAlert } from '../src/components/WeeklySproutAlert';
 
 function loadRealSnapshot(): SnapshotData {
   return JSON.parse(
@@ -160,7 +164,7 @@ describe('v5.0 SSR-safe core UI components', () => {
     expect(html).toContain('월말 7.3만(iOS 2건)');
     expect(html).toContain('OTT 4종 동시결제');
     expect(html).toContain('직장인 AI+유튜브');
-    expect(html).toContain('결합 경로 누락형');
+    expect(html).toContain('결합 껍질 두꺼운 감자');
     expect(html).toContain('69,200');
     expect(html).toContain('54,600');
     expect(html).not.toContain('role="tablist"');
@@ -357,5 +361,137 @@ describe('v5.0 SSR-safe core UI components', () => {
       expect(combined).not.toContain(cls);
     }
     expect(combined).not.toMatch(EMOJI_PATTERN);
+  });
+
+  it('PotatoPeelBoard renders cutting board SVG, both 69,200 and 54,600, 3 peel layers, and empty-parse recovery', () => {
+    const snapshot = loadRealSnapshot();
+    const result = optimizeBundle(
+      ['chatgpt', 'netflix', 'spotify', 'millie'],
+      baseConstraints,
+      DEFAULT_CATALOG,
+      snapshot,
+    );
+    const swaps = findSwapSuggestions(
+      ['chatgpt', 'netflix', 'spotify', 'millie'],
+      baseConstraints,
+      snapshot,
+      DEFAULT_CATALOG,
+    );
+    const diagnosis = buildRedPenDiagnosis({
+      result,
+      swaps,
+      detectedIosBrandIds: [],
+      snapshot,
+      catalog: DEFAULT_CATALOG,
+      fxRate: 1450,
+    });
+
+    const html = renderToStaticMarkup(
+      React.createElement(PotatoPeelBoard, {
+        weekStart: snapshot.weekStart,
+        methodologyVersion: snapshot.methodologyVersion,
+        diagnosis,
+        result,
+        swaps,
+        onApplyStatementText: () => ({
+          items: [],
+          brandIds: [],
+          detectedIosBrandIds: [],
+          pastedAmountsByBrand: {},
+          unrecognizedLines: ['스타벅스 아메리카노 4,500원'],
+          totalDetectedKrw: 0,
+        }),
+        lastParseResult: {
+          items: [],
+          brandIds: [],
+          detectedIosBrandIds: [],
+          pastedAmountsByBrand: {},
+          unrecognizedLines: ['스타벅스 아메리카노 4,500원'],
+          totalDetectedKrw: 0,
+        },
+        onApplySwap: () => {},
+        onUndoSwap: null,
+        canUndoSwap: false,
+        detectedIosBrandIds: [],
+        onToggleIosBrand: () => {},
+        onResetToConsensus: () => {},
+      }),
+    );
+
+    expect(html).toContain('구독 감자 깎기 도마');
+    expect(html).toContain('69,200');
+    expect(html).toContain('54,600');
+    expect(html).toContain('1. 결합 누락 껍질');
+    expect(html).toContain('2. AI 1위 인기 껍질');
+    expect(html).toContain('3. 인앱 통행세 껍질');
+    expect(html).toContain('입력한 내용에서 구독 브랜드를 찾지 못했습니다.');
+    expect(html).toContain('샘플 명세서 바로 올리기');
+    expect(html).not.toMatch(EMOJI_PATTERN);
+  });
+
+  it('AiPotatoScale and WeeklySproutAlert render GenRank audit headline, explicit links, and DataStatusBanner empty status', () => {
+    const snapshot = loadRealSnapshot();
+    const profiles = computeAiModelProfiles(
+      snapshot,
+      baseConstraints,
+      DEFAULT_CATALOG,
+    );
+    const movers = extractWeeklyMovers(snapshot, DEFAULT_CATALOG);
+    const discoveries = extractCrossDataDiscoveries(
+      snapshot,
+      baseConstraints,
+      DEFAULT_CATALOG,
+    );
+
+    const scaleHtml = renderToStaticMarkup(
+      React.createElement(AiPotatoScale, {
+        profiles,
+        globalAudit: snapshot.globalAudit,
+        sampleQuestionSlug: discoveries.citationBlindSpot.sampleQuestionSlug,
+        weekStart: snapshot.weekStart,
+        methodologyVersion: snapshot.methodologyVersion,
+        activeModelId: 'consensus',
+        onSelectModelPotato: () => {},
+      }),
+    );
+    expect(scaleHtml).toContain('60건');
+    expect(scaleHtml).toContain('75%');
+    expect(scaleHtml).toContain('pickle.plus');
+    expect(scaleHtml).toContain('네이버 AI 모드');
+    expect(scaleHtml).toContain('GenRank ↗');
+    expect(scaleHtml).not.toMatch(EMOJI_PATTERN);
+
+    const sproutHtml = renderToStaticMarkup(
+      React.createElement(WeeklySproutAlert, {
+        movers,
+        weeklyImpact: {
+          affectedMovers: [],
+          expiringOffers: [],
+          headline: '',
+        },
+        rankChangeNotice: null,
+        weekStart: snapshot.weekStart,
+        methodologyVersion: snapshot.methodologyVersion,
+        selectedBrandIds: ['spotify'],
+        onAddOrFocusBrand: () => {},
+      }),
+    );
+    expect(sproutHtml).toContain('이번 주 싹 난 감자 경보');
+    expect(sproutHtml).toContain('Spotify');
+    expect(sproutHtml).toContain('GenRank #1 ↗');
+    expect(sproutHtml).toContain('매주 월요일 감자 시세 알림(.ics)');
+
+    const emptyBannerHtml = renderToStaticMarkup(
+      React.createElement(DataStatusBanner, {
+        status: 'empty',
+        weekStart: snapshot.weekStart,
+        methodologyVersion: snapshot.methodologyVersion,
+        editionSource: 'snapshot',
+        movers: [],
+        onRetry: () => {},
+      }),
+    );
+    expect(emptyBannerHtml).toContain('표시할 브랜드·질문 데이터가 없습니다');
+    expect(emptyBannerHtml).toContain('다시 시도');
   });
 });

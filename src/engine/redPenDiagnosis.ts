@@ -107,16 +107,16 @@ function classifyPersona(args: {
   if (args.confirmedAppStoreTaxKrw >= 3000) {
     return {
       code: 'appstore-donor',
-      title: '앱스토어 수수료 기부형',
-      stampLabel: '수수료 누수',
+      title: '통행세 껍질 과다감자',
+      stampLabel: '인앱 껍질',
       summary: '웹 결제 대신 앱스토어 인앱 결제로 매달 추가 수수료를 내고 있습니다.',
     };
   }
   if (args.selectedOttCount >= 3) {
     return {
       code: 'ott-stacker',
-      title: 'OTT 동시결제 과다형',
-      stampLabel: '구독 중복',
+      title: 'OTT 겹껍질 왕감자',
+      stampLabel: '중복 껍질',
       summary: 'OTT 3종 이상을 한 달에 동시 결제 중이라 결합·로테이션 절감 폭이 큽니다.',
     };
   }
@@ -126,23 +126,23 @@ function classifyPersona(args: {
   ) {
     return {
       code: 'bundle-missed',
-      title: '결합 경로 누락형',
-      stampLabel: '결합 누락',
+      title: '결합 껍질 두꺼운 감자',
+      stampLabel: '결합 껍질',
       summary: '공식 결합·멤버십 슬롯을 쓰지 않아 매달 정가를 더 내고 있습니다.',
     };
   }
   if (args.aiPopularityTaxKrw >= 5000) {
     return {
       code: 'ai-rank1-payer',
-      title: 'AI 1위 정가 납부형',
-      stampLabel: '인기세 납부',
+      title: 'AI 1위 껍질감자',
+      stampLabel: '인기 껍질',
       summary: '동급 대안 1건만 바꿔도 매달 큰 금액을 추가로 아낄 수 있습니다.',
     };
   }
   return {
     code: 'saver-top',
-    title: '구독 절약 상위권형',
-    stampLabel: '최적 근접',
+    title: '매끈한 알감자',
+    stampLabel: '알감자 완성',
     summary: '현재 조합은 공식 최저가에 가깝습니다. 주간 변동과 만료일만 점검하세요.',
   };
 }

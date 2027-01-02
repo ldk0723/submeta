@@ -1,12 +1,15 @@
 import type { MouseEvent } from 'react';
+import { AiPotatoScale } from '../components/AiPotatoScale';
 import { CrossDataDiscoveries } from '../components/CrossDataDiscoveries';
 import { DataStatusBanner, type FetchStatus } from '../components/DataStatusBanner';
+import { PotatoPeelBoard } from '../components/PotatoPeelBoard';
 import { ReceiptSidebar } from '../components/ReceiptSidebar';
-import { RedPenHero } from '../components/RedPenHero';
 import { RotationTimelinePanel } from '../components/RotationTimelinePanel';
 import { RouteAndSwapPanel } from '../components/RouteAndSwapPanel';
 import { SubscriptionPicker } from '../components/SubscriptionPicker';
+import { WeeklySproutAlert } from '../components/WeeklySproutAlert';
 import type {
+  AiModelProfile,
   CrossDataDiscoverySet,
   WeeklyMover,
   WeeklyReceiptImpact,
@@ -37,7 +40,12 @@ export interface HomePageProps {
   fetchStatus: FetchStatus;
   fetchError: string | null;
   editionSource: 'snapshot' | 'live' | 'fallback';
+  rankChangeNotice?: string | null;
   onRetry: () => void;
+  aiModelProfiles: AiModelProfile[];
+  activeModelId: string | null;
+  onSelectModelPotato: (profile: AiModelProfile) => void;
+  onResetToConsensus: () => void;
   movers: WeeklyMover[];
   weeklyImpact: WeeklyReceiptImpact;
   diagnosis: RedPenDiagnosis;
@@ -101,6 +109,17 @@ const TOOL_LINKS = [
   { href: '/tools/split', title: '공식 공동·분담 정산', desc: '가구·추가회원 정산' },
 ] as const;
 
+const FEATURED_BRAND_IDS = [
+  'chatgpt',
+  'claude',
+  'netflix',
+  'tving',
+  'spotify',
+  'youtube-music',
+  'millie',
+  'coupang-wow',
+] as const;
+
 export function HomePage({
   snapshot,
   catalog,
@@ -108,7 +127,12 @@ export function HomePage({
   fetchStatus,
   fetchError,
   editionSource,
+  rankChangeNotice = null,
   onRetry,
+  aiModelProfiles,
+  activeModelId,
+  onSelectModelPotato,
+  onResetToConsensus,
   movers,
   weeklyImpact,
   diagnosis,
@@ -148,9 +172,21 @@ export function HomePage({
   const bannerSource = editionSource === 'fallback' ? 'snapshot' : editionSource;
   const categoryList = Object.values(snapshot.categories);
   const sampleQuestion = crossDiscoveries.citationBlindSpot.sampleQuestionSlug;
+  const activeModelLabel =
+    activeModelId && activeModelId !== 'consensus'
+      ? aiModelProfiles.find((p) => p.id === activeModelId)?.label ?? null
+      : null;
+
+  const sampleQuestions = categoryList
+    .flatMap((cat) => cat.questions.slice(0, 1))
+    .slice(0, 4);
+
+  const featuredBrands = FEATURED_BRAND_IDS.map((id) =>
+    catalog.brands.find((b) => b.id === id),
+  ).filter((b): b is NonNullable<typeof b> => Boolean(b));
 
   return (
-    <div className="space-y-3.5 pb-24 lg:space-y-7 lg:pb-0">
+    <div className="space-y-4 pb-24 lg:space-y-7 lg:pb-0">
       <DataStatusBanner
         status={fetchStatus}
         errorMessage={fetchError}
@@ -163,12 +199,21 @@ export function HomePage({
         onNavigate={onNavigate}
       />
 
-      <RedPenHero
+      <PotatoPeelBoard
         weekStart={snapshot.weekStart}
         methodologyVersion={snapshot.methodologyVersion}
         diagnosis={diagnosis}
+        result={result}
+        swaps={swaps}
         onApplyStatementText={onApplyStatementText}
         lastParseResult={lastParseResult}
+        onApplySwap={onApplySwap}
+        onUndoSwap={onUndoSwap}
+        canUndoSwap={Boolean(onUndoSwap)}
+        detectedIosBrandIds={detectedIosBrandIds}
+        onToggleIosBrand={onToggleIosBrand}
+        activeModelLabel={activeModelLabel}
+        onResetToConsensus={onResetToConsensus}
       />
 
       {/* Hydration-safe mobile sticky jump tabs */}
@@ -177,24 +222,54 @@ export function HomePage({
         className="mobile-tab-bar flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar py-2 lg:hidden"
       >
         <a
-          href="#sec-picker"
-          className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#DCD5C9] bg-white px-3.5 py-1.5 text-xs font-bold text-[#191715]"
+          href="#potato-board"
+          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#7A4B2A] bg-[#7A4B2A] px-3.5 py-1.5 text-xs font-bold text-[#FFFDF7]"
         >
-          입력·경로
+          도마·깎기
+        </a>
+        <a
+          href="#sec-ai-scale"
+          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 py-1.5 text-xs font-bold text-[#1F1A16]"
+        >
+          AI 감자 저울
         </a>
         <a
           href="#receipt-panel"
-          className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#191715] bg-[#191715] px-3.5 py-1.5 text-xs font-bold text-[#F7F3EC]"
+          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 py-1.5 text-xs font-bold text-[#1F1A16]"
         >
-          빨간펜 영수증
+          알감자 영수증
         </a>
         <a
-          href="#sec-rotation"
-          className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#DCD5C9] bg-white px-3.5 py-1.5 text-xs font-bold text-[#191715]"
+          href="#sec-weekly-sprout"
+          className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 py-1.5 text-xs font-bold text-[#1F1A16]"
         >
-          로테이션·발견
+          주간 싹·발견
         </a>
       </nav>
+
+      {/* Hero Data Story: GenRank 6-Model Potato Weight Scale & 60-Response Audit */}
+      <AiPotatoScale
+        profiles={aiModelProfiles}
+        globalAudit={snapshot.globalAudit}
+        sampleQuestionSlug={sampleQuestion}
+        weekStart={snapshot.weekStart}
+        methodologyVersion={snapshot.methodologyVersion}
+        activeModelId={activeModelId}
+        onSelectModelPotato={onSelectModelPotato}
+        onNavigate={onNavigate}
+      />
+
+      {/* Weekly Return Trigger */}
+      <WeeklySproutAlert
+        movers={movers}
+        weeklyImpact={weeklyImpact}
+        rankChangeNotice={rankChangeNotice}
+        weekStart={snapshot.weekStart}
+        methodologyVersion={snapshot.methodologyVersion}
+        selectedBrandIds={selectedBrandIds}
+        onAddOrFocusBrand={onToggleBrand}
+        onNavigate={onNavigate}
+      />
 
       {/* 2-Column Diagnostic Workspace with Desktop Sticky Receipt Sidebar */}
       <div
@@ -220,6 +295,7 @@ export function HomePage({
 
           <RouteAndSwapPanel
             mode="both"
+            weekStart={snapshot.weekStart}
             result={result}
             swaps={swaps}
             onApplySwap={onApplySwap}
@@ -240,7 +316,7 @@ export function HomePage({
         </div>
 
         <aside
-          aria-label="절약 영수증 사이드바"
+          aria-label="알감자 영수증 사이드바"
           className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100svh-5.5rem)] lg:overflow-y-auto lg:pr-1"
         >
           <ReceiptSidebar
@@ -266,7 +342,7 @@ export function HomePage({
         </aside>
       </div>
 
-      {/* Cross-Data 3 Findings (Asymmetric Editorial Layout) */}
+      {/* Cross-Data 3 Findings */}
       <div id="cross-discoveries" data-proof="true" className="scroll-mt-20">
         <CrossDataDiscoveries
           discoveries={crossDiscoveries}
@@ -277,37 +353,37 @@ export function HomePage({
         />
       </div>
 
-      {/* Compact Directory Index & Auxiliary Tools */}
+      {/* SEO Directory Index: Categories, Individual Brands, Sample Questions & Tools */}
       <section
         aria-labelledby="directory-index-heading"
-        className="space-y-4 rounded-2xl border border-[#DCD5C9] bg-[#F7F3EC] p-5 text-[#191715]"
+        className="space-y-4 rounded-2xl border border-[#D8CCB6] bg-[#FFFDF7] p-5 text-[#1F1A16]"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCD5C9] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8CCB6] pb-3">
           <h2
             id="directory-index-heading"
-            className="font-serif-kr text-lg font-bold tracking-tight text-[#191715]"
+            className="font-serif-kr text-lg font-bold tracking-tight text-[#1F1A16]"
           >
-            분야·브랜드·도구 색인
+            분야·브랜드·질문별 개별 페이지 색인
           </h2>
           <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap text-xs font-bold">
             <a
               href="/categories"
               onClick={(e) => handleNavClick(e, '/categories', onNavigate)}
-              className="shrink-0 whitespace-nowrap text-[#146B4A] hover:underline"
+              className="shrink-0 whitespace-nowrap text-[#235D3A] hover:underline"
             >
               분야 {categoryList.length}개 →
             </a>
             <a
               href="/brands"
               onClick={(e) => handleNavClick(e, '/brands', onNavigate)}
-              className="shrink-0 whitespace-nowrap text-[#146B4A] hover:underline"
+              className="shrink-0 whitespace-nowrap text-[#235D3A] hover:underline"
             >
               브랜드 {catalog.brands.length}종 →
             </a>
             <a
               href="/questions"
               onClick={(e) => handleNavClick(e, '/questions', onNavigate)}
-              className="shrink-0 whitespace-nowrap text-[#146B4A] hover:underline"
+              className="shrink-0 whitespace-nowrap text-[#235D3A] hover:underline"
             >
               질문·근거 {snapshot.totalQuestions}개 →
             </a>
@@ -322,61 +398,57 @@ export function HomePage({
                 key={cat.key}
                 href={href}
                 onClick={(e) => handleNavClick(e, href, onNavigate)}
-                className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-bold text-[#191715] hover:border-[#191715]"
+                className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#D8CCB6] bg-[#F6F1E3] px-3 py-1.5 text-xs font-bold text-[#1F1A16] hover:border-[#7A4B2A]"
               >
                 {cat.nameKo}
               </a>
             );
           })}
-          <a
-            href={buildBrandPath('chatgpt')}
-            onClick={(e) => handleNavClick(e, buildBrandPath('chatgpt'), onNavigate)}
-            className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#191715] hover:border-[#191715]"
-          >
-            ChatGPT
-          </a>
-          <a
-            href={buildBrandPath('netflix')}
-            onClick={(e) => handleNavClick(e, buildBrandPath('netflix'), onNavigate)}
-            className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#191715] hover:border-[#191715]"
-          >
-            넷플릭스
-          </a>
-          <a
-            href={buildBrandPath('spotify')}
-            onClick={(e) => handleNavClick(e, buildBrandPath('spotify'), onNavigate)}
-            className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#191715] hover:border-[#191715]"
-          >
-            Spotify
-          </a>
-          {sampleQuestion && (
-            <a
-              href={buildQuestionPath(sampleQuestion)}
-              onClick={(e) =>
-                handleNavClick(e, buildQuestionPath(sampleQuestion), onNavigate)
-              }
-              className="tap-target inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#DCD5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#59534B] hover:border-[#191715]"
-            >
-              표본 문항 근거
-            </a>
-          )}
+          {featuredBrands.map((brand) => {
+            const href = buildBrandPath(brand.id);
+            return (
+              <a
+                key={brand.id}
+                href={href}
+                onClick={(e) => handleNavClick(e, href, onNavigate)}
+                className="tap-target peel-press inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#D8CCB6] bg-[#FFFDF7] px-3 py-1.5 text-xs font-semibold text-[#1F1A16] hover:border-[#7A4B2A]"
+              >
+                {brand.name}
+              </a>
+            );
+          })}
         </div>
 
-        <div className="flex flex-wrap gap-2 border-t border-[#DCD5C9] pt-3">
+        {sampleQuestions.length > 0 && (
+          <div className="flex flex-wrap gap-2 text-xs">
+            {sampleQuestions.map((q) => (
+              <a
+                key={q.slug}
+                href={buildQuestionPath(q.slug)}
+                onClick={(e) => handleNavClick(e, buildQuestionPath(q.slug), onNavigate)}
+                className="rounded-lg border border-[#D8CCB6] bg-[#F6F1E3]/60 px-2.5 py-1.5 font-semibold text-[#5E5348] hover:border-[#7A4B2A] hover:text-[#1F1A16]"
+              >
+                Q. {q.text}
+              </a>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2 border-t border-[#D8CCB6] pt-3">
           {TOOL_LINKS.map((tool) => (
             <a
               key={tool.href}
               href={tool.href}
               onClick={(e) => handleNavClick(e, tool.href, onNavigate)}
-              className="tap-target inline-flex flex-1 min-w-[180px] items-center justify-between gap-2 rounded-xl border border-[#DCD5C9] bg-white px-3.5 py-2.5 text-xs hover:border-[#191715]"
+              className="tap-target peel-press inline-flex flex-1 min-w-[180px] items-center justify-between gap-2 rounded-xl border border-[#D8CCB6] bg-[#FFFDF7] px-3.5 py-2.5 text-xs hover:border-[#7A4B2A]"
             >
               <span>
-                <strong className="block font-bold text-[#191715]">
+                <strong className="block font-bold text-[#1F1A16]">
                   {tool.title}
                 </strong>
-                <span className="text-[11px] text-[#59534B]">{tool.desc}</span>
+                <span className="text-[11px] text-[#5E5348]">{tool.desc}</span>
               </span>
-              <span aria-hidden="true" className="font-bold text-[#191715]">
+              <span aria-hidden="true" className="font-bold text-[#7A4B2A]">
                 →
               </span>
             </a>
@@ -387,20 +459,20 @@ export function HomePage({
       {/* Mobile Sticky Bottom Summary Bar */}
       <div
         role="region"
-        aria-label="모바일 절약 요약"
-        className="mobile-sticky-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#DCD5C9] bg-[#F7F3EC] px-4 pt-2.5 shadow-[0_-6px_20px_-10px_rgba(25,23,21,0.18)] lg:hidden"
+        aria-label="모바일 알감자 절약 요약"
+        className="mobile-sticky-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#D8CCB6] bg-[#FFFDF7] px-4 pt-2.5 shadow-[0_-6px_20px_-10px_rgba(31,26,22,0.18)] lg:hidden"
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
           <div className="min-w-0 flex-1 tabular-nums">
-            <p className="truncate whitespace-nowrap text-[11px] font-bold text-[#59534B]">
+            <p className="truncate whitespace-nowrap text-[11px] font-bold text-[#5E5348]">
               {diagnosis.persona.title}
             </p>
             <div className="flex flex-nowrap items-baseline gap-x-2 whitespace-nowrap">
-              <span className="font-display shrink-0 whitespace-nowrap text-lg font-bold text-[#146B4A]">
+              <span className="font-display shrink-0 whitespace-nowrap text-lg font-bold text-[#235D3A]">
                 월 {result.optimalTotalKrw.toLocaleString('ko-KR')}원
               </span>
               {diagnosis.totalHeadlineCutKrw > 0 && (
-                <span className="shrink-0 whitespace-nowrap text-xs font-extrabold text-[#A9311D]">
+                <span className="shrink-0 whitespace-nowrap text-xs font-extrabold text-[#B83B22]">
                   -{diagnosis.totalHeadlineCutKrw.toLocaleString('ko-KR')}원
                 </span>
               )}
@@ -408,7 +480,7 @@ export function HomePage({
           </div>
           <a
             href="#receipt-panel"
-            className="tap-target inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#C43A24] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#A9311D]"
+            className="tap-target peel-press inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#7A4B2A] px-4 py-2 text-xs font-bold text-[#FFFDF7] hover:bg-[#4A2C17]"
           >
             영수증 보기 ↑
           </a>

@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
 import {
+  computeAiModelProfiles,
   computeWeeklyReceiptImpact,
   extractCrossDataDiscoveries,
   extractWeeklyMovers,
   getDefaultConsensusBrandIds,
+  type AiModelProfile,
 } from './engine/aiTax';
 import { computeFlexibilityScores } from './engine/flexibility';
 import { optimizeBundle } from './engine/optimizer';
@@ -179,6 +181,7 @@ export default function App({ initialState }: AppProps) {
   const [billingDay, setBillingDay] = useState<number>(25);
 
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
+  const [activeModelId, setActiveModelId] = useState<string | null>('consensus');
   const [pickerFilter, setPickerFilter] = useState<'all' | UiCategory>('all');
   const [swapAppliedBanner, setSwapAppliedBanner] = useState<string | null>(null);
   const [preSwapBrands, setPreSwapBrands] = useState<string[] | null>(null);
@@ -427,6 +430,11 @@ export default function App({ initialState }: AppProps) {
     [constraints, fxRate, referenceDate],
   );
 
+  const aiModelProfiles = useMemo(
+    () => computeAiModelProfiles(snapshot, effectiveConstraints, catalog),
+    [snapshot, effectiveConstraints, catalog],
+  );
+
   const crossDiscoveries = useMemo(
     () => extractCrossDataDiscoveries(snapshot, effectiveConstraints, catalog),
     [snapshot, effectiveConstraints, catalog],
@@ -513,7 +521,7 @@ export default function App({ initialState }: AppProps) {
       setActivePresetId(null);
       setSwapAppliedBanner(null);
       setPreSwapBrands(null);
-      showToast(`${parsed.brandIds.length}개 구독을 빨간펜으로 교정했습니다.`);
+      showToast(`${parsed.brandIds.length}개 구독을 도마에 올려 껍질을 계산했습니다.`);
     } else {
       showToast('인식된 구독 브랜드가 없습니다. 브랜드명을 함께 입력해 주세요.');
     }
@@ -735,10 +743,27 @@ export default function App({ initialState }: AppProps) {
     navigate(`/${query}#receipt-panel`);
   };
 
+  const handleSelectModelPotato = (profile: AiModelProfile) => {
+    hasUserInteractedRef.current = true;
+    setActiveModelId(profile.id);
+    setSelectedBrandIds([...profile.brandIds]);
+    setDetectedIosBrandIds([]);
+    setPastedAmountsByBrand({});
+    setActivePresetId(null);
+    setSwapAppliedBanner(null);
+    setPreSwapBrands(null);
+    showToast(`'${profile.label}' 감자를 도마에 올렸습니다.`);
+    if (typeof document !== 'undefined') {
+      document
+        .getElementById('potato-board')
+        ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
+  };
+
   const isRefreshing = fetchStatus === 'loading' || fetchStatus === 'slow';
 
   return (
-    <div className="min-h-screen bg-[#EFECE7] text-[#191715]">
+    <div className="min-h-screen bg-[#F6F1E3] text-[#1F1A16]">
       <SiteHeader
         currentPath={pathname}
         weekStart={snapshot.weekStart}
@@ -753,7 +778,7 @@ export default function App({ initialState }: AppProps) {
         {rankChangeNotice && (
           <div
             role="status"
-            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#A5D1BE] bg-[#E6F3ED] px-4 py-2.5 text-xs font-bold text-[#0E4D35]"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#A5D1BE] bg-[#E3F1E8] px-4 py-2.5 text-xs font-bold text-[#235D3A]"
           >
             <span>{rankChangeNotice}</span>
             <button
@@ -774,13 +799,24 @@ export default function App({ initialState }: AppProps) {
             fetchStatus={fetchStatus}
             fetchError={fetchError}
             editionSource={editionSource}
+            rankChangeNotice={rankChangeNotice}
             onRetry={() => {
               void fetchData(true);
+            }}
+            aiModelProfiles={aiModelProfiles}
+            activeModelId={activeModelId}
+            onSelectModelPotato={handleSelectModelPotato}
+            onResetToConsensus={() => {
+              setActiveModelId('consensus');
+              handleFillAiRank1();
             }}
             movers={weeklyMovers}
             weeklyImpact={weeklyImpact}
             diagnosis={diagnosis}
-            onApplyStatementText={handleApplyStatementText}
+            onApplyStatementText={(text) => {
+              setActiveModelId(null);
+              return handleApplyStatementText(text);
+            }}
             lastParseResult={lastParseResult}
             detectedIosBrandIds={detectedIosBrandIds}
             onToggleIosBrand={handleToggleIosBrand}
@@ -788,17 +824,35 @@ export default function App({ initialState }: AppProps) {
             billingDay={billingDay}
             onBillingDayChange={setBillingDay}
             crossDiscoveries={crossDiscoveries}
-            onApplyPair={handleApplyPair}
+            onApplyPair={(ids) => {
+              setActiveModelId(null);
+              handleApplyPair(ids);
+            }}
             selectedBrandIds={selectedBrandIds}
-            onToggleBrand={handleToggleBrand}
+            onToggleBrand={(id) => {
+              setActiveModelId(null);
+              handleToggleBrand(id);
+            }}
             constraints={constraints}
             onUpdateConstraints={handleUpdateConstraints}
             flexMap={flexMap}
             activePresetId={activePresetId}
-            onApplyPreset={handleApplyPreset}
-            onApplyDefaultPreset={handleApplyDefaultPreset}
-            onFillAiRank1={handleFillAiRank1}
-            onReset={handleReset}
+            onApplyPreset={(preset) => {
+              setActiveModelId(null);
+              handleApplyPreset(preset);
+            }}
+            onApplyDefaultPreset={() => {
+              setActiveModelId(null);
+              handleApplyDefaultPreset();
+            }}
+            onFillAiRank1={() => {
+              setActiveModelId('consensus');
+              handleFillAiRank1();
+            }}
+            onReset={() => {
+              setActiveModelId('consensus');
+              handleReset();
+            }}
             pickerFilter={pickerFilter}
             onPickerFilterChange={setPickerFilter}
             result={result}

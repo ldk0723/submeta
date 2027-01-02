@@ -144,7 +144,7 @@ export function calculateLegalSplit(args: {
   };
 
   const lines: string[] = [
-    `[빨간 펜] 공식 구독 1/N 정산 안내 (${memberCount}인 기준)`,
+    `[감자 깎기] 공식 구독 1/N 정산 안내 (${memberCount}인 기준)`,
     '',
   ];
   if (sharedItems.length > 0) {

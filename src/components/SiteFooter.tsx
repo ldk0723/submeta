@@ -37,16 +37,29 @@ export function SiteFooter({
         <div className="grid grid-cols-1 gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-sm border border-[#C43A24] bg-[#EFECE7] font-serif-kr text-xs font-bold text-[#C43A24]">
-                R
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#7A4B2A] bg-[#F6F1E3]">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                  <path
+                    d="M5.5 14.5c-1.1-3.4 1-7.1 4.5-7.6 3.8-.5 6.8 2.6 6.1 6.6-.6 3.5-3.4 5.4-6.5 5.2-2.1-.1-3.5-1.8-4.1-4.2Z"
+                    fill="#7A4B2A"
+                  />
+                  <path
+                    d="M7.8 14.8c-.6-2.2.7-4.7 2.9-5 2.4-.3 4.2 1.6 3.8 4-.4 2.1-2 3.3-3.9 3.2-1.3-.1-2.3-.9-2.8-2.2Z"
+                    fill="#F4D37E"
+                  />
+                  <path
+                    d="M11.6 7c0-2.1 1.3-3.5 3.2-3.7-.1 1.9-1.2 3.2-3.2 3.7Z"
+                    fill="#235D3A"
+                  />
+                </svg>
               </span>
-              <span className="font-serif-kr text-base font-bold text-[#191715]">
-                빨간 펜 (Red Pen)
+              <span className="font-serif-kr text-base font-bold text-[#1F1A16]">
+                감자 깎기 (GAMJA PEEL)
               </span>
             </div>
-            <p className="mt-3 max-w-md text-xs leading-relaxed text-[#59534B] break-keep">
+            <p className="mt-3 max-w-md text-xs leading-relaxed text-[#5E5348] break-keep">
               주요 AI 모델의 구독 추천 결과와 한국 공식 요금·결합 할인 경로를
-              대조해 실제 결제 차액을 계산합니다.
+              대조해 구독료 껍질을 깎고 알감자 요금을 계산합니다.
             </p>
             <div className="mt-3 space-y-1 text-xs font-semibold text-[#191715] tabular-nums">
               <p>
